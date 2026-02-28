@@ -197,6 +197,23 @@ async function updateGlobalConfig(key, value) {
 // --- FUNCIONES DE USUARIO ---
 
 async function initStats() {
+    // 1. Obtener los perfiles existentes
+    const users = await User.find({});
+    for (const u of users) {
+        userCache[u.id] = { ...u.toObject() };
+
+        // --- 🧠 PRE-CARGA DE IDENTIDADES (JID MAP PERSISTENTE) ---
+        // Al arrancar, memorizamos de inmediato quién es quién
+        if (u.lid && u.phone) {
+            jidMap[u.lid] = u.phone;
+            jidMap[u.phone] = u.lid;
+        }
+    }
+
+    // 2. Reportar la carga
+    const lidsCargados = Object.keys(jidMap).length / 2; // (ida y vuelta)
+    logger.info(`[DB] Cargados ${users.length} perfiles. Identidades conocidas: ${Math.floor(lidsCargados)}`);
+
     return userCache;
 }
 
