@@ -18,7 +18,7 @@ module.exports = {
 
         let victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para silenciarlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para silenciarlo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
@@ -30,7 +30,7 @@ module.exports = {
         const victimNumber = getCleanNumber(realVictim);
 
         if (isOwner(realVictim, config.owners) || isAdmin(participants, realVictim)) {
-            return professionalResponse(sock, chat, '❌ No puedes silenciar a Administradores u Owners.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '❌ No puedes silenciar a Administradores u Owners.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const dbConfig = getGroupConfig(chat);
@@ -38,7 +38,7 @@ module.exports = {
 
         // Comprobación robusta
         if (mutedUsers.some(u => u === victim || u === realVictim || u === victimNumber)) {
-            return professionalResponse(sock, chat, '⚠️ Este usuario ya está silenciado.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Este usuario ya está silenciado.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // Guardar siempre el victimNumber (PN) resuelto para mayor consistencia
@@ -46,6 +46,6 @@ module.exports = {
         updateGroupConfig(chat, 'mutedUsers', finalMuted).catch(() => { });
 
         const text = style.createCard('Usuario Silenciado', `🔇 ${getDisplayNumber(realVictim, participants)} ha sido silenciado correctamente. Sus mensajes serán eliminados.`, 'Control de Silencio');
-        professionalResponse(sock, chat, text, [victim, realVictim, sender]).catch(() => { });
+        professionalResponse(sock, chat, text, [victim, realVictim, m.sender]).catch(() => { });
     }
 };
