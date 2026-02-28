@@ -13,6 +13,7 @@ const GlobalConfig = require('../models/GlobalConfig');
 let dbCache = {};
 let userCache = {}; // Renombrado de statsCache
 let jidMap = {};
+let lidMap = {};
 let globalConfigCache = null;
 let statsBuffer = new Map(); // Buffer para Bulk Updates
 let flushInterval = null;
@@ -206,8 +207,11 @@ async function initStats() {
         // --- 🧠 PRE-CARGA DE IDENTIDADES (JID MAP PERSISTENTE) ---
         // Al arrancar, memorizamos de inmediato quién es quién
         if (u.lid && u.phone) {
-            jidMap[u.lid] = u.phone;
-            jidMap[u.phone] = u.lid;
+            const pnDigits = u.phone.split('@')[0];
+            if (pnDigits.length < 15) { // Evitar envenenar con LIDs disfrazados de PN
+                jidMap[u.lid] = u.phone;
+                lidMap[u.phone] = u.lid;
+            }
         }
     }
 
@@ -227,8 +231,9 @@ async function initStats() {
  */
 async function updateUser(userId, isCommand = false, name = null, lid = null, chatId = null) {
     // 1. Identificar si lo que recibimos es un LID o un PN
-    const isLidInput = userId.includes('lid') || userId.length >= 15;
-    const initialJid = isLidInput ? (userId.endsWith('@lid') ? userId : userId + '@lid') : (userId.endsWith('@s.whatsapp.net') ? userId : userId + '@s.whatsapp.net');
+    // BUGFIX: Antes usaba length >= 15 que confundía teléfonos internacionales largos.
+    const isLidInput = typeof userId === 'string' && userId.includes('@lid');
+    const initialJid = isLidInput ? userId : (userId.endsWith('@s.whatsapp.net') ? userId : userId + '@s.whatsapp.net');
 
     const resolved = resolveJid(initialJid);
     const { getCleanNumber } = require('./group');
@@ -303,7 +308,14 @@ async function updateUser(userId, isCommand = false, name = null, lid = null, ch
     }
 
     if (name) userCache[finalId].name = name;
-    if (lid) userCache[finalId].lid = lid;
+    if (lid && lid.endsWith('@lid')) {
+        userCache[finalId].lid = lid;
+        // Actualizar mapas de identidad en caliente
+        if (finalPhone) {
+            jidMap[lid] = finalPhone;
+            lidMap[finalPhone] = lid;
+        }
+    }
 
     // Si ahora tenemos el PN real y el campo phone era nulo o era un LID, actualizarlo
     const currentPhone = userCache[finalId].phone || "";
@@ -360,10 +372,11 @@ async function deleteUserProfile(userId) {
     delete userCache[cleanId];
     if (statsBuffer.has(cleanId)) statsBuffer.delete(cleanId);
 
-    // Buscar y Eliminar también cualquier LID en JidMap que apuntara a este perfil
-    for (const key of Object.keys(jidMap)) {
-        if (jidMap[key] === cleanId || jidMap[key] === cleanId + '@s.whatsapp.net') {
-            delete jidMap[key];
+    // Buscar y Eliminar también cualquier LID en JidMap y LidMap que apuntara a este perfil
+    for (const [k, v] of Object.entries(jidMap)) {
+        if (v === cleanId || v === cleanId + '@s.whatsapp.net') {
+            delete jidMap[k];
+            delete lidMap[v];
         }
     }
 
@@ -474,6 +487,7 @@ async function harvestIdentities(participants) {
         if (lid && jid && lid.endsWith('@lid') && jid.endsWith('@s.whatsapp.net')) {
             if (jidMap[lid] !== jid) {
                 jidMap[lid] = jid;
+                lidMap[jid] = lid;
 
                 const { getCleanNumber } = require('./group');
                 const cleanId = getCleanNumber(jid);
@@ -482,7 +496,7 @@ async function harvestIdentities(participants) {
                     updateOne: {
                         filter: { id: cleanId },
                         update: { $set: { lid: lid, phone: jid, numero: cleanId } },
-                        upsert: true
+                        upsert: false
                     }
                 });
                 harvested++;
@@ -564,10 +578,7 @@ async function saveJidMap(lid, pn) {
         logger.error(`Error guardando identidad (${lid}): ${err.message}`);
     }
 
-    // Propagar el número real al perfil en caché si existe
-    // Mapeo inverso en caliente (PN -> LID) para que professionalResponse lo encuentre rápido
-    // Nota: Guardamos el JID completo como clave para el mapeo inverso
-    jidMap[pn] = lid;
+    lidMap[pn] = lid;
 
     // Si había un perfil bajo el LID, fusionarlo en el PN
     if (userCache[lidClean] && !userCache[pnClean]) {
@@ -659,12 +670,13 @@ async function syncGroupsAndUsers(sock, deep = false) {
                     if (lid && jid && lid.endsWith?.('@lid') && jid.endsWith?.('@s.whatsapp.net')) {
                         if (jidMap[lid] !== jid) {
                             jidMap[lid] = jid;
+                            lidMap[jid] = lid;
                             const cleanId = getCleanNumber(jid);
                             userOps.push({
                                 updateOne: {
                                     filter: { id: cleanId },
                                     update: { $set: { lid: lid, phone: jid, numero: cleanId } },
-                                    upsert: true
+                                    upsert: false
                                 }
                             });
                             jidCount++;
@@ -811,5 +823,6 @@ module.exports = {
     syncGroupsAndUsers,
     dbCache,
     userCache,
-    jidMap
+    jidMap,
+    lidMap
 };

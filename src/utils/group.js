@@ -301,11 +301,10 @@ const getDisplayNumber = (jid, participants = []) => {
         }
     }
 
-    // Convertir LID residual a pseudo-PN
+    // Si después de todo sigue siendo un LID irresoluble, NO inventamos un número.
+    // Inventar un número usando los 17 dígitos del LID causa menciones rotas y estéticamente feas.
     if (resolved?.endsWith('@lid')) {
-        const num = resolved.split('@')[0].replace(/\D/g, '');
-        if (num.length > 5) resolved = num + '@s.whatsapp.net';
-        else return '@Desconocido';
+        return '@??';
     }
 
     const cleanNumber = getCleanNumber(resolved || jid);

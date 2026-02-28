@@ -37,8 +37,39 @@ const useMongoAuthState = require('./utils/mongoAuth');
 
 const commands = new Map();
 const events = new Map();
-let connectionRetries = 0;
 let globalAuthState = null;
+
+// ── Variables de Reconexión de Fase 6 ──
+let connectionRetries = 0;
+let reconnectTimer = null;
+let isShuttingDown = false;
+let healthInterval = null;
+
+// Sistema de escala de tiempo para reconexiones (Evita baneos de WhatsApp)
+function getReconnectDelay(retries) {
+    const base = 5000;
+    const max = 60000;
+    return Math.min(base * Math.pow(2, retries - 1), max);
+}
+
+// Resucitador Automático (Health Check). Monitoriza conexiones muertas de Docker.
+function startHealthCheck(sock) {
+    if (healthInterval) clearInterval(healthInterval);
+
+    healthInterval = setInterval(async () => {
+        try {
+            if (!sock?.ws || sock.ws.readyState !== 1) { // 1 = OPEN
+                logger.warn('[HealthCheck] El socket se ha quedado congelado o cerrado sin avisar. Forzando reconexión...');
+                clearInterval(healthInterval);
+                connectionRetries++;
+                const delay = getReconnectDelay(connectionRetries);
+                reconnectTimer = setTimeout(() => startBot(), delay);
+            }
+        } catch (e) {
+            logger.error(`[HealthCheck] Error: ${e.message}`);
+        }
+    }, 5 * 60 * 1000); // Revisar cada 5 minutos
+}
 
 const loadCommands = (dir) => {
     const files = fs.readdirSync(dir);
@@ -103,6 +134,11 @@ const validateEnv = () => {
 };
 
 async function startBot() {
+    if (isShuttingDown) return;
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
     try {
         validateEnv();
         await initDB();
@@ -170,10 +206,13 @@ async function startBot() {
                     }
                     process.exit(1);
                 } else {
-                    setTimeout(() => startBot(), 5000);
+                    const delay = getReconnectDelay(connectionRetries);
+                    logger.warn(`Modo reinicio por backoff: Esperando ${delay / 1000}s para reintento #${connectionRetries}...`);
+                    reconnectTimer = setTimeout(() => startBot(), delay);
                 }
             } else if (connection === 'open') {
-                connectionRetries = 0;
+                connectionRetries = 0; // Reset éxito
+                startHealthCheck(sock);
                 const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
                 config.botNumber = botJid; // Actualizar config global
                 global.botNumber = botJid; // Mantener global por compatibilidad
@@ -206,14 +245,22 @@ async function startBot() {
         });
 
     } catch (err) {
-        logger.error(`FATAL: ${err.message}`);
-        setTimeout(() => startBot(), 10000);
+        logger.error(`FATAL START: ${err.message}`);
+        if (!isShuttingDown) {
+            connectionRetries++;
+            const delay = getReconnectDelay(connectionRetries);
+            reconnectTimer = setTimeout(() => startBot(), delay);
+        }
     }
 }
 
 const shutdown = async (signal) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
     logger.info(`Shutting down (${signal})...`);
-    await flushStats();
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    if (healthInterval) clearInterval(healthInterval);
+    await flushStats().catch(() => { });
     process.exit(0);
 };
 

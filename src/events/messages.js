@@ -36,15 +36,33 @@ module.exports = async (sock, m) => {
 
         // --- 🔎 METADATA (LAZY AUTH PARA CERO LATENCIA) ---
         // Obtenemos solo de RAM al instante. Si no está en RAM, no bloqueamos a menos que sea necesario.
-        const { getCachedMetadataOnly } = require('../utils/group');
+        const { getCachedMetadataOnly, getCachedMetadata } = require('../utils/group');
         let meta = getCachedMetadataOnly(chat);
         let participants = meta?.participants || [];
-        const owner = isOwner(sender, config.owners);
-        let admin = isAdmin(participants, sender);
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        const realJid = resolveJid(sender);
+        let realJid = resolveJid(sender);
+
+        // 🚨 CRÍTICO: Si el sender usa LID y aún no sabemos quién es, FORZAMOS rescate por red.
+        // Si no lo hacemos, un usuario silenciado podría evadir el mute usando WhatsApp Communities al reiniciar el bot.
+        if (realJid?.endsWith('@lid')) {
+            let match = participants.find(p => p.lid === realJid || p.id === realJid);
+            if (!match || !match.id?.endsWith('@s.whatsapp.net')) {
+                meta = await getCachedMetadata(sock, chat);
+                participants = meta?.participants || [];
+                match = participants.find(p => p.lid === realJid || p.id === realJid);
+            }
+            if (match && match.id?.endsWith('@s.whatsapp.net')) {
+                realJid = match.id;
+                // Guardarlo en caché para la próxima vez
+                const { saveJidMap } = require('../utils/db');
+                saveJidMap(sender, realJid);
+            }
+        }
+
         const realNum = getCleanNumber(realJid);
+        const owner = isOwner(realJid, config.owners);
+        let admin = isAdmin(participants, realJid);
 
         const isMuted = dbConf.mutedUsers?.some(u => u === sender || u === num || u === realJid || u === realNum);
         const isBanned = dbConf.bannedUsers?.some(u => u === sender || u === num || u === realJid || u === realNum);
@@ -60,7 +78,7 @@ module.exports = async (sock, m) => {
         if (!owner && !admin && (isMuted || isBanned || userGlobal.isGlobalMuted || containsLink)) {
             meta = await getCachedMetadata(sock, chat);
             participants = meta?.participants || [];
-            admin = isAdmin(participants, sender);
+            admin = isAdmin(participants, realJid);
         }
 
         const deleteKey = {
@@ -73,7 +91,9 @@ module.exports = async (sock, m) => {
         // --- ENFORCEMENT ---
         if (!owner && !admin && (isMuted || isBanned || userGlobal.isGlobalMuted)) {
             if (isMuted || userGlobal.isGlobalMuted) {
-                await sock.sendMessage(chat, { delete: deleteKey }).catch(() => { });
+                await sock.sendMessage(chat, { delete: deleteKey }).catch((e) => {
+                    logger.error(`[MUTE] Falla al borrar msg de ${realNum} en ${chat} (Muted: ${isMuted}): ${e.message}`);
+                });
             }
             return true;
         }
