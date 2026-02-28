@@ -29,8 +29,8 @@ module.exports = {
         let victimJid = null;
         let inputWasNumber = false;
 
-        if (args[0]) {
-            let clean = args[0].replace(/[^0-9]/g, '');
+        if (args.length > 0) {
+            let clean = args.join('').replace(/[^0-9]/g, '');
             if (clean.startsWith('00')) clean = clean.slice(2);
             if (clean.length >= 8) {
                 victimJid = clean + '@s.whatsapp.net';
@@ -47,7 +47,7 @@ module.exports = {
         }
 
         if (!victimJid) {
-            return professionalResponse(sock, chat, '⚠️ *USO CORRECTO:*\n1. Por número: `.add 346000000`\n2. Respondiendo a un mensaje: `.add`', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ *USO CORRECTO:*\n1. Por número: `.add 346000000`\n2. Respondiendo a un mensaje: `.add`', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // 5. Verificación previa en la lista de participantes

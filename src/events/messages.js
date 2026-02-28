@@ -81,17 +81,10 @@ module.exports = async (sock, m) => {
             admin = isAdmin(participants, realJid);
         }
 
-        const deleteKey = {
-            remoteJid: chat,
-            fromMe: m.key.fromMe || false,
-            id: m.key.id,
-            participant: sender
-        };
-
         // --- ENFORCEMENT ---
         if (!owner && !admin && (isMuted || isBanned || userGlobal.isGlobalMuted)) {
             if (isMuted || userGlobal.isGlobalMuted) {
-                await sock.sendMessage(chat, { delete: deleteKey }).catch((e) => {
+                await sock.sendMessage(chat, { delete: m.key }).catch((e) => {
                     logger.error(`[MUTE] Falla al borrar msg de ${realNum} en ${chat} (Muted: ${isMuted}): ${e.message}`);
                 });
             }
@@ -130,7 +123,7 @@ module.exports = async (sock, m) => {
         const media = m.message?.imageMessage || (m.message?.videoMessage && !m.message?.videoMessage?.gifPlayback);
 
         if (!cmd && media && !viewOnce && dbConf.forceviewonce) {
-            await sock.sendMessage(chat, { delete: deleteKey }).catch(() => { });
+            await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
             return true;
         }
 
