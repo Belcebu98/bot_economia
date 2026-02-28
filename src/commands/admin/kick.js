@@ -19,12 +19,12 @@ module.exports = {
 
         let victim = getTarget(m);
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD PARA ACCIÓN ---
-        const victimNum = getCleanNumber(victim);
-        const p = participants.find(part => getCleanNumber(part.id) === victimNum || (part.lid && getCleanNumber(part.lid) === victimNum));
-
-        // Usamos el ID que el grupo conoce (importante para LIDs)
-        let realVictim = p ? (p.id || p.jid) : victim;
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
+        let realVictim = resolveJid(victim);
+        if (realVictim.endsWith('@lid')) {
+            const p = participants.find(part => part.lid === realVictim || part.id === realVictim);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        }
 
         const senderNumber = getCleanNumber(sender);
         const victimNumber = getCleanNumber(realVictim);
@@ -32,15 +32,15 @@ module.exports = {
 
         // Validaciones de seguridad
         if (!realVictim || realVictim === chat || victimNumber === getCleanNumber(botNumber)) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para expulsar.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para expulsar.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         if (victimNumber === senderNumber) {
-            return professionalResponse(sock, chat, '⚠️ No puedes expulsarte a ti mismo. Menciona a alguien más.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ No puedes expulsarte a ti mismo. Menciona a alguien más.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         if (isOwner(realVictim, config.owners)) {
-            return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // EJECUCIÓN
@@ -52,7 +52,7 @@ module.exports = {
 
             await professionalResponse(sock, chat, text, [victim, realVictim, sender]);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude expulsar al usuario. Asegúrate de que **soy Administrador**.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            await professionalResponse(sock, chat, '❌ Error: No pude expulsar al usuario. Asegúrate de que **soy Administrador**.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

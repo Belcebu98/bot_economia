@@ -12,17 +12,24 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         const victim = getTarget(m);
-        const num = getCleanNumber(victim);
 
-        if (!num) return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], { quoted: m });
-
-        const { getGroupConfig, updateGroupConfig } = require('../../utils/db');
+        const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
 
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant;
+
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
+        let realVictim = resolveJid(victim);
+        if (realVictim.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        }
+        const num = getCleanNumber(realVictim);
+
+        if (!num) return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         if (num === getCleanNumber(sender) && !isOwner(sender, config.owners)) {
             return professionalResponse(sock, chat, '❌ Los Administradores no pueden limpiar sus propias advertencias. Solo un Dueño puede hacerlo.', [sender], { quoted: m });

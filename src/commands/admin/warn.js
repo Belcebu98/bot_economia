@@ -17,17 +17,18 @@ module.exports = {
         const participants = metadata?.participants || [];
 
         const victim = getTarget(m);
-        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién advertir (menciona o responde).', [m.sender || m.key.participant || m.participant], {quoted: m});
+        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién advertir (menciona o responde).', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD PARA ACCIÓN ---
-        const victimNum = getCleanNumber(victim);
-        const p = participants.find(part => getCleanNumber(part.id) === victimNum || (part.lid && getCleanNumber(part.lid) === victimNum));
-
-        let realVictim = p ? (p.id || p.jid) : victim;
+        let realVictim = resolveJid(victim);
+        if (realVictim.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        }
         const num = getCleanNumber(realVictim);
 
         if (num === getCleanNumber(sender)) {
-            return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
