@@ -489,15 +489,8 @@ function resolveJid(jid) {
     // 1. Limpiar multidispositivo si existe (:1, :2...)
     raw = raw.split(':')[0];
 
-    // 2. Corregir LIDs camuflados como números de teléfono
-    if (raw.endsWith('@s.whatsapp.net')) {
-        const num = raw.split('@')[0];
-        if (num.length >= 15) {
-            raw = num + '@lid';
-        } else {
-            return raw;
-        }
-    }
+    // 2. Corregir LIDs camuflados - ELIMINADO para no deshacer la normalización
+    // (Anteriormente revertía 15+ digits terminados en @s.whatsapp.net a @lid)
 
     // 3. Consultar Mapa de Identidades (LID -> PN)
     if (raw.endsWith('@lid')) {
@@ -515,6 +508,8 @@ function resolveJid(jid) {
         if (userCache[lidNum] && userCache[lidNum].phone) {
             return userCache[lidNum].phone;
         }
+
+        // Devolvemos el LID nativo (vital para que la DB sepa que NO es un número)
         return raw;
     }
 

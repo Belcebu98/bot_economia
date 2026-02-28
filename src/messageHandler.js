@@ -69,7 +69,14 @@ async function processSingleMessage(sock, m, type, commands) {
         // --- 🛡️ PARCHE GLOBAL ANTI-LID (Inyectar PN puro en m.sender) ---
         // Al sobreescribir m.sender globalmente aquí, TODOS los comandos que usen 
         // mentions: [m.sender] arrojarán un Número Clicable (PN) y NUNCA un LID encriptado.
-        m.sender = realSender;
+        let mSenderPN = realSender;
+        if (mSenderPN.includes('@lid')) {
+            const num = mSenderPN.split(':')[0].replace(/[^0-9]/g, '');
+            if (num.length > 5) mSenderPN = num + '@s.whatsapp.net';
+        }
+        if (!mSenderPN.includes('@')) mSenderPN += '@s.whatsapp.net';
+
+        m.sender = mSenderPN;
 
         // --- 🔎 EXTRACCIÓN ROBUSTA DE TEXTO ---
         const { body, msgType, mentionedJids, quotedParticipant } = parseMessageContent(m);

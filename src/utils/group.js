@@ -186,7 +186,15 @@ const getTarget = (m) => {
         msg.contactMessage?.contextInfo;
 
     // 1. Si es respuesta a un mensaje
-    if (contextInfo?.participant) return contextInfo.participant;
+    if (contextInfo?.participant) {
+        let p = contextInfo.participant;
+        if (p.includes('@lid')) {
+            const num = p.split(':')[0].replace(/[^0-9]/g, '');
+            if (num.length > 5) p = num + '@s.whatsapp.net';
+        }
+        if (!p.includes('@')) p += '@s.whatsapp.net';
+        return p;
+    }
 
     // 2. Extracción de menciones nativas de WhatsApp
     let nativeMention = null;
@@ -198,24 +206,40 @@ const getTarget = (m) => {
     const rawText = m.body || (msg.conversation || msg.extendedTextMessage?.text || msg.imageMessage?.caption || msg.videoMessage?.caption || "");
     const typedMentions = (rawText.match(/@\d{7,16}/g) || []).map(num => num.substring(1) + '@s.whatsapp.net');
 
+    let finalTarget = null;
     if (typedMentions.length > 0) {
         // Si no detectó mención nativa, o si la mención nativa es un LID encriptado, usamos lo que el usuario escribió
         if (!nativeMention || nativeMention.endsWith('@lid')) {
-            return typedMentions[0];
+            finalTarget = typedMentions[0];
         }
     }
 
-    if (nativeMention) return nativeMention;
+    if (!finalTarget && nativeMention) finalTarget = nativeMention;
 
     // 4. Si el mensaje viene de un chat individual, el objetivo suele ser el otro (remoteJid)
     // Pero si estamos en un grupo, remoteJid es el grupo, no el objetivo.
     const remoteJid = m.key?.remoteJid || '';
     if (remoteJid.endsWith('@s.whatsapp.net') || remoteJid.endsWith('@lid')) {
-        return remoteJid;
+        finalTarget = remoteJid;
     }
 
-    // 4. Fallback al remitente (Tú mismo)
-    return m.sender || m.key?.participant || m.participant;
+    // 5. Fallback al remitente (Tú mismo)
+    if (!finalTarget) {
+        finalTarget = m.sender || m.key?.participant || m.participant;
+    }
+
+    // --- 🛡️ PARCHE GLOBAL ANTI-LID ---
+    // Forzamos que la salida SIEMPRE tenga estructura de PN (@s.whatsapp.net)
+    // para que las menciones y la interfaz azul funcionen perfectamente.
+    if (finalTarget && typeof finalTarget === 'string') {
+        if (finalTarget.includes('@lid')) {
+            const num = finalTarget.split(':')[0].replace(/[^0-9]/g, '');
+            if (num.length > 5) finalTarget = num + '@s.whatsapp.net';
+        }
+        if (!finalTarget.includes('@')) finalTarget += '@s.whatsapp.net';
+    }
+
+    return finalTarget;
 };
 
 /**
