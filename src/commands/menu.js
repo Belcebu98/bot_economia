@@ -17,7 +17,7 @@ module.exports = {
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
         const owners = [
-            '.ban @user', '.cleanup', '.debugme', '.estado', '.eval (código)',
+            '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.debugme', '.estado', '.eval (código)',
             '.info @user', '.leave', '.listban', '.restart', '.unban @user'
         ].sort();
 
