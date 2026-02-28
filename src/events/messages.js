@@ -66,7 +66,14 @@ module.exports = async (sock, m) => {
         // --- ENFORCEMENT ---
         if (!owner && !admin && (isMuted || isBanned || userGlobal.isGlobalMuted)) {
             if (isMuted || userGlobal.isGlobalMuted) {
-                await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
+                await sock.sendMessage(chat, {
+                    delete: {
+                        remoteJid: chat,
+                        fromMe: m.key.fromMe || false,
+                        id: m.key.id,
+                        participant: sender
+                    }
+                }).catch(() => { });
             }
             return true;
         }
