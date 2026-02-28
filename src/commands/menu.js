@@ -42,7 +42,7 @@ module.exports = {
 
         const fun = [
             '.abrazo @user', '.attp (texto)', '.banana @user', '.casar @user',
-            '.choni @user', '.culo @user', '.culona @user', '.emparejar',
+            '.choni @user', '.culo @user', '.culona @user', '.divorciar @user', '.emparejar',
             '.fan @user', '.follar @user', '.gay @user', '.goticas @user',
             '.guarro @user', '.ia (pregunta)', '.love @user', '.micropene @user',
             '.ninfomana @user', '.pajero @user', '.perfil @user', '.rexetona @user',
