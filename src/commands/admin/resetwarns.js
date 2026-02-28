@@ -1,0 +1,31 @@
+const { isAdmin, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+
+module.exports = {
+    name: 'resetwarns',
+    aliases: ['limpiarwarns', 'rewarns'],
+    description: 'Elimina todas las advertencias de un usuario',
+    adminOnly: true,
+    async execute(sock, m, args) {
+        if (!m.key.remoteJid.endsWith('@g.us')) return;
+
+        const chat = m.key.remoteJid;
+
+        const victim = getTarget(m);
+        const num = getCleanNumber(victim);
+
+        if (!num) return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [], { quoted: m });
+
+        const { getGroupConfig, updateGroupConfig } = require('../../utils/db');
+        const dbConfig = getGroupConfig(chat);
+        const warns = dbConfig.warns || {};
+
+        if (!warns[num]) {
+            return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias para limpiar.', [], { quoted: m });
+        }
+
+        delete warns[num];
+        await updateGroupConfig(chat, 'warns', warns);
+
+        await professionalResponse(sock, chat, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(num + '@s.whatsapp.net', participants)}.`, [num + '@s.whatsapp.net'], { quoted: m });
+    }
+};

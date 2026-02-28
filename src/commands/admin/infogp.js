@@ -1,0 +1,41 @@
+const { getGroupConfig } = require('../../utils/db');
+const { isAdmin, getCachedMetadata, professionalResponse } = require('../../utils/group');
+
+module.exports = {
+    name: 'infogp',
+    aliases: ['groupinfo', 'statusgp', 'config'],
+    description: 'Muestra el estado de la configuración del grupo',
+    async execute(sock, m, args) {
+        if (!m.key.remoteJid.endsWith('@g.us')) return;
+
+        const chat = m.key.remoteJid;
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
+
+        if (!isAdmin(participants, sender)) {
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la configuración.', [], { quoted: m });
+        }
+
+        const gp = getGroupConfig(chat);
+
+        let text = `⚙️ *AJUSTES DEL GRUPO* ⚙️\n\n`;
+        text += `🛡️ *Seguridad:*\n`;
+        text += `• Antilink: ${gp.antilink ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n`;
+        text += `• Antigp: ${gp.antigp ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n`;
+        text += `• AntiViewOnce: ${gp.antiviewonce ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n`;
+        text += `• ForceViewOnce: ${gp.forceviewonce ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n\n`;
+
+        text += `👋 *Interacción:*\n`;
+        text += `• Bienvenida: ${gp.bienvenida ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n\n`;
+
+        text += `📊 *Estadísticas:*\n`;
+        text += `• Usuarios Muteados: ${gp.mutedUsers ? gp.mutedUsers.length : 0}\n`;
+        const warnCount = gp.warns ? Object.keys(gp.warns).length : 0;
+        text += `• Usuarios con Warns: ${warnCount}\n\n`;
+
+        text += `📌 *Nota:* Usa los comandos correspondientes para cambiar estos ajustes.`;
+
+        await professionalResponse(sock, chat, text, [], { quoted: m });
+    }
+};

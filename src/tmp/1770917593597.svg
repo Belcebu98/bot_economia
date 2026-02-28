@@ -1,0 +1,11 @@
+
+        <svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            .text-style {
+              fill: black; stroke: white; stroke-width: 15px;      
+              font-family: Impact, Arial, sans-serif; font-weight: bold; font-size: 100px;        
+              paint-order: stroke fill; text-anchor: middle; dominant-baseline: middle;
+            }
+          </style>
+          <text x="50%" y="50%" class="text-style">hola maricas</text>
+        </svg>

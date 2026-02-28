@@ -1,0 +1,55 @@
+const { professionalResponse, getCleanNumber } = require('../../utils/group');
+const { initStats } = require('../../utils/db');
+const style = require('../../utils/style');
+
+module.exports = {
+    name: 'coinflip',
+    aliases: ['caraocruz', 'cf'],
+    description: 'Apueta monedas al lanzamiento de una moneda (cara o cruz).',
+    async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
+
+        if (args.length < 2) {
+            return professionalResponse(sock, chat, '⚠️ Uso: *!coinflip [cara|cruz] [cantidad | all]*', [], { quoted: m });
+        }
+
+        const choice = args[0].toLowerCase();
+        if (choice !== 'cara' && choice !== 'cruz') {
+            return professionalResponse(sock, chat, '⚠️ Elige *cara* o *cruz*.', [], { quoted: m });
+        }
+
+        const userNum = getCleanNumber(sender);
+        const cache = await initStats();
+        const userProfile = cache[userNum];
+
+        if (!userProfile || !userProfile.economy) return;
+        const wallet = userProfile.economy.wallet;
+
+        let amount = args[1].toLowerCase() === 'all' ? wallet : parseInt(args[1]);
+
+        if (isNaN(amount) || amount <= 0 || amount > wallet) {
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [], { quoted: m });
+        }
+
+        const result = Math.random() >= 0.5 ? 'cara' : 'cruz';
+        const won = choice === result;
+
+        const { getDisplayNumber } = require('../../utils/group');
+        let participants = [];
+        if (chat.endsWith('@g.us')) {
+            const { getCachedMetadataOnly } = require('../../utils/group');
+            participants = getCachedMetadataOnly(chat)?.participants || [];
+        }
+
+        const contextStr = `[ 🎲 Jugador: ${getDisplayNumber(sender, participants)} ]`;
+
+        if (won) {
+            userProfile.economy.wallet += amount;
+            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🪙 La moneda cayó en **${result.toUpperCase()}**.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m }).catch(() => { });
+        } else {
+            userProfile.economy.wallet -= amount;
+            professionalResponse(sock, chat, style.createCard('PERDISTE', `🪙 La moneda cayó en **${result.toUpperCase()}**.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m }).catch(() => { });
+        }
+    }
+};

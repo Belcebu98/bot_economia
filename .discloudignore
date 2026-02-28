@@ -1,0 +1,12 @@
+node_modules
+auth_info
+data.json
+# .env (Permitimos que suba para asegurar conexión)
+evolution
+.git
+.vscode
+Dockerfile
+docker-compose.yml
+vps-setup.yml
+.gitignore
+qw

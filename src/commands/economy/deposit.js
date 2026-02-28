@@ -1,0 +1,55 @@
+const { professionalResponse, getCleanNumber } = require('../../utils/group');
+const { initStats } = require('../../utils/db');
+
+module.exports = {
+    name: 'deposit',
+    aliases: ['dep', 'depositar'],
+    description: 'Deposita monedas de tu billetera al banco.',
+    async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
+
+        if (args.length === 0) {
+            return professionalResponse(sock, chat, '⚠️ Uso: *!dep [cantidad | all]*', [], { quoted: m });
+        }
+
+        const userNum = getCleanNumber(sender);
+        const cache = await initStats();
+        const userProfile = cache[userNum];
+
+        if (!userProfile || !userProfile.economy) return;
+
+        const wallet = userProfile.economy.wallet;
+
+        if (wallet <= 0) {
+            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [], { quoted: m });
+        }
+
+        let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
+
+        if (isNaN(amount) || amount <= 0) {
+            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [], { quoted: m });
+        }
+
+        if (amount > wallet) {
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [], { quoted: m });
+        }
+
+        // Transacción Atómica en memoria -> flushStats persistirá esto a MongoDB
+        userProfile.economy.wallet -= amount;
+        userProfile.economy.bank += amount;
+
+        const { getDisplayNumber } = require('../../utils/group');
+        let participants = [];
+        if (chat.endsWith('@g.us')) {
+            const { getCachedMetadataOnly } = require('../../utils/group');
+            participants = getCachedMetadataOnly(chat)?.participants || [];
+        }
+
+        const contextStr = `[ 🏛️ Ingreso de: ${getDisplayNumber(sender, participants)} ]`;
+        const content = `✅ Has depositado **${amount.toLocaleString()} 🪙** en el banco.\n\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}\n🏦 Banco: ${userProfile.economy.bank.toLocaleString()}`;
+        const { createCard } = require('../../utils/style');
+
+        professionalResponse(sock, chat, createCard('DEPOSITO EXITOSO', content, '', contextStr), [sender], { quoted: m }).catch(() => { });
+    }
+};
