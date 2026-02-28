@@ -10,21 +10,18 @@ module.exports = async (sock, update) => {
     // --- 🔎 CAPTURA DE IDENTIDADES (LID -> PN) ---
     // Siempre intentamos capturar mapeos en cualquier evento de grupo
     try {
-        const { saveJidMap, getGroupConfig, deleteUserProfile, deleteGroupProfile } = require('../utils/db');
-        
-        // --- 🗑️ LIMPIEZA DE PERFILES ---
+        // --- 🗑️ LIMPIEZA DE CACHÉ DE GRUPOS ---
         if (action === 'remove' || action === 'leave') {
             const botJid = sock.user.id.replace(/:.*/, '') + '@s.whatsapp.net';
-            
+
             // Si el bot fue sacado o se salió del grupo
             if (participants.includes(botJid)) {
                 await deleteGroupProfile(id);
-            } else {
-                // Usuarios se fueron o fueron baneados
-                for (const p of participants) {
-                    await deleteUserProfile(p);
-                }
+                // invalidateMetadataCache(id); // (Dependería de importarlo)
+                logger.info(`[GRUPOS] Bot expulsado de ${id}. Config borrada.`);
             }
+            // NO BORRAMOS PERFILES DE USUARIO: Tienen economía, warns, y estadísticas.
+            // (Se mantiene en DB pero ya no formará parte de los nuevos getCachedMetadata)
             return; // Detener flujo para no llamar metadata (podría causar crash si el bot ya no está)
         }
 

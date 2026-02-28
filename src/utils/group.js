@@ -301,7 +301,14 @@ const getDisplayNumber = (jid, participants = []) => {
         }
     }
 
-    const cleanNumber = getCleanNumber(resolved);
+    // Convertir LID residual a pseudo-PN
+    if (resolved?.endsWith('@lid')) {
+        const num = resolved.split('@')[0].replace(/\D/g, '');
+        if (num.length > 5) resolved = num + '@s.whatsapp.net';
+        else return '@Desconocido';
+    }
+
+    const cleanNumber = getCleanNumber(resolved || jid);
     if (!cleanNumber) return '@Desconocido';
 
     // Devolver SIEMPRE el número crudo COMPLETO. 
@@ -321,42 +328,43 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
     // Extraer quoted y contextInfo
     const { quoted, contextInfo, ...otherOptions } = options;
 
-    let finalMentions = Array.isArray(mentions) ? [...mentions] : (mentions ? [mentions] : []);
-    // Filtrar nulos o strings inválidos ANTES de procesar
-    finalMentions = finalMentions.filter(m => m && typeof m === 'string');
+    let rawMentions = Array.isArray(mentions)
+        ? mentions.filter(Boolean)
+        : (mentions ? [mentions] : []);
 
-    const extraMentions = [];
+    const resolvedMentions = new Set();
 
-    // --- 🔎 RESOLUCIÓN FINAL DE MENCIONES (PN <-> LID) ---
-    finalMentions.forEach(m => {
-        // Garantizar que toda mención sea un formato JID válido para Baileys
-        let safeMatch = m;
-        if (!m.includes('@')) {
-            safeMatch = (m.length >= 15) ? `${m}@lid` : `${m}@s.whatsapp.net`;
+    for (const raw of rawMentions) {
+        if (typeof raw !== 'string') continue;
+
+        let jid = raw;
+        if (!jid.includes('@')) {
+            jid = jid.length >= 15 ? `${jid}@lid` : `${jid}@s.whatsapp.net`;
         }
 
-        const resolved = resolveJid(safeMatch);
+        let pn = resolveJid(jid);
 
-        // Agregamos tanto el original normalizado como su espejo (LID o PN)
-        extraMentions.push(safeMatch);
-
-        if (safeMatch.endsWith('@lid')) {
-            if (resolved && resolved !== safeMatch) extraMentions.push(resolved);
-        } else if (safeMatch.endsWith('@s.whatsapp.net')) {
-            // Buscar LID inverso
-            const lid = Object.keys(jidMap).find(key => jidMap[key] === safeMatch);
-            if (lid) extraMentions.push(lid);
+        if (pn?.endsWith('@lid')) {
+            const num = pn.split('@')[0].replace(/\D/g, '');
+            if (num.length > 5) pn = num + '@s.whatsapp.net';
         }
-    });
+        if (pn && pn.includes(':')) pn = pn.split(':')[0] + '@' + pn.split('@')[1];
 
-    finalMentions = [...new Set([...finalMentions, ...extraMentions])];
+        if (pn?.endsWith('@s.whatsapp.net')) {
+            resolvedMentions.add(pn);
+            const lid = Object.keys(jidMap).find(k => jidMap[k] === pn && k.endsWith('@lid'));
+            if (lid) resolvedMentions.add(lid);
+        } else if (pn) {
+            resolvedMentions.add(pn);
+        }
+    }
 
     // Inyectar invisibles y procesar texto
     const suf = ['\u200B', '\u200C', '\u200D', '\uFEFF'][Math.floor(Math.random() * 4)];
 
     const content = {
         text: text + suf,
-        mentions: finalMentions,
+        mentions: Array.from(resolvedMentions),
         contextInfo: contextInfo || {}
     };
 

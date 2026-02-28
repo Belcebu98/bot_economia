@@ -16,6 +16,7 @@ let jidMap = {};
 let globalConfigCache = null;
 let statsBuffer = new Map(); // Buffer para Bulk Updates
 let flushInterval = null;
+let harvestIntervalRegistered = false;
 
 /**
  * Inicializa la conexión a MongoDB y el sistema de datos
@@ -491,7 +492,7 @@ async function harvestIdentities(participants) {
 
     if (userOps.length > 0) {
         try {
-            await Object.keys(userOps).length > 0 && await User.bulkWrite(userOps);
+            await User.bulkWrite(userOps);
             logger.debug(`[HARVEST] ${harvested} identidades recolectadas integradas en Perfiles.`);
         } catch (e) {
             logger.error(`Error en Harvest: ${e.message}`);
@@ -587,12 +588,6 @@ async function saveJidMap(lid, pn) {
         if (!buf.lid) buf.lid = lid;
     }
 
-    // Persistir directamente en MongoDB (no perdemos el dato si se reinicia antes del flush)
-    User.findOneAndUpdate(
-        { id: pnClean },
-        { $set: { phone: pn, numero: pnClean, lid } },
-        { upsert: false }
-    ).catch(() => { });
 }
 
 
@@ -778,15 +773,18 @@ async function syncGroupsAndUsers(sock, deep = false) {
         logger.info(`- Perfiles actualizados con número real: ${discoveryCount}`);
         logger.info(`- Grupos parcheados al nuevo esquema: ${groupCount}`);
 
-        // Programar cosecha periódica (cada 30 min) para mantener identidades al día
-        setInterval(async () => {
-            try {
-                const groups = await sock.groupFetchAllNodes();
-                for (const id in groups) {
-                    await harvestIdentities(groups[id].participants);
-                }
-            } catch (e) { }
-        }, 30 * 60 * 1000);
+        // Programar cosecha periódica (cada 30 min) para mantener identidades al día (sin crear duplicados)
+        if (!harvestIntervalRegistered) {
+            harvestIntervalRegistered = true;
+            setInterval(async () => {
+                try {
+                    const groups = await sock.groupFetchAllNodes();
+                    for (const id in groups) {
+                        await harvestIdentities(groups[id].participants);
+                    }
+                } catch (e) { }
+            }, 30 * 60 * 1000);
+        }
 
     } catch (err) {
         logger.error(`Error en sincronización masiva: ${err.message}`);

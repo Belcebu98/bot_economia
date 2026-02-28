@@ -151,7 +151,6 @@ async function processSingleMessage(sock, m, type, commands) {
                         // Marcamos como leído ANTES de ejecutar para flujo natural
                         sock.readMessages([m.key]).catch(() => { });
 
-                        m.sender = sender;
                         m.body = body;
                         m.prefix = prefix;
 
