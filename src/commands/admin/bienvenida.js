@@ -20,6 +20,6 @@ module.exports = {
         const content = `👋 ESTADO: ${newValue ? 'ACTIVADA ✅' : 'DESACTIVADA ❌'}\n\n${newValue ? 'A partir de ahora saludaré a los nuevos miembros con un estilo premium.' : 'Ya no saludaré a los nuevos miembros.'}`;
         const text = style.createCard('Sistema de Bienvenida', content, 'Interacción Social');
 
-        await professionalResponse(sock, chat, text, [], { quoted: m });
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
     }
 };

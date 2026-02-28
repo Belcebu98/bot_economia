@@ -14,7 +14,7 @@ module.exports = {
     async execute(sock, m, args) {
         return iaQueue.push(async () => {
             if (!args[0] && !m.message.imageMessage && !m.message.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage) {
-                return professionalResponse(sock, m.key.remoteJid, '🤖 Pregúntame: *!ia Cuéntame un chiste* (O manda foto con texto)', [], { quoted: m });
+                return professionalResponse(sock, m.key.remoteJid, '🤖 Pregúntame: *!ia Cuéntame un chiste* (O manda foto con texto)', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
 
             await sock.sendMessage(m.key.remoteJid, { react: { text: '🧠', key: m.key } });
@@ -51,7 +51,7 @@ module.exports = {
 
                 const text = style.section('Respuesta Gemini', iaResponse);
 
-                await professionalResponse(sock, m.key.remoteJid, text, [], { quoted: m });
+                await professionalResponse(sock, m.key.remoteJid, text, [m.sender || m.key.participant || m.participant], {quoted: m});
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
 
             } catch (e) {
@@ -59,9 +59,9 @@ module.exports = {
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
 
                 if (e.message.includes("SAFETY")) {
-                    return professionalResponse(sock, m.key.remoteJid, '🚫 Respuesta bloqueada por seguridad (NSFW/Odio).', [], { quoted: m });
+                    return professionalResponse(sock, m.key.remoteJid, '🚫 Respuesta bloqueada por seguridad (NSFW/Odio).', [m.sender || m.key.participant || m.participant], {quoted: m});
                 }
-                professionalResponse(sock, m.key.remoteJid, '❌ Error al conectar con Google AI.', [], { quoted: m });
+                professionalResponse(sock, m.key.remoteJid, '❌ Error al conectar con Google AI.', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
         }
         );

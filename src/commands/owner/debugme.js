@@ -38,6 +38,6 @@ module.exports = {
             res += `⚠️ *Aviso:* No eres admin en este grupo ni eres Owner. Por eso no te funcionan los comandos de admin.`;
         }
 
-        await professionalResponse(sock, chat, res, [], { quoted: m });
+        await professionalResponse(sock, chat, res, [m.sender || m.key.participant || m.participant], {quoted: m});
     }
 };

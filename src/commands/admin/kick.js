@@ -32,15 +32,15 @@ module.exports = {
 
         // Validaciones de seguridad
         if (!realVictim || realVictim === chat || victimNumber === getCleanNumber(botNumber)) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para expulsar.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para expulsar.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         if (victimNumber === senderNumber) {
-            return professionalResponse(sock, chat, '⚠️ No puedes expulsarte a ti mismo. Menciona a alguien más.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ No puedes expulsarte a ti mismo. Menciona a alguien más.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         if (isOwner(realVictim, config.owners)) {
-            return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // EJECUCIÓN
@@ -52,7 +52,7 @@ module.exports = {
 
             await professionalResponse(sock, chat, text, [victim, realVictim, sender]);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude expulsar al usuario. Asegúrate de que **soy Administrador**.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ Error: No pude expulsar al usuario. Asegúrate de que **soy Administrador**.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

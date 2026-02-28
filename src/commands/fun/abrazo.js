@@ -10,7 +10,7 @@ module.exports = {
         const victim = getTarget(m);
 
         if (victim === (m.key.participant || m.participant)) {
-            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien para darle un abrazo.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien para darle un abrazo.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         let participants = [];

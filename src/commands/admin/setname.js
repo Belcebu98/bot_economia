@@ -13,14 +13,14 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         const newName = args.join(' ');
-        if (!newName) return professionalResponse(sock, chat, '⚠️ Indica el nuevo nombre para el grupo.', [], { quoted: m });
+        if (!newName) return professionalResponse(sock, chat, '⚠️ Indica el nuevo nombre para el grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         try {
             await sock.groupUpdateSubject(chat, newName);
             const text = style.createCard('Nombre Actualizado', `✅ El grupo ahora se llama:\n*${newName}*`, 'Identidad del Grupo');
             await professionalResponse(sock, chat, text);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude cambiar el nombre. Revisa si soy Admin.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ Error: No pude cambiar el nombre. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

@@ -25,7 +25,7 @@ module.exports = {
             .lean(); // Faster query without Mongoose Document wrappers
 
         if (!topUsers || topUsers.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // Construir tabla visual
@@ -54,6 +54,6 @@ module.exports = {
         });
 
         const card = style.createCard(`🏆 L E A D E R B O A R D 🏆`, text);
-        professionalResponse(sock, chat, card, [], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, card, [m.sender || m.key.participant || m.participant], {quoted: m}).catch(() => { });
     }
 };

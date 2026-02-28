@@ -14,13 +14,13 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso:\n*!play [nombre]* (Para buscar info)\n*!play audio [nombre]* (Para descargar MP3)', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Uso:\n*!play [nombre]* (Para buscar info)\n*!play audio [nombre]* (Para descargar MP3)', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const query = args.join(' ');
 
         if (!query) {
-            return professionalResponse(sock, chat, '⚠️ Escribe el nombre de la canción.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Escribe el nombre de la canción.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         try {
@@ -35,7 +35,7 @@ module.exports = {
 
             if (!song || !song.videoId) {
                 await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-                return professionalResponse(sock, chat, '❌ No se encontraron canciones en YT Music.', [], { quoted: m });
+                return professionalResponse(sock, chat, '❌ No se encontraron canciones en YT Music.', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
 
             const videoUrl = `https://music.youtube.com/watch?v=${song.videoId}`;
@@ -88,7 +88,7 @@ module.exports = {
         } catch (e) {
             console.error('Play Error:', e);
             await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-            professionalResponse(sock, chat, '❌ Error al procesar.', [], { quoted: m });
+            professionalResponse(sock, chat, '❌ Error al procesar.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

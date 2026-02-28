@@ -27,6 +27,6 @@ module.exports = {
         }
 
         const text = `💻 *EVAL RESULT*\n\n\`\`\`javascript\n${result}\n\`\`\``;
-        await professionalResponse(sock, chat, text, [], { quoted: m });
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
     }
 };

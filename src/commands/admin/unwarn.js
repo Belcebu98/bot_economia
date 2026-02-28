@@ -15,11 +15,11 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden usar este comando.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden usar este comando.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const victim = getTarget(m);
-        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién quitar la advertencia (menciona o responde).', [], { quoted: m });
+        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién quitar la advertencia (menciona o responde).', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         let realVictim = resolveJid(victim);
@@ -54,7 +54,7 @@ module.exports = {
 
             professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
         } else {
-            return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

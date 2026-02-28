@@ -17,7 +17,7 @@ module.exports = {
         const participants = metadata?.participants || [];
 
         const victim = getTarget(m);
-        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién advertir (menciona o responde).', [], { quoted: m });
+        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién advertir (menciona o responde).', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD PARA ACCIÓN ---
         const victimNum = getCleanNumber(victim);
@@ -27,7 +27,7 @@ module.exports = {
         const num = getCleanNumber(realVictim);
 
         if (num === getCleanNumber(sender)) {
-            return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};

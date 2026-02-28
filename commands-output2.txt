@@ -1,0 +1,11 @@
+--- ADMIN ---
+.hidetag\n.listmute
+--- SEC ---
+
+--- TOOLS ---
+.toimg
+--- OWNER ---
+.listban
+--- FUN ---
+.aborteras @user\n.adicto/a @user\n.baboso/a @user\n.borracho/a @user\n.cagón/a @user\n.carroñero/a @user\n.castrado/a @user\n.choni @user\n.culo @user\n.culona @user\n.fan @user\n.follador/a @user\n.friendzone @user\n.frikis @user\n.gay @user\n.gordo/a @user\n.goticas @user\n.guarro @user\n.huevón/a @user\n.infiel @user\n.llorón/a @user\n.maltratador/a @user\n.masturbadora @user\n.mentiroso/a @user\n.micropene @user\n.ninfomana @user\n.otaku @user\n.pajero @user\n.payaso/a @user\n.perfil @user\n.pescanova @user\n.pickme @user\n.psicopata @user\n.puta/o @user\n.rata @user\n.rexetona @user\n.tetas @user\n.tetona @user\n.tonto @user\n.trans @user\n.tóxico/a @user\n.vago/a @user\n.virgen @user\n.yonkie @user\n.zorra @user
+--- ECONOMY ---

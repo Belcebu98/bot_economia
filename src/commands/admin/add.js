@@ -47,7 +47,7 @@ module.exports = {
         }
 
         if (!victimJid) {
-            return professionalResponse(sock, chat, '⚠️ *USO CORRECTO:*\n1. Por número: `.add 346000000`\n2. Respondiendo a un mensaje: `.add`', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ *USO CORRECTO:*\n1. Por número: `.add 346000000`\n2. Respondiendo a un mensaje: `.add`', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // 5. Verificación previa en la lista de participantes

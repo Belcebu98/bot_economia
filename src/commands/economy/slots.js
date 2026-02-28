@@ -13,7 +13,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const userNum = getCleanNumber(sender);
@@ -26,7 +26,7 @@ module.exports = {
         let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
 
         if (isNaN(amount) || amount <= 0 || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // Tirada

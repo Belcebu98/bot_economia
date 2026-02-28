@@ -17,7 +17,7 @@ module.exports = {
         const participants = metadata?.participants || [];
 
         let victim = getTarget(m);
-        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para degradarlo.', [], { quoted: m });
+        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para degradarlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         let realVictim = resolveJid(victim);
@@ -32,7 +32,7 @@ module.exports = {
             const text = style.createCard('Cargo Removido', `✅ ${getDisplayNumber(realVictim, participants)} ya no es Administrador.`, 'Actualización de Rango');
             await professionalResponse(sock, chat, text, [victim, realVictim]);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude quitar el admin. Revisa mis permisos.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ Error: No pude quitar el admin. Revisa mis permisos.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

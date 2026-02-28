@@ -36,6 +36,6 @@ module.exports = {
             `• JIDs Mapeados: ${Object.keys(jidMap).length}`
         );
 
-        await professionalResponse(sock, m.key.remoteJid, res, [], { quoted: m });
+        await professionalResponse(sock, m.key.remoteJid, res, [m.sender || m.key.participant || m.participant], {quoted: m});
     }
 };

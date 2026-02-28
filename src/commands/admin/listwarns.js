@@ -14,7 +14,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const { getGroupConfig } = require('../../utils/db');
@@ -34,7 +34,7 @@ module.exports = {
         userList.sort((a, b) => b.count - a.count);
 
         if (userList.length === 0) {
-            return professionalResponse(sock, chat, '✅ No hay usuarios con advertencias en este grupo.', [], { quoted: m });
+            return professionalResponse(sock, chat, '✅ No hay usuarios con advertencias en este grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const medals = ['🥇', '🥈', '🥉', '🏅', '🎖️'];

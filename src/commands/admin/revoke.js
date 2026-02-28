@@ -15,7 +15,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden restablecer el enlace.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden restablecer el enlace.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         try {
@@ -23,7 +23,7 @@ module.exports = {
             const text = style.createCard('Enlace Revocado', `✅ El enlace de invitación anterior ya no es válido. Se ha generado uno nuevo.`, 'Privacidad de Enlace');
             await professionalResponse(sock, chat, text);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude restablecer el enlace. Revisa mis permisos.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ Error: No pude restablecer el enlace. Revisa mis permisos.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

@@ -24,7 +24,7 @@ module.exports = {
                 target1 = m.key.participant || m.participant || m.sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a la persona con la que te quieres casar o a dos novios.', [], { quoted: m });
+                return professionalResponse(sock, chat, '⚠️ Menciona a la persona con la que te quieres casar o a dos novios.', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
         }
 

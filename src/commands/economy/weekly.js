@@ -16,7 +16,7 @@ module.exports = {
         const { initStats } = require('../../utils/db');
         const cache = await initStats();
 
-        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, por favor envía otro mensaje primero.', [], { quoted: m });
+        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, por favor envía otro mensaje primero.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         const finalMsg = await economyCommand(
             sock, m, chat,

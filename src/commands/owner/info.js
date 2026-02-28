@@ -20,7 +20,7 @@ module.exports = {
         const targetNumber = getCleanNumber(realJid);
 
         if (!targetNumber) {
-            return professionalResponse(sock, chat, '⚠️ No pude identificar al usuario.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // 3. Obtener Datos Globales y Locales

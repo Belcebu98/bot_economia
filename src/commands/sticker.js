@@ -35,7 +35,7 @@ module.exports = {
             }
 
             if (!mediaData) {
-                return professionalResponse(sock, m.key.remoteJid, '⚠️ Responde a una imagen o video con *!s*', [], { quoted: m });
+                return professionalResponse(sock, m.key.remoteJid, '⚠️ Responde a una imagen o video con *!s*', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
 
             try {
@@ -44,7 +44,7 @@ module.exports = {
                 // Límite para videos (GIFs incluidos)
                 if (type === 'video' && mediaData.seconds > 10) {
                     await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                    return professionalResponse(sock, m.key.remoteJid, '❌ El video no puede durar más de 10 segundos.', [], { quoted: m });
+                    return professionalResponse(sock, m.key.remoteJid, '❌ El video no puede durar más de 10 segundos.', [m.sender || m.key.participant || m.participant], {quoted: m});
                 }
 
                 const stream = await downloadContentFromMessage(mediaData, type);
@@ -80,7 +80,7 @@ module.exports = {
             } catch (e) {
                 console.error('Sticker Error:', e);
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                professionalResponse(sock, m.key.remoteJid, '❌ No se pudo descargar el medio. Puede que sea demasiado antiguo o incompatible.', [], { quoted: m });
+                professionalResponse(sock, m.key.remoteJid, '❌ No se pudo descargar el medio. Puede que sea demasiado antiguo o incompatible.', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
         }
         );

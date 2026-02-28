@@ -10,7 +10,7 @@ module.exports = {
         if (!isOwner(sender, config.owners)) return;
 
         const chat = m.key.remoteJid;
-        await professionalResponse(sock, chat, '🔄 Reiniciando el bot...', [], { quoted: m });
+        await professionalResponse(sock, chat, '🔄 Reiniciando el bot...', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         // Pequeño delay para que el mensaje se envíe antes de cerrar
         setTimeout(() => {

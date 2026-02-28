@@ -14,11 +14,11 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden borrar mensajes ajenos.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden borrar mensajes ajenos.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const quoted = m.message.extendedTextMessage?.contextInfo;
-        if (!quoted || !quoted.stanzaId) return professionalResponse(sock, chat, '⚠️ Responde al mensaje que quieres borrar.', [], { quoted: m });
+        if (!quoted || !quoted.stanzaId) return professionalResponse(sock, chat, '⚠️ Responde al mensaje que quieres borrar.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         try {
             await sock.sendMessage(chat, {
@@ -30,7 +30,7 @@ module.exports = {
                 }
             });
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude borrar el mensaje. Asegúrate de que soy Admin.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ Error: No pude borrar el mensaje. Asegúrate de que soy Admin.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

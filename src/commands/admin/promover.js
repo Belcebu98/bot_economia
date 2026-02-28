@@ -17,7 +17,7 @@ module.exports = {
         const participants = metadata?.participants || [];
 
         let victim = getTarget(m);
-        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.', [], { quoted: m });
+        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         let realVictim = resolveJid(victim);
@@ -32,7 +32,7 @@ module.exports = {
             const text = style.createCard('Membresía Admin', `✅ ${getDisplayNumber(realVictim, participants)} ha sido ascendido a *Administrador*.`, '¡Felicidades!');
             await professionalResponse(sock, chat, text, [victim, realVictim]);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude dar admin. Revisa si tengo permisos.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ Error: No pude dar admin. Revisa si tengo permisos.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

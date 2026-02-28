@@ -17,7 +17,7 @@ module.exports = {
         const potentialPartners = participants.filter(p => p.id !== sender);
 
         if (potentialPartners.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ No hay nadie más en el grupo para emparejarte.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ No hay nadie más en el grupo para emparejarte.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // Elegir pareja aleatoria

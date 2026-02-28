@@ -16,7 +16,7 @@ module.exports = {
         const userProfile = cache[victimNum];
 
         if (!userProfile) {
-            return professionalResponse(sock, chat, '❌ Usuario no registrado en la base de datos.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Usuario no registrado en la base de datos.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const economy = userProfile.economy || { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 };

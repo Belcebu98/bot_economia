@@ -298,12 +298,13 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
     const { quoted, contextInfo, ...otherOptions } = options;
 
     let finalMentions = Array.isArray(mentions) ? [...mentions] : (mentions ? [mentions] : []);
+    // Filtrar nulos o strings inválidos ANTES de procesar
+    finalMentions = finalMentions.filter(m => m && typeof m === 'string');
+
     const extraMentions = [];
 
     // --- 🔎 RESOLUCIÓN FINAL DE MENCIONES (PN <-> LID) ---
     finalMentions.forEach(m => {
-        if (!m || typeof m !== 'string') return;
-
         // Garantizar que toda mención sea un formato JID válido para Baileys
         let safeMatch = m;
         if (!m.includes('@')) {

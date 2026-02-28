@@ -10,7 +10,7 @@ module.exports = {
         const sender = m.key.participant || m.participant || m.key.remoteJid;
         const text = args.join(' ');
 
-        if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, escribe tu sugerencia.\nEj: *!sugerencia añadir comando de juegos*', [], { quoted: m });
+        if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, escribe tu sugerencia.\nEj: *!sugerencia añadir comando de juegos*', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         const ownerJid = config.owners[0] + '@s.whatsapp.net';
         const groupMetadata = await getCachedMetadata(sock, chat);
@@ -23,10 +23,10 @@ module.exports = {
 
         try {
             await sock.sendMessage(ownerJid, { text: suggestMsg, mentions: [sender] });
-            await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [], { quoted: m });
+            await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [m.sender || m.key.participant || m.participant], {quoted: m});
         } catch (e) {
             console.error('[SUGERENCIA ERROR]:', e);
-            await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [], { quoted: m });
+            await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

@@ -15,7 +15,7 @@ module.exports = {
     aliases: ['iaimg', 'gensticker', 'crearsticker'],
     description: 'Crea un Sticker ÚNICO usando Google Banana AI',
     async execute(sock, m, args) {
-        if (!args[0]) return professionalResponse(sock, m.key.remoteJid, '⚠️ Describe el sticker: *!banana Gato astronauta*', [], { quoted: m });
+        if (!args[0]) return professionalResponse(sock, m.key.remoteJid, '⚠️ Describe el sticker: *!banana Gato astronauta*', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         const prompt = args.join(' ');
         await sock.sendMessage(m.key.remoteJid, { react: { text: '🍌', key: m.key } });
@@ -77,7 +77,7 @@ module.exports = {
         } catch (e) {
             console.error("Banana Error:", e.response ? e.response.data : e.message);
             await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-            professionalResponse(sock, m.key.remoteJid, '❌ Banana Pro falló (quizás cuota o modelo incorrecto).', [], { quoted: m });
+            professionalResponse(sock, m.key.remoteJid, '❌ Banana Pro falló (quizás cuota o modelo incorrecto).', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
     }
 };

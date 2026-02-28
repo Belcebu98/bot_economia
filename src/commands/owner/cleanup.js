@@ -84,7 +84,7 @@ module.exports = {
 ✨ Todos los registros han sido migrados al formato de JID completo para mayor precisión (LID/PN).`;
 
         const text = style.createCard('Mantenimiento DB', content);
-        await professionalResponse(sock, chat, text, [], { quoted: m });
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
         await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
     }
 };

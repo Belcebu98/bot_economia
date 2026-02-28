@@ -11,7 +11,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!bet [cantidad | all]*', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Uso: *!bet [cantidad | all]*', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const userNum = getCleanNumber(sender);
@@ -22,17 +22,17 @@ module.exports = {
         const wallet = userProfile.economy.wallet;
 
         if (wallet <= 0) {
-            return professionalResponse(sock, chat, '❌ Estás arruinado. Trabaja o usa !daily.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Estás arruinado. Trabaja o usa !daily.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
 
         if (isNaN(amount) || amount <= 0) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 para apostar.`, [], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 para apostar.`, [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // LÓGICA DE APUESTA (50% de probabilidad)

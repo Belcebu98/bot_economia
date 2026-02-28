@@ -17,7 +17,7 @@ module.exports = {
 
         let victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para desilenciarlo.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para desilenciarlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
@@ -35,7 +35,7 @@ module.exports = {
         const finalMuted = mutedUsers.filter(u => u !== victim && u !== realVictim && u !== victimNumber);
 
         if (finalMuted.length === mutedUsers.length) {
-            return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         updateGroupConfig(chat, 'mutedUsers', finalMuted).catch(() => { });

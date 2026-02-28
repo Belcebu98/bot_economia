@@ -18,15 +18,16 @@ module.exports = {
 
         const owners = [
             '.ban @user', '.cleanup', '.debugme', '.estado', '.eval (código)',
-            '.info', '.leave', '.listban', '.restart', '.unban @user'
+            '.info @user', '.leave', '.listban', '.restart', '.unban @user'
         ].sort();
 
         const admins = [
-            '.add (numero)', '.bienvenida (on/off)', '.degradar @user', '.del (msg)',
-            '.fixwarns @user', '.grupo (open/close)', '.hide (txt fantasma)', '.infogp', '.kick @user', '.link',
-            '.listmute', '.listwarns', '.mencionar (txt)', '.mute @user', '.promover @user',
-            '.resetwarns @user', '.revoke', '.setdesc (texto)', '.setgcpp (imagen)',
-            '.setname (texto)', '.top (texto)', '.unmute @user', '.unwarn @user', '.warn @user'
+            '.add (numero)', '.bienvenida (on/off)', '.delete', '.demote @user',
+            '.fixwarns @user', '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)',
+            '.infogp', '.kick @user', '.link', '.listmute', '.listwarns', '.mencionar (txt)',
+            '.mute @user', '.promover @user', '.resetwarns @user', '.revoke',
+            '.setdesc (txt)', '.setgcpp', '.setname (txt)', '.unmute @user',
+            '.unwarn @user', '.warn @user'
         ].sort();
 
         const sec = [
@@ -35,27 +36,22 @@ module.exports = {
         ].sort();
 
         const tools = [
-            '.perfil', '.ping', '.play (canción)', '.reporte (texto)',
-            '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (responder sticker)'
+            '.ping', '.play (canción)', '.reporte (texto)',
+            '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (sticker)'
         ].sort();
 
         const fun = [
-            '.aborteras @user', '.abrazo @user', '.adicto/a @user', '.attp (texto)', '.baboso/a @user',
-            '.banana @user', '.borracho/a @user', '.cagón/a @user', '.carroñero/a @user', '.casar @user',
-            '.castrado/a @user', '.choni @user', '.culo @user', '.culona @user', '.emparejar',
-            '.fan @user', '.follador/a @user', '.follar @user', '.friendzone @user', '.frikis @user',
-            '.gay @user', '.gordo/a @user', '.goticas @user', '.guarro @user', '.huevón/a @user',
-            '.infiel @user', '.lesbiana @user', '.llorón/a @user', '.love @user', '.maltratador/a @user',
-            '.masturbador/a @user', '.mentiroso/a @user', '.micropene @user', '.ninfomana @user', '.otaku @user',
-            '.pajero @user', '.payaso/a @user', '.pescanova @user', '.pickme @user', '.psicópata @user',
-            '.puta/o @user', '.rata @user', '.rexetona @user', '.tetas @user', '.tetona @user',
-            '.tonto @user', '.tóxico/a @user', '.trans @user', '.vago/a @user', '.virgen @user',
-            '.yonkie @user', '.zorra/o @user'
+            '.abrazo @user', '.attp (texto)', '.banana @user', '.casar @user',
+            '.choni @user', '.culo @user', '.culona @user', '.emparejar',
+            '.fan @user', '.follar @user', '.gay @user', '.goticas @user',
+            '.guarro @user', '.ia (pregunta)', '.love @user', '.micropene @user',
+            '.ninfomana @user', '.pajero @user', '.perfil @user', '.rexetona @user',
+            '.tetas @user', '.tetona @user', '.tonto @user', '.top (texto)', '.troll @user'
         ].sort();
 
         const economy = [
-            '.bank', '.bet (cantidad)', '.coinflip (cara/cruz)', '.daily', '.dep (cantidad)',
-            '.ruleta (color)', '.slots (cantidad)', '.top', '.weekly', '.with (cantidad)', '.work'
+            '.bank', '.bet (cantidad)', '.coinflip (cara/cruz)', '.daily', '.deposit (cantidad)',
+            '.ruleta (color)', '.slots (cantidad)', '.top', '.weekly', '.withdraw (cantidad)', '.work'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());

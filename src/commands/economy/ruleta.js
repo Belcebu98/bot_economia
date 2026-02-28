@@ -11,12 +11,12 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length < 2) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!ruleta [rojo|negro|verde] [cantidad | all]*', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Uso: *!ruleta [rojo|negro|verde] [cantidad | all]*', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const color = args[0].toLowerCase();
         if (!['rojo', 'negro', 'verde'].includes(color)) {
-            return professionalResponse(sock, chat, '⚠️ Colores válidos: *rojo*, *negro* o *verde*.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Colores válidos: *rojo*, *negro* o *verde*.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const userNum = getCleanNumber(sender);
@@ -29,7 +29,7 @@ module.exports = {
         let amount = args[1].toLowerCase() === 'all' ? wallet : parseInt(args[1]);
 
         if (isNaN(amount) || amount <= 0 || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // Matemáticas Ruleta: 18 Rojos (48.6%), 18 Negros (48.6%), 1 Verde (2.8%)

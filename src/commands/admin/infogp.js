@@ -14,7 +14,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la configuración.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la configuración.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const gp = getGroupConfig(chat);
@@ -36,6 +36,6 @@ module.exports = {
 
         text += `📌 *Nota:* Usa los comandos correspondientes para cambiar estos ajustes.`;
 
-        await professionalResponse(sock, chat, text, [], { quoted: m });
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
     }
 };

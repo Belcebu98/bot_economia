@@ -16,7 +16,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant;
 
         if (!isAdmin(participants, sender) && !isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, '❌ Solo admins.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo admins.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const dbConfig = getGroupConfig(chat);
@@ -47,6 +47,6 @@ module.exports = {
             `🗑️ *Borrados:* ${removed} (datos corruptos)\n\n` +
             `✨ He sincronizado los IDs con los participantes actuales del grupo para que las menciones funcionen correctamente.`;
 
-        await professionalResponse(sock, chat, style.createCard('Limpieza de Sistema', content), [], { quoted: m });
+        await professionalResponse(sock, chat, style.createCard('Limpieza de Sistema', content), [m.sender || m.key.participant || m.participant], {quoted: m});
     }
 };

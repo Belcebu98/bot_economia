@@ -11,12 +11,12 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (!isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para desbanearlo.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para desbanearlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
@@ -30,7 +30,7 @@ module.exports = {
         const finalBans = bannedUsers.filter(u => u !== victim && u !== realVictim && u !== victimNumber);
 
         if (finalBans.length === bannedUsers.length) {
-            return professionalResponse(sock, chat, '❌ Este usuario no está vetado en este grupo.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Este usuario no está vetado en este grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         updateGroupConfig(chat, 'bannedUsers', finalBans).catch(() => { });

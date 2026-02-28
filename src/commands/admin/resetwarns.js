@@ -13,14 +13,14 @@ module.exports = {
         const victim = getTarget(m);
         const num = getCleanNumber(victim);
 
-        if (!num) return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [], { quoted: m });
+        if (!num) return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         const { getGroupConfig, updateGroupConfig } = require('../../utils/db');
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
 
         if (!warns[num]) {
-            return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias para limpiar.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias para limpiar.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         delete warns[num];

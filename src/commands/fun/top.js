@@ -13,11 +13,11 @@ module.exports = {
         const sender = m.key.participant || m.participant;
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar el comando *!top*.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar el comando *!top*.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const topic = args.join(' ');
-        if (!topic) return professionalResponse(sock, chat, '⚠️ Escribe el tema del top.\nEj: *!top borrachos*', [], { quoted: m });
+        if (!topic) return professionalResponse(sock, chat, '⚠️ Escribe el tema del top.\nEj: *!top borrachos*', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         const shuffled = participants.sort(() => 0.5 - Math.random());
         const top10 = shuffled.slice(0, 10);

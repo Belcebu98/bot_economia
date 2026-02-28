@@ -24,7 +24,7 @@ module.exports = {
                 target1 = m.key.participant || m.participant || m.sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a dos personas para ver su amor.', [], { quoted: m });
+                return professionalResponse(sock, chat, '⚠️ Menciona a dos personas para ver su amor.', [m.sender || m.key.participant || m.participant], {quoted: m});
             }
         }
 

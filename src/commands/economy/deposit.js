@@ -10,7 +10,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!dep [cantidad | all]*', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Uso: *!dep [cantidad | all]*', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const userNum = getCleanNumber(sender);
@@ -22,17 +22,17 @@ module.exports = {
         const wallet = userProfile.economy.wallet;
 
         if (wallet <= 0) {
-            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
 
         if (isNaN(amount) || amount <= 0) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // Transacción Atómica en memoria -> flushStats persistirá esto a MongoDB

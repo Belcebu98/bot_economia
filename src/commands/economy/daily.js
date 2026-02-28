@@ -17,7 +17,7 @@ module.exports = {
         const { initStats } = require('../../utils/db');
         const cache = await initStats();
 
-        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, envía un mensaje normal e inténtalo de nuevo.', [], { quoted: m });
+        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, envía un mensaje normal e inténtalo de nuevo.', [m.sender || m.key.participant || m.participant], {quoted: m});
 
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];

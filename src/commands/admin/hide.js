@@ -10,17 +10,17 @@ module.exports = {
         const sender = m.sender || m.participant || chat;
 
         if (!chat.endsWith('@g.us')) {
-            return professionalResponse(sock, chat, '⚠️ Comando solo para grupos.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Comando solo para grupos.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const meta = await getCachedMetadata(sock, chat);
         if (!meta || !meta.participants) {
-            return professionalResponse(sock, chat, '❌ No se pudo obtener la lista de participantes.', [], { quoted: m });
+            return professionalResponse(sock, chat, '❌ No se pudo obtener la lista de participantes.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         const admin = isAdmin(meta.participants, sender);
         if (!admin) {
-            return professionalResponse(sock, chat, '⚠️ Solo los administradores pueden usar este comando.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Solo los administradores pueden usar este comando.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // Buscar si citó un mensaje
@@ -35,7 +35,7 @@ module.exports = {
         }
 
         if (!customText) {
-            return professionalResponse(sock, chat, '⚠️ Debes escribir un mensaje o responder a uno para enviarlo ocultamente.', [], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Debes escribir un mensaje o responder a uno para enviarlo ocultamente.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         // El truco de Ghost Mentions: solo incluimos sus jids en el array de menciones internas. 

@@ -10,7 +10,7 @@ module.exports = {
   aliases: ['stickertexto'],
   description: 'Crea sticker de texto (Blanco con borde negro)',
   async execute(sock, m, args) {
-    if (!args[0]) return professionalResponse(sock, m.key.remoteJid, '⚠️ Escribe texto: *!attp Hola*', [], { quoted: m });
+    if (!args[0]) return professionalResponse(sock, m.key.remoteJid, '⚠️ Escribe texto: *!attp Hola*', [m.sender || m.key.participant || m.participant], {quoted: m});
 
     let text = args.join(' ');
     // Limpiar texto para Memegen (Sustituir caracteres especiales)
@@ -62,7 +62,7 @@ module.exports = {
     } catch (e) {
       console.error("MemeGen Error:", e.message);
       await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-      professionalResponse(sock, m.key.remoteJid, '❌ Error generando sticker.', [], { quoted: m });
+      professionalResponse(sock, m.key.remoteJid, '❌ Error generando sticker.', [m.sender || m.key.participant || m.participant], {quoted: m});
     }
   }
 };
