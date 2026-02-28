@@ -66,6 +66,11 @@ async function processSingleMessage(sock, m, type, commands) {
             }
         }
 
+        // --- 🛡️ PARCHE GLOBAL ANTI-LID (Inyectar PN puro en m.sender) ---
+        // Al sobreescribir m.sender globalmente aquí, TODOS los comandos que usen 
+        // mentions: [m.sender] arrojarán un Número Clicable (PN) y NUNCA un LID encriptado.
+        m.sender = realSender;
+
         // --- 🔎 EXTRACCIÓN ROBUSTA DE TEXTO ---
         const { body, msgType, mentionedJids, quotedParticipant } = parseMessageContent(m);
 
