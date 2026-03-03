@@ -88,7 +88,7 @@ async function startBot() {
             process.exit(0);
         }
 
-        // Auth State Local (SQLite Engine no necesita Mongo)
+        // Auth State Local (Multi-file)
         if (!globalAuthState) {
             logger.info('Usando autenticación basada en archivos locales (auth_info_baileys)...');
             globalAuthState = await useMultiFileAuthState('auth_info_baileys');
@@ -189,12 +189,7 @@ async function startBot() {
                 if (code === DisconnectReason.loggedOut || code === 401 || code === 403 || code === 405) {
                     logger.error(`Sesión inválida o terminada (Razón: ${code}). Purgando credenciales...`);
                     try {
-                        if (global.useLocalDB) {
-                            fs.rmSync('auth_info_baileys', { recursive: true, force: true });
-                        } else {
-                            const mongoose = require('mongoose');
-                            await mongoose.connection.db.collection('auth_info_baileys').drop();
-                        }
+                        fs.rmSync('auth_info_baileys', { recursive: true, force: true });
                     } catch (err) {
                         logger.error('No se pudo purgar la sesión automáticamente. Bórrala manual.', err);
                     }
