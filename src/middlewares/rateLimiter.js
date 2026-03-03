@@ -18,14 +18,7 @@ const RESET_AFTER_MS = 15000; // Resetear contador tras 15s sin spam
 async function checkFlood(sock, sender, chat, owner, prefix) {
     if (owner || !prefix) return false;
 
-    // Usuarios baneados del grupo: bloquear todos sus mensajes nativamente
-    const groupCfg = getGroupConfig(chat);
-    if (!groupCfg) return false;
-
     const num = getCleanNumber(sender);
-    if (groupCfg.bannedUsers?.includes(num) || groupCfg.bannedUsers?.includes(sender)) {
-        return true;
-    }
 
     const now = Date.now();
     const prev = cooldowns.get(sender);

@@ -105,6 +105,17 @@ class LowDatabase {
             }
         }
 
+        // Limpieza de campos obsoletos en esquema de grupos (Migración a Clean Schema)
+        for (const jid in global.db.groups) {
+            const g = global.db.groups[jid];
+            delete g.bannedUsers;
+            delete g.bienvenida;
+            delete g.welcomeMsg;
+            delete g.autosticker;
+            delete g.inviteCode;
+            delete g.lastSync;
+        }
+
         // Guardado automático cada 10 segundos para mayor seguridad en producción
         this.interval = setInterval(() => this.write(global.db), 10000);
         logger.info('✨ Motor de Base de Datos SQLite Activo.');
@@ -146,17 +157,13 @@ function getGroupConfig(jid) {
             id: jid,
             name: 'Grupo',
             description: '',
-            antilink: false,
             antigp: false,
-            botEnabled: true,
+            antilink: false,
             antiviewonce: false,
             forceviewonce: false,
-            autosticker: false,
+            botEnabled: true,
             mutedUsers: [],
-            bannedUsers: [],
             warns: {},
-            inviteCode: null,
-            lastSync: 0,
             maxWarns: 3
         };
     }

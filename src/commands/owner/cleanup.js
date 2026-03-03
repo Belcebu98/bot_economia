@@ -25,19 +25,13 @@ module.exports = {
             groupCount++;
             const group = groups[jid];
 
-            // 1. Limpiar BannedUsers
-            if (Array.isArray(group.bannedUsers)) {
-                const before = group.bannedUsers.length;
-                const standardized = group.bannedUsers.map(u => {
-                    if (typeof u !== 'string') return null;
-                    if (u.includes('@')) return u;
-                    if (/^\d+$/.test(u)) return u + '@s.whatsapp.net';
-                    return null;
-                }).filter(Boolean);
-
-                group.bannedUsers = [...new Set(standardized)];
-                cleanedBans += (before - group.bannedUsers.length);
-            }
+            // 1. Limpiar campos obsoletos (Migración silenciosa)
+            delete group.bannedUsers;
+            delete group.bienvenida;
+            delete group.welcomeMsg;
+            delete group.autosticker;
+            delete group.inviteCode;
+            delete group.lastSync;
 
             // 2. Limpiar MutedUsers
             if (Array.isArray(group.mutedUsers)) {
@@ -72,9 +66,7 @@ module.exports = {
             }
         }
 
-        // Ya no hace falta flushStats(), el intervalo de 30s se encarga.
-
-        const content = `🧹 *MANTENIMIENTO COMPLETADO*\n\n🏢 *Grupos procesados:* ${groupCount}\n🚫 *Baneos saneados:* ${cleanedBans}\n🔇 *Mutes saneados:* ${cleanedMutes}\n⚠️ *Warns corregidos:* ${cleanedWarns}\n\n✨ Registros migrados al formato JID completo.`;
+        const content = `🧹 *MANTENIMIENTO COMPLETADO*\n\n🏢 *Grupos procesados:* ${groupCount}\n🔇 *Mutes saneados:* ${cleanedMutes}\n⚠️ *Warns corregidos:* ${cleanedWarns}\n\n✨ Registros migrados al nuevo esquema limpio.`;
 
         const text = style.createCard('Mantenimiento DB', content);
         await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });

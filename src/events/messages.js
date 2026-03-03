@@ -77,10 +77,8 @@ module.exports = async (sock, m) => {
             return u === sender || u === num || u === realJid || u === realNum ||
                 (uClean && (uClean === senderClean || uClean === realNum || uClean === num));
         });
-        const isBanned = dbConf.bannedUsers?.some(u => u === sender || u === num || u === realJid || u === realNum);
         const userGlobal = getUser(realNum);
-
-        if (userGlobal.isGlobalBanned && !owner) return true;
+        if (userGlobal.ban && !owner) return true;
 
         const lowerBody = body.toLowerCase();
 

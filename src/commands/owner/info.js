@@ -67,12 +67,11 @@ module.exports = {
 📩 Mensajes: ${userGlobal.countMsg || 0}
 🕒 Último: ${lastMsgStr}
 
-🛡️ *SEGURIDAD (GRUPAL):*
+🛡️ *SEGURIDAD (ESTADO):*
 ⚠️ Advertencias: ${totalWarns}/3 ${totalWarns > 0 ? '❗' : '✅'}
-🚫 Ban Local: ${isGroupBanned ? 'VETADO ❌' : 'Limpio ✅'}
 🔇 Mute Local: ${isGroupMuted ? 'SILENCIADO 🔇' : 'Limpio ✅'}`;
 
-        const text = style.createCard('Expediente de Usuario', content, 'Base de Datos MongoDB Atlas');
+        const text = style.createCard('Expediente de Usuario', content, 'Motor de Datos SQLite Ultra-Fast');
 
         await professionalResponse(sock, chat, text, [targetJid, realJid], { quoted: m });
     }

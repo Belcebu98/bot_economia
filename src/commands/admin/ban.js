@@ -25,15 +25,14 @@ module.exports = {
 
         if (isOwner(realVictim, config.owners)) return professionalResponse(sock, chat, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
 
-        const dbConfig = getGroupConfig(chat);
-        const banned = dbConfig.bannedUsers || [];
-        if (banned.some(u => u === realVictim || u === num)) return professionalResponse(sock, chat, '⚠️ Este usuario ya está vetado.', [sender], { quoted: m });
+        const user = getUser(num);
+        if (user.ban) return professionalResponse(sock, chat, '⚠️ Este usuario ya está vetado globalmente.', [sender], { quoted: m });
 
-        banned.push(realVictim);
-        await updateGroupConfig(chat, 'bannedUsers', banned);
+        user.ban = true;
+        global.db.users[num] = user;
 
         const metadata = await getCachedMetadata(sock, chat);
-        const text = style.createCard('Usuario Vetado', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot.`, '');
+        const text = style.createCard('Usuario Vetado (Global)', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot de forma global.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

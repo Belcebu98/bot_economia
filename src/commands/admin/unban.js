@@ -18,16 +18,14 @@ module.exports = {
         let realVictim = resolveJid(victim);
         const num = getCleanNumber(realVictim);
 
-        const dbConfig = getGroupConfig(chat);
-        const before = dbConfig.bannedUsers || [];
-        const after = before.filter(u => u !== realVictim && u !== num && u !== victim);
+        const user = getUser(num);
+        if (!user.ban) return professionalResponse(sock, chat, '❌ Este usuario no está vetado.', [sender], { quoted: m });
 
-        if (before.length === after.length) return professionalResponse(sock, chat, '❌ Este usuario no está vetado.', [sender], { quoted: m });
-
-        await updateGroupConfig(chat, 'bannedUsers', after);
+        user.ban = false;
+        global.db.users[num] = user;
 
         const metadata = await getCachedMetadata(sock, chat);
-        const text = style.createCard('Veto Levantado', `✅ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot.`, '');
+        const text = style.createCard('Veto Levantado', `✅ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot globalmente.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

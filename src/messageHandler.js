@@ -154,11 +154,6 @@ async function processSingleMessage(sock, m, type, commands) {
                             const senderNum = getCleanNumber(realSender);
                             const userGlobal = getUser(senderNum);
                             if (userGlobal.ban) return; // Baneado globalmente: no comandos en ningún sitio
-                            if (isGroup) {
-                                const groupCfg = await getGroupConfig(chat); // Await here as it's an async call
-                                const isBanned = groupCfg.bannedUsers?.some(u => u === realSender || u === senderNum || u === sender);
-                                if (isBanned) return; // Baneado del grupo: no comandos en este grupo
-                            }
                         }
 
                         // 4. Serialización y Contexto

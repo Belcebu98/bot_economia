@@ -14,69 +14,24 @@ module.exports = {
         const chat = m.key.remoteJid;
         const isGlobal = args[0] === 'all' || args[0] === 'global';
 
-        let content = '';
-        let title = '';
+        const title = 'Lista de Usuarios Baneados (Global)';
         let mentions = [];
+        let content = '';
 
-        if (isGlobal) {
-            title = 'Baneos Globales (Todos los GPs)';
-            const db = global.db?.groups || {}; // global.db.groups es el mapa en memoria de todos los grupos
-            let allBans = new Set();
+        const allUsers = Object.values(global.db?.users || {});
+        const bannedUsers = allUsers.filter(u => u.ban);
 
-            for (const jid in db) {
-                const bans = db[jid]?.bannedUsers;
-                if (Array.isArray(bans)) {
-                    bans.forEach(u => {
-                        if (u) {
-                            const clean = getCleanNumber(u);
-                            if (clean) allBans.add(clean);
-                        }
-                    });
-                }
-            }
-
-            if (allBans.size === 0) {
-                content = 'No hay usuarios baneados en ningún grupo.';
-            } else {
-                const uniqueBans = Array.from(allBans);
-                content = uniqueBans.map(num => `• ${getDisplayNumber(num + '@s.whatsapp.net')}`).join('\n');
-                mentions = uniqueBans.map(num => num + '@s.whatsapp.net');
-            }
+        if (bannedUsers.length === 0) {
+            content = 'No hay usuarios baneados globalmente.';
         } else {
-            title = 'Baneados en este Grupo';
-            const dbConfig = getGroupConfig(chat) || {};
-            let bannedUsers = dbConfig.bannedUsers || [];
-
-            if (!Array.isArray(bannedUsers)) bannedUsers = [];
-
-            // Filtrar y limpiar
-            let usersToDisplay = bannedUsers.map(u => getCleanNumber(u)).filter(Boolean);
-            usersToDisplay = [...new Set(usersToDisplay)];
-
-            if (usersToDisplay.length === 0) {
-                content = 'No hay usuarios baneados en este grupo.';
-            } else {
-                // Obtener participantes para resolución
-                let participants = [];
-                if (chat.endsWith('@g.us')) {
-                    const metadata = await getCachedMetadata(sock, chat);
-                    participants = metadata?.participants || [];
-                }
-
-                // Generar contenido con los números resueltos
-                content = usersToDisplay
-                    .map(num => `• ${getDisplayNumber(num + '@s.whatsapp.net', participants)}`)
-                    .sort()
-                    .join('\n');
-
-                mentions = usersToDisplay.map(num => num + '@s.whatsapp.net');
-            }
+            content = bannedUsers.map(u => `• ${u.name || 'Usuario'} (@${u.id})`).join('\n');
+            mentions = bannedUsers.map(u => u.id + '@s.whatsapp.net');
         }
 
         // Limitar menciones para evitar errores de WhatsApp si son demasiados
         if (mentions.length > 50) mentions = mentions.slice(0, 50);
 
-        const text = style.createCard(title, content, isGlobal ? '' : 'Usa ".listban all" para ver todos los grupos');
+        const text = style.createCard(title, content, 'Estos usuarios no pueden usar ningún comando del bot.');
         await professionalResponse(sock, chat, text, mentions, { quoted: m });
     }
 };
