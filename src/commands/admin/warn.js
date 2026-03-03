@@ -1,67 +1,58 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { isAdmin, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse } = require('../../utils/group');
+const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse } = require('../../utils/group');
+const config = require('../../config/index');
 const style = require('../../utils/style');
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'warn',
     aliases: ['advertir', 'advertencia'],
-    description: 'Da una advertencia a un usuario (3 advertencias = expulsión)',
+    description: 'Da una advertencia a un usuario (3 = expulsión)',
     adminOnly: true,
     botAdminRequired: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
-
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-        const metadata = await getCachedMetadata(sock, chat);
+        const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
         const victim = getTarget(m);
-        if (!victim) return professionalResponse(sock, chat, '⚠️ Indica a quién advertir (menciona o responde).', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para advertir.', [sender], { quoted: m });
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD PARA ACCIÓN ---
-        let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
-        }
+        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO ---
+        let realVictim = victim;
+        let resolvedPN = resolveJid(victim);
+
+        const p = participants.find(part =>
+            part.id === victim || part.lid === victim ||
+            part.id === resolvedPN || part.lid === resolvedPN
+        );
+        if (p?.id) realVictim = p.id; else realVictim = resolvedPN;
         const num = getCleanNumber(realVictim);
 
-        if (num === getCleanNumber(sender)) {
-            return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [m.sender || m.key.participant || m.participant], { quoted: m });
-        }
+        if (num === getCleanNumber(sender)) return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [sender], { quoted: m });
+        if (isOwner(realVictim, config.owners) || isAdmin(participants, realVictim)) return professionalResponse(sock, chat, '❌ No puedes advertir a Admins u Owners.', [sender], { quoted: m });
+
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
-
-        let count = parseInt(warns[num] || warns[victim] || warns[realVictim] || 0);
-        count++;
-
-        // Guardar siempre por num (Clean Number) para evitar duplicados
-        delete warns[victim];
-        delete warns[realVictim];
+        const count = (warns[num] || 0) + 1;
         warns[num] = count;
 
         if (count >= 3) {
-            delete warns[num];
-            updateGroupConfig(chat, 'warns', warns).catch(() => { });
-
-            const content = `🔥 USUARIO: ${getDisplayNumber(realVictim, participants)}\n⚠️ ESTADO: EXPULSADO\n📊 MOTIVO: Máximo de advertencias (3/3).`;
-            const text = style.createCard('Usuario Expulsado', content, '');
-
-            professionalResponse(sock, chat, text, [victim, realVictim, sender]).catch(() => { });
-
             try {
-                sock.groupParticipantsUpdate(chat, [realVictim], 'remove').catch(() => { });
-                invalidateMetadataCache(chat); // Limpiar memoria
+                await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
+                delete warns[num];
+                await updateGroupConfig(chat, 'warns', warns);
+                invalidateMetadataCache(chat);
+                professionalResponse(sock, chat, style.createCard('Expulsado por Warns', `🔥 ${getDisplayNumber(realVictim, participants)} fue expulsado (3/3 advertencias).`, ''), [victim, realVictim, sender]).catch(() => { });
             } catch (e) {
-                professionalResponse(sock, chat, '⚠️ No pude expulsar al usuario porque no soy Administrador.').catch(() => { });
+                await updateGroupConfig(chat, 'warns', warns);
+                professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} llegó a 3/3 advertencias pero no pude expulsarlo: ${e.message}`).catch(() => { });
             }
         } else {
-            updateGroupConfig(chat, 'warns', warns).catch(() => { });
-
-            const content = `👤 USUARIO: ${getDisplayNumber(realVictim, participants)}\n⚠️ ADVERTENCIAS: ${count}/3\n\n⚖️ Al llegar a 3 serás expulsado automáticamente.`;
-            const text = style.createCard('Advertencia', content, '¡Cumple las reglas!');
-
+            await updateGroupConfig(chat, 'warns', warns);
+            const text = style.createCard('Advertencia', `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${count}/3`, '¡Cumple las reglas!');
             professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
         }
     }

@@ -10,7 +10,7 @@ module.exports = {
         const victim = getTarget(m);
 
         if (victim === (m.key.participant || m.participant)) {
-            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien para darle un abrazo.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien para darle un abrazo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         let participants = [];
@@ -18,6 +18,8 @@ module.exports = {
             const meta = await getCachedMetadata(sock, chat);
             participants = meta?.participants || [];
         }
+
+        const { getAnimeGif } = require('../../services/animeGifs');
 
         const actions = [
             `🤗 ${getDisplayNumber(sender, participants)} le ha dado un gran abrazo a ${getDisplayNumber(victim, participants)} ✨`,
@@ -28,8 +30,12 @@ module.exports = {
         ];
 
         const actionText = actions[Math.floor(Math.random() * actions.length)];
-        const text = style.createCard('Acción: Abrazo', actionText);
 
-        await professionalResponse(sock, chat, text, [sender, victim], { quoted: m });
+        const gifUrl = await getAnimeGif('hug');
+
+        let attachment = null;
+        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
+
+        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m, attachment });
     }
 };

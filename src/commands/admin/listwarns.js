@@ -1,4 +1,5 @@
-const { isAdmin, getCleanNumber, formatPhoneNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { isAdmin, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getGroupConfig } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -14,19 +15,21 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        const { getGroupConfig } = require('../../utils/db');
         const dbConfig = getGroupConfig(chat);
         const rawWarns = dbConfig.warns || {};
 
+        // Agrega con max() en vez de suma para evitar contar duplicados (mismo user guardado como LID y PN)
         const aggregated = {};
         for (const key in rawWarns) {
-            const jid = key.includes('@') ? key : key + '@s.whatsapp.net';
+            const cleanNum = getCleanNumber(key);
+            if (!cleanNum) continue;
+            const jid = cleanNum + '@s.whatsapp.net';
             const count = parseInt(rawWarns[key]);
             if (count > 0) {
-                aggregated[jid] = (aggregated[jid] || 0) + count;
+                aggregated[jid] = Math.max(aggregated[jid] || 0, count);
             }
         }
 
@@ -34,7 +37,7 @@ module.exports = {
         userList.sort((a, b) => b.count - a.count);
 
         if (userList.length === 0) {
-            return professionalResponse(sock, chat, '✅ No hay usuarios con advertencias en este grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '✅ No hay usuarios con advertencias en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const medals = ['🥇', '🥈', '🥉', '🏅', '🎖️'];

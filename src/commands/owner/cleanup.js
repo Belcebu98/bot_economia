@@ -1,5 +1,5 @@
 const { isOwner, getCleanNumber, professionalResponse } = require('../../utils/group');
-const { loadDB, saveData } = require('../../utils/db');
+const { dbCache, flushStats } = require('../../utils/db');
 const style = require('../../utils/style');
 const config = require('../../config/index');
 
@@ -14,15 +14,14 @@ module.exports = {
         const chat = m.key.remoteJid;
         await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
 
-        const db = loadDB();
         let groupCount = 0;
         let cleanedBans = 0;
         let cleanedMutes = 0;
         let cleanedWarns = 0;
 
-        for (const jid in db.groups) {
+        for (const jid in dbCache) {
             groupCount++;
-            const group = db.groups[jid];
+            const group = dbCache[jid];
 
             // 1. Limpiar BannedUsers
             if (Array.isArray(group.bannedUsers)) {
@@ -60,7 +59,6 @@ module.exports = {
                     if (!user.includes('@') && /^\d+$/.test(user)) {
                         fullJid = user + '@s.whatsapp.net';
                     }
-
                     const count = parseInt(group.warns[user]);
                     if (fullJid.includes('@') && !isNaN(count) && count > 0) {
                         newWarns[fullJid] = Math.max(newWarns[fullJid] || 0, count);
@@ -72,19 +70,13 @@ module.exports = {
             }
         }
 
-        saveData();
+        // Persistir los cambios en DB
+        await flushStats().catch(() => { });
 
-        const content = `🧹 *MANTENIMIENTO COMPLETADO*
-
-🏢 *Grupos procesados:* ${groupCount}
-🚫 *Baneos saneados:* ${cleanedBans}
-🔇 *Mutes saneados:* ${cleanedMutes}
-⚠️ *Warns corregidos:* ${cleanedWarns}
-
-✨ Todos los registros han sido migrados al formato de JID completo para mayor precisión (LID/PN).`;
+        const content = `🧹 *MANTENIMIENTO COMPLETADO*\n\n🏢 *Grupos procesados:* ${groupCount}\n🚫 *Baneos saneados:* ${cleanedBans}\n🔇 *Mutes saneados:* ${cleanedMutes}\n⚠️ *Warns corregidos:* ${cleanedWarns}\n\n✨ Registros migrados al formato JID completo.`;
 
         const text = style.createCard('Mantenimiento DB', content);
-        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
     }
 };

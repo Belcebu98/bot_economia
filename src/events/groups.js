@@ -1,5 +1,5 @@
-const { getGroupConfig, saveJidMap } = require('../utils/db');
-const { getDisplayNumber } = require('../utils/group');
+const { getGroupConfig, saveJidMap, deleteGroupProfile } = require('../utils/db');
+const { getDisplayNumber, invalidateMetadataCache } = require('../utils/group');
 const logger = require('../utils/logger');
 
 const delay = (ms) => new Promise(res => setTimeout(res, ms));
@@ -17,11 +17,10 @@ module.exports = async (sock, update) => {
             // Si el bot fue sacado o se salió del grupo
             if (participants.includes(botJid)) {
                 await deleteGroupProfile(id);
-                // invalidateMetadataCache(id); // (Dependería de importarlo)
+                invalidateMetadataCache(id);
                 logger.info(`[GRUPOS] Bot expulsado de ${id}. Config borrada.`);
             }
             // NO BORRAMOS PERFILES DE USUARIO: Tienen economía, warns, y estadísticas.
-            // (Se mantiene en DB pero ya no formará parte de los nuevos getCachedMetadata)
             return; // Detener flujo para no llamar metadata (podría causar crash si el bot ya no está)
         }
 

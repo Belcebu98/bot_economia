@@ -7,7 +7,7 @@ module.exports = {
     description: 'Simula una boda entre dos personas',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const mentions = m.message.extendedTextMessage?.contextInfo?.mentionedJid || [];
+        const mentions = m.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
         const { getTarget } = require('../../utils/group');
 
         let target1, target2;
@@ -24,7 +24,7 @@ module.exports = {
                 target1 = m.key.participant || m.participant || m.sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a la persona con la que te quieres casar o a dos novios.', [m.sender || m.key.participant || m.participant], {quoted: m});
+                return professionalResponse(sock, chat, '⚠️ Menciona a la persona con la que te quieres casar o a dos novios.', [m.sender || m.key.participant || m.participant], { quoted: m });
             }
         }
 
@@ -34,29 +34,17 @@ module.exports = {
             participants = meta?.participants || [];
         }
 
-        const text = `🎉 *¡TENEMOS UNA BODA!* 🎉\n\n💍 ${getDisplayNumber(target1, participants)} y ${getDisplayNumber(target2, participants)} se han unido en matrimonio.\n\n🎊 *¡QUE VIVAN LOS NOVIOS!* 🎊\n✨ ¡Felicidades por esta nueva etapa! ✨`;
+        const text = `💍 ${getDisplayNumber(target1, participants)} y ${getDisplayNumber(target2, participants)} se han casado. ¡Que vivan los novios! 🎉`;
 
-        // Obtenemos la imagen como Buffer para evitar que salga en negro
-        let bodaImage;
-        const { safeGet } = require('../../utils/http');
-        try {
-            const response = await safeGet('https://i.imgur.com/v8tTTVg.png', { responseType: 'arraybuffer' });
-            bodaImage = Buffer.from(response.data, 'binary');
-        } catch (e) {
-            bodaImage = { url: 'https://i.imgur.com/v8tTTVg.png' };
-        }
+        const { getAnimeGif } = require('../../services/animeGifs');
+        const gifUrl = await getAnimeGif('cuddle');
+
+        let attachment = null;
+        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
         await professionalResponse(sock, chat, text, [target1, target2], {
             quoted: m,
-            contextInfo: {
-                externalAdReply: {
-                    title: '💍 GRAN BODA EN EL GRUPO 💍',
-                    body: '¡Ya podéis besar a la novia!',
-                    thumbnail: bodaImage,
-                    mediaType: 1,
-                    renderLargerThumbnail: true
-                }
-            }
+            attachment
         });
     }
 };

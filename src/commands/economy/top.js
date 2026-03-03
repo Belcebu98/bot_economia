@@ -3,7 +3,7 @@ const User = require('../../models/User'); // DB Mongoose directa para consultas
 const style = require('../../utils/style');
 
 module.exports = {
-    name: 'top',
+    name: 'baltop',
     aliases: ['leaderboard', 'ricachones', 'ranking'],
     description: 'Muestra a los usuarios más ricos o con más nivel.',
     async execute(sock, m, args) {
@@ -18,14 +18,34 @@ module.exports = {
         const type = args[0]?.toLowerCase() === 'xp' ? 'xp' : 'wallet';
         const sortQuery = type === 'xp' ? { 'economy.level': -1, 'economy.xp': -1 } : { 'economy.wallet': -1, 'economy.bank': -1 };
 
-        // Consultar Mongoose (saltándose la caché para el ranking general)
-        const topUsers = await User.find({})
-            .sort(sortQuery)
-            .limit(10)
-            .lean(); // Faster query without Mongoose Document wrappers
+        // Consultar Datos (Mongoose o Local)
+        let topUsers = [];
+        if (global.useLocalDB) {
+            const { userCache } = require('../../utils/db');
+            topUsers = Object.values(userCache);
+            if (type === 'xp') {
+                topUsers.sort((a, b) => {
+                    const levelDiff = (b.economy?.level || 0) - (a.economy?.level || 0);
+                    if (levelDiff !== 0) return levelDiff;
+                    return (b.economy?.xp || 0) - (a.economy?.xp || 0);
+                });
+            } else {
+                topUsers.sort((a, b) => {
+                    const wealthB = (b.economy?.wallet || 0) + (b.economy?.bank || 0);
+                    const wealthA = (a.economy?.wallet || 0) + (a.economy?.bank || 0);
+                    return wealthB - wealthA;
+                });
+            }
+            topUsers = topUsers.slice(0, 10);
+        } else {
+            topUsers = await User.find({})
+                .sort(sortQuery)
+                .limit(10)
+                .lean(); // Faster query without Mongoose Document wrappers
+        }
 
         if (!topUsers || topUsers.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // Construir tabla visual
@@ -54,6 +74,6 @@ module.exports = {
         });
 
         const card = style.createCard(`🏆 L E A D E R B O A R D 🏆`, text);
-        professionalResponse(sock, chat, card, [m.sender || m.key.participant || m.participant], {quoted: m}).catch(() => { });
+        professionalResponse(sock, chat, card, [m.sender || m.key.participant || m.participant], { quoted: m }).catch(() => { });
     }
 };

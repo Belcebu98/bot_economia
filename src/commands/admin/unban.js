@@ -1,5 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { getCleanNumber, isOwner, getTarget, formatPhoneNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -10,36 +10,24 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        if (!isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
+        if (!isOwner(sender, config.owners)) return professionalResponse(sock, chat, '❌ Solo el Owner puede usar este comando.', [sender], { quoted: m });
 
         const victim = getTarget(m);
-        if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para desbanearlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
+        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desvetar.', [sender], { quoted: m });
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        const realVictim = resolveJid(victim);
-        const victimNumber = getCleanNumber(realVictim);
+        let realVictim = resolveJid(victim);
+        const num = getCleanNumber(realVictim);
 
         const dbConfig = getGroupConfig(chat);
-        const bannedUsers = dbConfig.bannedUsers || [];
+        const before = dbConfig.bannedUsers || [];
+        const after = before.filter(u => u !== realVictim && u !== num && u !== victim);
 
-        // Filtrado robusto
-        const finalBans = bannedUsers.filter(u => u !== victim && u !== realVictim && u !== victimNumber);
+        if (before.length === after.length) return professionalResponse(sock, chat, '❌ Este usuario no está vetado.', [sender], { quoted: m });
 
-        if (finalBans.length === bannedUsers.length) {
-            return professionalResponse(sock, chat, '❌ Este usuario no está vetado en este grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
-
-        updateGroupConfig(chat, 'bannedUsers', finalBans).catch(() => { });
+        await updateGroupConfig(chat, 'bannedUsers', after);
 
         const metadata = await getCachedMetadata(sock, chat);
-        const participants = metadata?.participants || [];
-
-        const text = style.createCard('Veto Levantado', `✅ Veto levantado para ${getDisplayNumber(realVictim, participants)}.\nYa puede volver a usar los comandos del bot en este grupo.`, '🛡️ Seguridad del Bot');
-
+        const text = style.createCard('Veto Levantado', `✅ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

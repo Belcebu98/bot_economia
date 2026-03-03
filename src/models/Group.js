@@ -19,6 +19,7 @@ const groupSchema = new mongoose.Schema({
     description: { type: String, default: '' },
 
     // Configuraciones se mantienen en el root pero validadas
+    botEnabled: { type: Boolean, default: true },
     antilink: { type: Boolean, default: false },
     antigp: { type: Boolean, default: false },
     antiviewonce: { type: Boolean, default: false },

@@ -1,6 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { isAdmin, getCleanNumber, getTarget, isOwner, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const config = require('../../config/index');
+const { getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -10,36 +9,28 @@ module.exports = {
     adminOnly: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
-
         const chat = m.key.remoteJid;
-        const metadata = await getCachedMetadata(sock, chat);
+        const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        let victim = getTarget(m);
-        if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para desilenciarlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
+        const victim = getTarget(m);
+        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desilenciar.', [m.sender || m.key.participant], { quoted: m });
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         let realVictim = resolveJid(victim);
         if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+            const p = participants.find(p => p.lid === victim || p.lid === realVictim);
+            if (p?.id) realVictim = p.id;
         }
-        const victimNumber = getCleanNumber(realVictim);
+        const num = getCleanNumber(realVictim);
 
         const dbConfig = getGroupConfig(chat);
-        const mutedUsers = dbConfig.mutedUsers || [];
+        const before = dbConfig.mutedUsers || [];
+        const after = before.filter(u => u !== realVictim && u !== num && u !== victim);
 
-        // Filtrado robusto (por JID original, resuelto o número)
-        const finalMuted = mutedUsers.filter(u => u !== victim && u !== realVictim && u !== victimNumber);
+        if (before.length === after.length) return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant], { quoted: m });
 
-        if (finalMuted.length === mutedUsers.length) {
-            return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
-
-        updateGroupConfig(chat, 'mutedUsers', finalMuted).catch(() => { });
-        const text = style.createCard('Silencio Removido', `🔊 ${getDisplayNumber(realVictim, participants)} ahora puede volver a enviar mensajes libremente.`, 'Control de Voz');
+        await updateGroupConfig(chat, 'mutedUsers', after);
+        const text = style.createCard('Silencio Removido', `🔊 ${getDisplayNumber(realVictim, participants)} ya puede hablar libremente.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim]).catch(() => { });
     }
 };

@@ -10,7 +10,7 @@ module.exports = {
   aliases: ['stickertexto'],
   description: 'Crea sticker de texto (Blanco con borde negro)',
   async execute(sock, m, args) {
-    if (!args[0]) return professionalResponse(sock, m.key.remoteJid, '⚠️ Escribe texto: *!attp Hola*', [m.sender || m.key.participant || m.participant], {quoted: m});
+    if (!args[0]) return professionalResponse(sock, m.key.remoteJid, '⚠️ Escribe texto: *!attp Hola*', [m.sender || m.key.participant || m.participant], { quoted: m });
 
     let text = args.join(' ');
     // Limpiar texto para Memegen (Sustituir caracteres especiales)
@@ -34,7 +34,13 @@ module.exports = {
     const url = `https://api.memegen.link/images/custom/_/${encodeURIComponent(text)}.png?background=transparent`;
 
     try {
-      const res = await axios.get(url, { responseType: 'arraybuffer' });
+      const res = await axios.get(url, {
+        responseType: 'arraybuffer',
+        headers: {
+          'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        }
+      });
 
       const tempId = Date.now();
       const inputPath = path.join(__dirname, `../../tmp/${tempId}_meme.png`);
@@ -62,7 +68,7 @@ module.exports = {
     } catch (e) {
       console.error("MemeGen Error:", e.message);
       await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-      professionalResponse(sock, m.key.remoteJid, '❌ Error generando sticker.', [m.sender || m.key.participant || m.participant], {quoted: m});
+      professionalResponse(sock, m.key.remoteJid, '❌ Error generando sticker.', [m.sender || m.key.participant || m.participant], { quoted: m });
     }
   }
 };

@@ -1,4 +1,5 @@
 const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
 const config = require('../../config/index');
 
 module.exports = {
@@ -13,7 +14,6 @@ module.exports = {
 
         const victim = getTarget(m);
 
-        const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
 
@@ -35,13 +35,19 @@ module.exports = {
             return professionalResponse(sock, chat, '❌ Los Administradores no pueden limpiar sus propias advertencias. Solo un Dueño puede hacerlo.', [sender], { quoted: m });
         }
 
-        if (!warns[num]) {
+        // Limpiar por número limpio y por JID completo (compatibilidad multi-ID)
+        const victimJid = num + '@s.whatsapp.net';
+        const hasWarns = warns[num] || warns[victimJid] || warns[realVictim];
+
+        if (!hasWarns) {
             return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias para limpiar.', [sender], { quoted: m });
         }
 
         delete warns[num];
+        delete warns[victimJid];
+        delete warns[realVictim];
         await updateGroupConfig(chat, 'warns', warns);
 
-        await professionalResponse(sock, chat, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(num + '@s.whatsapp.net', participants)}.`, [num + '@s.whatsapp.net'], { quoted: m });
+        await professionalResponse(sock, chat, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(victimJid, participants)}.`, [victimJid], { quoted: m });
     }
 };

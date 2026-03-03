@@ -1,7 +1,8 @@
-const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { isAdmin, getCleanNumber, isOwner, getTarget, botAdmin, formatPhoneNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse } = require('../../utils/group');
+const { resolveJid } = require('../../utils/db');
+const { isAdmin, getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'kick',
@@ -14,45 +15,79 @@ module.exports = {
 
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
+
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
+        // Obtener víctima (mención o respuesta)
         let victim = getTarget(m);
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(part => part.lid === realVictim || part.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        // Evitar usos en blanco: getTarget devuelve al sender si no hay menciones
+        // Esto evita el error confuso de "No puedes expulsar a un admin" cuando solo pones ".kick"
+        if (!victim || victim === chat || victim === sender) {
+            return professionalResponse(sock, chat, '⚠️ *Uso incorrecto:*\n👉 Responde a un mensaje o menciona a alguien para expulsar.', [sender], { quoted: m });
         }
 
-        const senderNumber = getCleanNumber(sender);
-        const victimNumber = getCleanNumber(realVictim);
-        const botNumber = global.botNumber || sock.user.id;
+        // El gran secreto de WhatsApp: Para echar a alguien, TIENES que darle a WhatsApp
+        // el JID exacto por el que WhatsApp conoce a esa persona en este grupo.
+        // Si es una Comunidad, será su @lid, hacerle un remove por su número real lanzará 404.
 
-        // Validaciones de seguridad
-        if (!realVictim || realVictim === chat || victimNumber === getCleanNumber(botNumber)) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para expulsar.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        let realVictim = victim;
+        let resolvedPN = resolveJid(victim);
+
+        // Buscar el usuario en la lista de participantes a toda costa
+        const p = participants.find(part =>
+            part.id === victim ||
+            part.lid === victim ||
+            part.id === resolvedPN ||
+            part.lid === resolvedPN
+        );
+
+        if (p?.id) {
+            // ✅ USAMOS EL ID EXACTO DEL GRUPO (Sea LID o PN)
+            realVictim = p.id;
+        } else {
+            // Fallback (por si el caché estaba muy desactualizado)
+            realVictim = resolvedPN;
         }
 
-        if (victimNumber === senderNumber) {
-            return professionalResponse(sock, chat, '⚠️ No puedes expulsarte a ti mismo. Menciona a alguien más.', [m.sender || m.key.participant || m.participant], { quoted: m });
-        }
-
+        // Protecciones básicas
         if (isOwner(realVictim, config.owners)) {
-            return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [sender], { quoted: m });
+        }
+        if (isAdmin(participants, realVictim) && !isOwner(sender, config.owners)) {
+            return professionalResponse(sock, chat, '🚫 No puedes expulsar a un Administrador.', [sender], { quoted: m });
         }
 
-        // EJECUCIÓN
+        // Ejecutar
         try {
-            await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
-            invalidateMetadataCache(chat); // Limpiar memoria para que !add funcione bien
+            const response = await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
 
-            const text = style.createCard('Usuario Expulsado', `✅ ${getDisplayNumber(realVictim, participants)} ha sido eliminado del grupo.`, 'Justicia del Bot');
+            // Normalizar respuesta (puede ser array u objeto)
+            let result = { status: '500' };
+            if (Array.isArray(response) && response[0]) result = response[0];
+            else if (response && typeof response === 'object') result = response[realVictim] || result;
 
-            await professionalResponse(sock, chat, text, [victim, realVictim, sender]);
+            const status = result.status?.toString();
+            const display = getDisplayNumber(realVictim, participants);
+
+            if (status === '200') {
+                invalidateMetadataCache(chat);
+                getCachedMetadata(sock, chat, true).catch(() => { }); // refrescar en background
+                const text = style.createCard('Usuario Expulsado', `✅ ${display} ha sido expulsado del grupo.`, '');
+                await professionalResponse(sock, chat, text, [victim, realVictim, sender]);
+            } else if (status === '404') {
+                // Not in group
+                await professionalResponse(sock, chat, `⚠️ ${display} no está en el grupo actualmente.`, [sender], { quoted: m });
+            } else if (status === '403') {
+                // Forbidden (Probably bot is not admin or trying to kick creator)
+                await professionalResponse(sock, chat, `❌ No tengo permisos para expulsar a ${display}. ¿Soy administrador y él tiene un rango normal?`, [sender], { quoted: m });
+            } else {
+                await professionalResponse(sock, chat, `❌ No pude expulsarlo (Status ${status || 'desconocido'}).`, [sender], { quoted: m });
+            }
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude expulsar al usuario. Asegúrate de que **soy Administrador**.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            logger.error(`[KICK FAIL] JID=${realVictim}: ${e.message}`);
+            await professionalResponse(sock, chat, `❌ Error al expulsar: ${e.message}`, [sender], { quoted: m });
         }
     }
 };

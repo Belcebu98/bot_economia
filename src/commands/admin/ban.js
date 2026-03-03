@@ -1,53 +1,39 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { getCleanNumber, isOwner, getTarget, formatPhoneNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
 module.exports = {
     name: 'ban',
-    description: 'Veta a un usuario del uso del bot (Solo OWNER).',
+    description: 'Veta a un usuario del uso del bot en este grupo (Solo OWNER).',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-        const senderNumber = getCleanNumber(sender);
 
-        if (!isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, `❌ ERROR DE PERMISOS\n\nEste comando es solo para el DUEÑO.\nTu número detectado: *${formatPhoneNumber(senderNumber)}*`, [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
+        if (!isOwner(sender, config.owners)) return professionalResponse(sock, chat, '❌ Solo el Owner puede usar este comando.', [sender], { quoted: m });
 
-        let victim = getTarget(m);
-        if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para banearlo del bot.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
+        const victim = getTarget(m);
+        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         let realVictim = resolveJid(victim);
-
-        // Si sigue siendo LID, intentar resolución por participantes del grupo
         if (realVictim.endsWith('@lid')) {
             const metadata = await getCachedMetadata(sock, chat);
-            const p = metadata?.participants.find(p => p.lid === realVictim || p.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+            const p = metadata?.participants?.find(p => p.lid === victim || p.lid === realVictim);
+            if (p?.id) realVictim = p.id;
         }
+        const num = getCleanNumber(realVictim);
 
-        const victimNumber = getCleanNumber(realVictim);
+        if (isOwner(realVictim, config.owners)) return professionalResponse(sock, chat, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
+
         const dbConfig = getGroupConfig(chat);
-        const bannedUsers = dbConfig.bannedUsers || [];
+        const banned = dbConfig.bannedUsers || [];
+        if (banned.some(u => u === realVictim || u === num)) return professionalResponse(sock, chat, '⚠️ Este usuario ya está vetado.', [sender], { quoted: m });
 
-        // Comprobación robusta
-        if (bannedUsers.some(u => u === victim || u === realVictim || u === victimNumber)) {
-            return professionalResponse(sock, chat, '⚠️ Este usuario ya está vetado en este grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
-
-        // Guardar siempre el victimNumber (PN) para mayor consistencia
-        const finalBans = [...new Set([...bannedUsers, victimNumber])];
-        updateGroupConfig(chat, 'bannedUsers', finalBans).catch(() => { });
+        banned.push(realVictim);
+        await updateGroupConfig(chat, 'bannedUsers', banned);
 
         const metadata = await getCachedMetadata(sock, chat);
-        const participants = metadata?.participants || [];
-
-        const text = style.createCard('Usuario Vetado', `🚫 ${getDisplayNumber(realVictim, participants)} ha sido vetado del uso del bot por el Owner.\n\nYa no podrá ejecutar comandos en este grupo.`, '🛡️ Seguridad del Bot');
-
+        const text = style.createCard('Usuario Vetado', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

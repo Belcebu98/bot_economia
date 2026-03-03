@@ -29,13 +29,23 @@ module.exports = async (sock, m) => {
         const chat = m.key.remoteJid;
         if (!chat || !chat.endsWith('@g.us')) return false;
 
+        // --- 🔎 DESENTRAMADO DE MENSAJE (PRE-PROCESADO) ---
+        const { parseMessageContent } = require('../middlewares/parser');
+        const { body, msgType: realMsgType, mentionedJids } = parseMessageContent(m);
+        let msgType = realMsgType;
+        let msgContent = m.message?.[msgType] || {};
+
+        // Si es ephemeral, ya ha sido resuelto parcialmente por parser, pero aseguramos la referencia
+        if (Object.keys(m.message || {})[0] === 'ephemeralMessage') {
+            msgContent = m.message.ephemeralMessage?.message?.[msgType] || msgContent;
+        }
+
         const dbConf = getGroupConfig(chat);
         const sender = m.key.participant || m.participant || m.key.remoteJid;
         const num = getCleanNumber(sender);
         const now = Date.now();
 
         // --- 🔎 METADATA (LAZY AUTH PARA CERO LATENCIA) ---
-        // Obtenemos solo de RAM al instante. Si no está en RAM, no bloqueamos a menos que sea necesario.
         const { getCachedMetadataOnly, getCachedMetadata } = require('../utils/group');
         let meta = getCachedMetadataOnly(chat);
         let participants = meta?.participants || [];
@@ -43,8 +53,6 @@ module.exports = async (sock, m) => {
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         let realJid = resolveJid(sender);
 
-        // 🚨 CRÍTICO: Si el sender usa LID y aún no sabemos quién es, FORZAMOS rescate por red.
-        // Si no lo hacemos, un usuario silenciado podría evadir el mute usando WhatsApp Communities al reiniciar el bot.
         if (realJid?.endsWith('@lid')) {
             let match = participants.find(p => p.lid === realJid || p.id === realJid);
             if (!match || !match.id?.endsWith('@s.whatsapp.net')) {
@@ -54,7 +62,6 @@ module.exports = async (sock, m) => {
             }
             if (match && match.id?.endsWith('@s.whatsapp.net')) {
                 realJid = match.id;
-                // Guardarlo en caché para la próxima vez
                 const { saveJidMap } = require('../utils/db');
                 saveJidMap(sender, realJid);
             }
@@ -64,30 +71,43 @@ module.exports = async (sock, m) => {
         const owner = isOwner(realJid, config.owners);
         let admin = isAdmin(participants, realJid);
 
-        const isMuted = dbConf.mutedUsers?.some(u => u === sender || u === num || u === realJid || u === realNum);
+        const senderClean = getCleanNumber(sender);
+        const isMuted = dbConf.mutedUsers?.some(u => {
+            const uClean = getCleanNumber(u);
+            return u === sender || u === num || u === realJid || u === realNum ||
+                (uClean && (uClean === senderClean || uClean === realNum || uClean === num));
+        });
         const isBanned = dbConf.bannedUsers?.some(u => u === sender || u === num || u === realJid || u === realNum);
         const userGlobal = getUser(realNum);
 
         if (userGlobal.isGlobalBanned && !owner) return true;
 
-        const body = (m.message.conversation || m.message.extendedTextMessage?.text || m.message.imageMessage?.caption || m.message.videoMessage?.caption || "").toLowerCase();
-        const linkRx = /(https?:\/\/[^\s]+)|(www\.[^\s]+)|(chat\.whatsapp\.com\/[^\s]+)/i;
-        const containsLink = linkRx.test(body) && (dbConf.antilink || dbConf.antigp);
+        const lowerBody = body.toLowerCase();
 
-        // DOUBLE-CHECK de red: Solo disparamos la petición a WhatsApp si el usuario ES SOSPECHOSO (Silenciado, Linker) pero "parece" no ser admin porque no estaba en caché.
-        if (!owner && !admin && (isMuted || isBanned || userGlobal.isGlobalMuted || containsLink)) {
+        // Regex refinada: Requiere protocolo http(s), www, o chat de whatsapp, con terminación de dominio estándar
+        const linkRx = /(https?:\/\/[^\s]+\.[^\s]{2,})|(www\.[^\s]+\.[^\s]{2,})|(chat\.whatsapp\.com\/[^\s]{10,})/i;
+        const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
+
+        // DOUBLE-CHECK de red para sospechosos
+        if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted || containsLink)) {
             meta = await getCachedMetadata(sock, chat);
             participants = meta?.participants || [];
             admin = isAdmin(participants, realJid);
         }
 
-        // --- ENFORCEMENT ---
-        if (!owner && !admin && (isMuted || isBanned || userGlobal.isGlobalMuted)) {
-            if (isMuted || userGlobal.isGlobalMuted) {
-                await sock.sendMessage(chat, { delete: m.key }).catch((e) => {
-                    logger.error(`[MUTE] Falla al borrar msg de ${realNum} en ${chat} (Muted: ${isMuted}): ${e.message}`);
-                });
-            }
+        // --- 🛡️ ENFORCEMENT (SOLO MUTE borra mensajes; BAN se bloquea en messageHandler) ---
+        if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted)) {
+            logger.info(`[MUTE] Censurando mensaje de ${realNum} en ${chat} (Tipo: ${msgType})`);
+            // Construir key correctamente para grupos (incluyendo participant)
+            const deleteKey = {
+                remoteJid: chat,
+                fromMe: false,
+                id: m.key.id,
+                participant: m.key.participant || sender
+            };
+            await sock.sendMessage(chat, { delete: deleteKey }).catch((e) => {
+                logger.error(`[MUTE] Falla al borrar msg de ${realNum}: ${e.message}`);
+            });
             return true;
         }
 
@@ -95,11 +115,10 @@ module.exports = async (sock, m) => {
         const envPrefixes = config.prefix || [];
         const dbPrefixes = globalConf.prefixes || [];
         const allPrefixes = Array.from(new Set([...envPrefixes, ...dbPrefixes]));
-        const cmd = allPrefixes.some(p => body.startsWith(p));
+        const cmd = allPrefixes.some(p => lowerBody.startsWith(p));
 
         // --- 🪙 SISTEMA DE ECONOMÍA: PASIVA DE MENSAJES ---
-        if (!cmd && body.length > 2) {
-            // Solo dar premios al azar (25% de probabilidad por mensaje normal)
+        if (!cmd && lowerBody.length > 2) {
             if (Math.random() > 0.75) {
                 const { initStats } = require('../utils/db');
                 const { addXP } = require('../middlewares/economyLimiter');
@@ -119,40 +138,40 @@ module.exports = async (sock, m) => {
             }
         }
 
-        const viewOnce = m.message?.viewOnceMessageV2 || m.message?.viewOnceMessage || m.message?.extendedTextMessage?.contextInfo?.quotedMessage?.viewOnceMessageV2;
-        const media = m.message?.imageMessage || (m.message?.videoMessage && !m.message?.videoMessage?.gifPlayback);
+        // --- 🎥 GESTIÓN DE MULTIMEDIA (Anti-Link, Anti-ViewOnce, Force-ViewOnce) ---
+        const isViewOnce = m.message?.viewOnceMessageV2 || m.message?.viewOnceMessage || m.message?.ephemeralMessage?.message?.viewOnceMessageV2;
+        const isMedia = msgType === 'imageMessage' || (msgType === 'videoMessage' && !msgContent?.gifPlayback);
 
-        if (!cmd && media && !viewOnce && dbConf.forceviewonce) {
+        if (!cmd && isMedia && !isViewOnce && dbConf.forceviewonce) {
             await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
             return true;
         }
 
-        if (!cmd && viewOnce && dbConf.antiviewonce) {
-            const voMsg = viewOnce.message;
-            const type = Object.keys(voMsg)[0];
-            const content = voMsg[type];
-            const size = content.fileLength ? parseInt(content.fileLength) : 0;
+        if (!cmd && isViewOnce && dbConf.antiviewonce) {
+            const type = Object.keys(msgContent)[0]; // Obtener tipo real (imageMessage/videoMessage)
+            const mediaContent = msgContent[type];
+            const size = mediaContent.fileLength ? parseInt(mediaContent.fileLength) : 0;
 
             if ((type === 'imageMessage' && size > MAX_IMG) || (type === 'videoMessage' && size > MAX_VID)) return true;
 
             if (activeTasks < 10) {
                 activeTasks++;
                 mediaQueue.push(async () => {
-                    const stream = await downloadContentFromMessage(content, type.replace('Message', ''));
+                    const stream = await downloadContentFromMessage(mediaContent, type.replace('Message', ''));
                     let buffer = Buffer.from([]);
                     for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-                    await sock.sendMessage(chat, { delete: deleteKey }).catch(() => { });
+                    await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
                     await sock.sendMessage(chat, { [type === 'imageMessage' ? 'image' : 'video']: buffer, viewOnce: false }, { quoted: m });
                 });
                 processQueue();
                 return true;
             }
-            await sock.sendMessage(chat, { delete: deleteKey }).catch(() => { });
+            await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
             return true;
         }
 
         if (containsLink) {
-            const isGp = body.includes('chat.whatsapp.com');
+            const isGp = lowerBody.includes('chat.whatsapp.com');
             const rule = (dbConf.antigp && isGp) ? 'ANTIGRUPOS' : (dbConf.antilink ? 'ANTIENLACES' : null);
 
             if (rule && !owner && !admin) {

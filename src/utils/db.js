@@ -18,16 +18,76 @@ let globalConfigCache = null;
 let statsBuffer = new Map(); // Buffer para Bulk Updates
 let flushInterval = null;
 let harvestIntervalRegistered = false;
+let lastSyncTime = 0; // Para control de rate-limit en sincronización (se cargará de DB)
+let isInitialized = false; // Evitar reinicialización en reconexiones
+
+/**
+ * Carga o crea la base de datos local JSON (Fallback)
+ */
+async function loadLocalDatabase() {
+    const dataPath = path.join(process.cwd(), 'database.json');
+    if (!fs.existsSync(dataPath)) {
+        logger.info('Creando nueva base de datos local (database.json)...');
+        const defaultData = {
+            users: {},
+            groups: {},
+            globalConfig: { id: 'global', prefixes: ['!'], botName: 'JaimeV2' },
+            jidMap: {}
+        };
+        fs.writeFileSync(dataPath, JSON.stringify(defaultData, null, 2));
+    }
+
+    try {
+        const raw = fs.readFileSync(dataPath, 'utf-8');
+        const data = JSON.parse(raw);
+
+        userCache = data.users || {};
+        dbCache = data.groups || {};
+        globalConfigCache = data.globalConfig || {};
+        jidMap = data.jidMap || {};
+
+        // Reconstruir lidMap desde jidMap (solo entradas LID→PN, ignorar PN→LID corruptas)
+        for (const [lid, pn] of Object.entries(jidMap)) {
+            if (lid.endsWith('@lid') && typeof pn === 'string' && pn.endsWith('@s.whatsapp.net')) {
+                lidMap[pn] = lid;
+            }
+        }
+
+        logger.info(`DB Local cargada: ${Object.keys(dbCache).length} grupos, ${Object.keys(userCache).length} usuarios.`);
+        isInitialized = true;
+    } catch (e) {
+        logger.error(`Error leyendo database.json: ${e.message}`);
+    }
+}
 
 /**
  * Inicializa la conexión a MongoDB y el sistema de datos
  */
 async function initDB() {
+    if (isInitialized) return;
     try {
         if (mongoose.connection.readyState !== 1) {
             const mongoUri = process.env.MONGO_URI;
-            await mongoose.connect(mongoUri);
-            logger.info('MongoDB conectado exitosamente');
+            logger.info('Intentando conectar a MongoDB...');
+
+            // Timeout promise to catch connection stall
+            const connectPromise = mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
+
+            try {
+                await connectPromise;
+                logger.info('✅ MongoDB conectado exitosamente');
+                global.useLocalDB = false;
+            } catch (mongoErr) {
+                logger.warn(`⚠️ Falló conexión a MongoDB: ${mongoErr.message}. Cayendo a Modo Local (JSON).`);
+                global.useLocalDB = true;
+            }
+        }
+
+        // Cargar cachés iniciales desde la BD correspondiente
+        if (global.useLocalDB) {
+            await loadLocalDatabase();
+        } else {
+            await reloadCache();
         }
 
         // Configurar guardado automático de estadísticas (cada 60s)
@@ -40,13 +100,12 @@ async function initDB() {
             if (global.lastSock) await syncGroupsAndUsers(global.lastSock, true);
         }, 1000 * 60 * 60 * 2);
 
-        // Cargar cachés iniciales desde la DB
-        await reloadCache();
-
-        // Verificar si existe data.json para migración única
-        const dataPath = path.join(process.cwd(), 'data.json');
-        if (fs.existsSync(dataPath)) {
-            await migrateFromFile(dataPath);
+        // Verificar si existe data.json para migración única (Solo si estamos en Mongo)
+        if (!global.useLocalDB) {
+            const dataPath = path.join(process.cwd(), 'data.json');
+            if (fs.existsSync(dataPath)) {
+                await migrateFromFile(dataPath);
+            }
         }
     } catch (err) {
         logger.error(`Error de conexión DB: ${err.message}`);
@@ -73,16 +132,22 @@ async function reloadCache() {
             }
         });
 
-        // Limpieza automática (Eliminar colecciones antiguas que ya no se usan)
-        try { await mongoose.connection.collection('jidmaps').drop(); } catch (e) { }
-        try { await mongoose.connection.collection('stats').drop(); } catch (e) { }
+        // Limpieza automática (Eliminar colecciones antiguas que ya no se usan) SOLO si hay conexión
+        if (!global.useLocalDB && mongoose.connection.readyState === 1 && mongoose.connection.db) {
+            try { await mongoose.connection.db.collection('jidmaps').drop(); } catch (e) { }
+            try { await mongoose.connection.db.collection('stats').drop(); } catch (e) { }
+        }
 
         let gConfig = await GlobalConfig.findOne({ id: 'global' });
         if (!gConfig) {
             gConfig = await GlobalConfig.create({ id: 'global' });
         }
         globalConfigCache = gConfig.toObject();
+        if (globalConfigCache.lastSync) {
+            lastSyncTime = new Date(globalConfigCache.lastSync).getTime();
+        }
 
+        isInitialized = true;
         logger.info(`Caché cargado: ${groups.length} grupos, ${users.length} usuarios, ${Object.keys(jidMap).length} JIDs, Config Global lista.`);
     } catch (err) {
         logger.error(`Error recargando caché: ${err.message}`);
@@ -135,34 +200,83 @@ async function migrateFromFile(filePath) {
 // --- FUNCIONES DE GRUPO ---
 
 function getGroupConfig(jid) {
-    if (!dbCache[jid]) {
-        dbCache[jid] = {
-            id: jid,
-            name: 'Grupo',
-            description: '',
-            antilink: false,
-            antigp: false,
-            antiviewonce: false,
-            forceviewonce: false,
-            autosticker: false,
-            bienvenida: false,
-            mutedUsers: [],
-            bannedUsers: [],
-            warns: {},
-            welcomeMsg: '¡Bienvenido/a al grupo!',
-            maxWarns: 3
-        };
+    if (!jid) return {};
+
+    if (dbCache[jid]) {
+        const conf = dbCache[jid];
+        // Asegurar que campos críticos existan para evitar errores de .some() / .filter()
+        if (!conf.mutedUsers) conf.mutedUsers = [];
+        if (!conf.bannedUsers) conf.bannedUsers = [];
+        if (!conf.warns) conf.warns = {};
+        return conf;
     }
+
+    // Default config if not exists
+    dbCache[jid] = {
+        id: jid,
+        name: 'Grupo',
+        description: '',
+        antilink: false,
+        antigp: false,
+        botEnabled: true,
+        antiviewonce: false,
+        forceviewonce: false,
+        autosticker: false,
+        bienvenida: false,
+        mutedUsers: [],
+        bannedUsers: [],
+        warns: {},
+        welcomeMsg: '¡Bienvenido/a al grupo!',
+        lastSync: 0,
+        maxWarns: 3
+    };
     return dbCache[jid];
 }
 
-async function updateGroupConfig(jid, key, value) {
-    const config = getGroupConfig(jid);
-    config[key] = value;
-    dbCache[jid] = config;
+/**
+ * Realiza una sincronización automática en segundo plano si ha pasado suficiente tiempo.
+ */
+async function autoSyncGroup(sock, chat) {
+    if (!chat || !chat.endsWith('@g.us')) return;
+    const now = Date.now();
+    const conf = getGroupConfig(chat);
+
+    // Cooldown de 5 minutos (antes 1h) para que los LIDs se resuelvan sin necesitar .sync manual
+    if (now - (conf.lastSync || 0) < 5 * 60 * 1000 || conf._isAutoSyncing) return;
+    conf._isAutoSyncing = true;
 
     try {
-        await Group.findOneAndUpdate({ id: jid }, { [key]: value }, { upsert: true });
+        const { getCachedMetadata } = require('./group');
+        // Forzar actualización de metadata
+        const metadata = await getCachedMetadata(sock, chat, true);
+        if (metadata && metadata.participants) {
+            await harvestIdentities(metadata.participants);
+
+            // Marcar como sincronizado
+            conf.lastSync = now;
+            updateGroupConfig(chat, 'lastSync', now).catch(() => { });
+        }
+    } catch (e) {
+        logger.debug(`[AutoSync] Error sincronizando ${chat}: ${e.message}`);
+    } finally {
+        conf._isAutoSyncing = false;
+    }
+}
+
+async function updateGroupConfig(jid, key, value) {
+    let config = getGroupConfig(jid);
+    config[key] = value;
+    dbCache[jid] = { ...config }; // Evitar problemas de referencia
+
+    if (global.useLocalDB) return config;
+
+    try {
+        // Usar $set para asegurar que Mongoose detecte cambios en Arrays y Maps
+        await Group.findOneAndUpdate(
+            { id: jid },
+            { $set: { [key]: value } },
+            { upsert: true }
+        );
     } catch (err) {
         logger.error(`Error guardando config de grupo (${jid}): ${err.message}`);
     }
@@ -171,6 +285,7 @@ async function updateGroupConfig(jid, key, value) {
 
 async function deleteGroupProfile(jid) {
     delete dbCache[jid];
+    if (global.useLocalDB) return;
     try {
         await Group.deleteOne({ id: jid });
         logger.info(`♻️ [LIMPIEZA] Perfil del grupo ${jid} eliminado de la base de datos.`);
@@ -178,7 +293,6 @@ async function deleteGroupProfile(jid) {
         logger.error(`Error eliminando perfil de grupo (${jid}): ${err.message}`);
     }
 }
-
 // --- FUNCIONES GLOBALES ---
 
 function getGlobalConfig() {
@@ -188,6 +302,9 @@ function getGlobalConfig() {
 async function updateGlobalConfig(key, value) {
     if (!globalConfigCache) globalConfigCache = { id: 'global' };
     globalConfigCache[key] = value;
+
+    if (global.useLocalDB) return globalConfigCache;
+
     try {
         await GlobalConfig.findOneAndUpdate({ id: 'global' }, { [key]: value }, { upsert: true });
     } catch (err) {
@@ -199,6 +316,9 @@ async function updateGlobalConfig(key, value) {
 // --- FUNCIONES DE USUARIO ---
 
 async function initStats() {
+    if (global.useLocalDB) return userCache;
+    if (isInitialized && Object.keys(userCache).length > 0) return userCache;
+
     // 1. Obtener los perfiles existentes
     const users = await User.find({});
     for (const u of users) {
@@ -254,24 +374,9 @@ async function updateUser(userId, isCommand = false, name = null, lid = null, ch
             const realProfile = userCache[finalId];
             realProfile.messages += technicalProfile.messages;
             realProfile.commands += technicalProfile.commands;
-
-            if (technicalProfile.groupStats) {
-                if (!realProfile.groupStats) realProfile.groupStats = {};
-                for (const [gid, stats] of Object.entries(technicalProfile.groupStats)) {
-                    if (!realProfile.groupStats[gid]) {
-                        realProfile.groupStats[gid] = { ...stats };
-                    } else {
-                        realProfile.groupStats[gid].messages += stats.messages;
-                        realProfile.groupStats[gid].commands += stats.commands;
-                        if (new Date(stats.lastSeen) > new Date(realProfile.groupStats[gid].lastSeen)) {
-                            realProfile.groupStats[gid].lastSeen = stats.lastSeen;
-                        }
-                    }
-                }
-            }
         }
 
-        User.deleteOne({ id: originalId }).catch(e => logger.error(`Error eliminando perfil LID: ${e.message}`));
+        if (!global.useLocalDB) User.deleteOne({ id: originalId }).catch(e => logger.error(`Error eliminando perfil LID: ${e.message}`));
         delete userCache[originalId];
         logger.info(`[FUSIÓN] Perfil ${originalId} fusionado en ${finalId}`);
     }
@@ -279,16 +384,9 @@ async function updateUser(userId, isCommand = false, name = null, lid = null, ch
     if (!userCache[finalId]) {
         userCache[finalId] = {
             id: finalId,
-            // phone solo se guarda si REALMENTE es un número de teléfono real
-            phone: resolvedIsLid ? null : finalPhone,
-            numero: resolvedIsLid ? null : finalId,
-            lid: lid || (resolvedIsLid ? resolved : null),
             messages: 0,
             commands: 0,
-            bio: 'Bot - Jaime User',
-            role: 'Usuario',
             name: name || 'Usuario',
-            groupStats: {},
             economy: { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 },
             cooldowns: { lastDaily: null, lastWeekly: null, lastWork: null }
         };
@@ -297,17 +395,10 @@ async function updateUser(userId, isCommand = false, name = null, lid = null, ch
     const type = isCommand ? 'commands' : 'messages';
     userCache[finalId][type]++;
 
-    // Actualizar estadísticas por grupo
-    if (chatId && chatId.endsWith?.('@g.us')) {
-        if (!userCache[finalId].groupStats) userCache[finalId].groupStats = {};
-        if (!userCache[finalId].groupStats[chatId]) {
-            userCache[finalId].groupStats[chatId] = { messages: 0, commands: 0, lastSeen: new Date() };
-        }
-        userCache[finalId].groupStats[chatId][type]++;
-        userCache[finalId].groupStats[chatId].lastSeen = new Date();
+    const forbiddenNames = ['Mencionado', 'Respondido', 'Usuario', 'null', 'undefined', ''];
+    if (name && !forbiddenNames.includes(name)) {
+        userCache[finalId].name = name;
     }
-
-    if (name) userCache[finalId].name = name;
     if (lid && lid.endsWith('@lid')) {
         userCache[finalId].lid = lid;
         // Actualizar mapas de identidad en caliente
@@ -339,7 +430,6 @@ async function updateUser(userId, isCommand = false, name = null, lid = null, ch
         statsBuffer.set(finalId, {
             messages: 0,
             commands: 0,
-            groupStats: {},
             lastSeen: new Date(),
             name: userCache[finalId].name,
             lid: userCache[finalId].lid || null,
@@ -353,16 +443,13 @@ async function updateUser(userId, isCommand = false, name = null, lid = null, ch
     buffer.lastSeen = new Date();
     if (name) buffer.name = name;
     if (lid) buffer.lid = lid;
-
-    if (chatId && chatId.endsWith('@g.us')) {
-        if (!buffer.groupStats[chatId]) buffer.groupStats[chatId] = { messages: 0, commands: 0 };
-        buffer.groupStats[chatId][type]++;
-    }
 }
 
 // Alias para mantener compatibilidad
 const updateStats = (userId, type) => updateUser(userId, type === 'commands');
 const updateUserStats = (userId, isCommand, name, lid, chatId) => updateUser(userId, isCommand, name, lid, chatId);
+
+// getUser definida más abajo — se mantiene la versión completa (L548) que resuelve LIDs
 
 async function deleteUserProfile(userId) {
     const { getCleanNumber } = require('./group');
@@ -380,6 +467,8 @@ async function deleteUserProfile(userId) {
         }
     }
 
+    if (global.useLocalDB) return;
+
     try {
         await User.deleteOne({ id: cleanId });
         logger.info(`♻️ [LIMPIEZA] Perfil de usuario ${cleanId} eliminado de la base de datos.`);
@@ -389,42 +478,27 @@ async function deleteUserProfile(userId) {
 }
 
 /**
- * Persiste el buffer de estadísticas en MongoDB usando bulkWrite (Alto rendimiento)
+ * Persiste el buffer de estadísticas (bulkWrite a Mongo o FileWrite a LocalJSON)
  */
 async function flushStats() {
     if (statsBuffer.size === 0) return;
 
     const ops = [];
-    const now = new Date();
 
+    // 1. Vaciar el buffer a la memoria Cache local viva y preparar queries
     for (const [userId, data] of statsBuffer.entries()) {
         const update = {
-            $inc: {
-                messages: data.messages,
-                commands: data.commands
-            },
-            $set: {
-                lastSeen: data.lastSeen
-            }
+            $inc: { messages: data.messages, commands: data.commands },
+            $set: { lastSeen: data.lastSeen }
         };
 
-        // Solo sobreescribir phone/numero/lid si tenemos un valor real
-        // así protegemos los datos ya guardados de borrarse con null
         if (data.phone) update.$set.phone = data.phone;
         if (data.numero) update.$set.numero = data.numero;
         if (data.lid) update.$set.lid = data.lid;
 
-        // Persistir Economía y Cooldowns desde la caché viva en memoria si existen
         if (userCache[userId]) {
             if (userCache[userId].economy) update.$set.economy = userCache[userId].economy;
             if (userCache[userId].cooldowns) update.$set.cooldowns = userCache[userId].cooldowns;
-        }
-
-        // Añadir incrementos de grupos
-        for (const [chatId, gData] of Object.entries(data.groupStats)) {
-            if (gData.messages > 0) update.$inc[`groupStats.${chatId}.messages`] = gData.messages;
-            if (gData.commands > 0) update.$inc[`groupStats.${chatId}.commands`] = gData.commands;
-            update.$set[`groupStats.${chatId}.lastSeen`] = data.lastSeen;
         }
 
         ops.push({
@@ -436,16 +510,32 @@ async function flushStats() {
         });
     }
 
-    // Limpiar buffer ANTES de la operación para evitar duplicados si hay ráfagas
+    // Limpiar buffer
     statsBuffer.clear();
 
-    try {
-        if (ops.length > 0) {
-            await User.bulkWrite(ops);
-            logger.info(`BulkWrite: ${ops.length} usuarios actualizados en DB.`);
+    // 2. Dependiendo del entorno, guardar en disco o nube
+    if (global.useLocalDB) {
+        const dataPath = path.join(process.cwd(), 'database.json');
+        try {
+            const dump = {
+                users: userCache,
+                groups: dbCache,
+                globalConfig: globalConfigCache,
+                jidMap: jidMap
+            };
+            fs.writeFileSync(dataPath, JSON.stringify(dump, null, 2));
+        } catch (err) {
+            logger.error(`Error escribiendo database.json localmente: ${err.message}`);
         }
-    } catch (err) {
-        logger.error(`Error en BulkWrite: ${err.message}`);
+    } else {
+        try {
+            if (ops.length > 0) {
+                await User.bulkWrite(ops);
+                logger.info(`BulkWrite: ${ops.length} usuarios actualizados en DB.`);
+            }
+        } catch (err) {
+            logger.error(`Error en BulkWrite MongoDB: ${err.message}`);
+        }
     }
 }
 
@@ -495,14 +585,16 @@ async function harvestIdentities(participants) {
                 userOps.push({
                     updateOne: {
                         filter: { id: cleanId },
-                        update: { $set: { lid: lid, phone: jid, numero: cleanId } },
-                        upsert: false
+                        update: { $set: { id: cleanId, lid: lid, phone: jid, numero: cleanId } },
+                        upsert: true
                     }
                 });
                 harvested++;
             }
         }
     }
+
+    if (global.useLocalDB) return;
 
     if (userOps.length > 0) {
         try {
@@ -516,88 +608,54 @@ async function harvestIdentities(participants) {
 
 function resolveJid(jid) {
     if (!jid) return null;
-    let raw = jid.toString();
+    const jidStr = jid.toString();
+    const fullJid = jidStr.includes(':') ? jidStr.split(':')[0] + '@' + jidStr.split('@')[1] : jidStr;
 
-    // 1. Limpiar multidispositivo si existe (:1, :2...)
-    raw = raw.split(':')[0];
-
-    // 2. Corregir LIDs camuflados - ELIMINADO para no deshacer la normalización
-    // (Anteriormente revertía 15+ digits terminados en @s.whatsapp.net a @lid)
-
-    // 3. Consultar Mapa de Identidades (LID -> PN)
-    if (raw.endsWith('@lid')) {
-        if (jidMap[raw]) return jidMap[raw];
-
-        // Búsqueda secundaria: Buscar en userCache (Deep Search)
-        const lidMatch = Object.values(userCache).find(u => u.lid === raw);
-        if (lidMatch && lidMatch.phone) {
-            jidMap[raw] = lidMatch.phone;
-            return lidMatch.phone;
-        }
-
-        // Búsqueda terciaria en userCache por número limpio
-        const lidNum = raw.split('@')[0];
-        if (userCache[lidNum] && userCache[lidNum].phone) {
-            return userCache[lidNum].phone;
-        }
-
-        // Devolvemos el LID nativo (vital para que la DB sepa que NO es un número)
-        return raw;
+    // Si es un LID, intentamos resolverlo a PN
+    if (fullJid.endsWith('@lid')) {
+        return jidMap[fullJid] || fullJid;
     }
 
-    // 4. Inferencia inversa (PN -> LID) si necesitamos el LID para acciones
-    // Nota: Baileys prefiere LIDs en grupos modernos.
-    if (raw.endsWith('@s.whatsapp.net')) {
-        const lidMatch = Object.keys(jidMap).find(key => jidMap[key] === raw);
-        if (lidMatch) return raw; // Devolvemos el PN porque resolveJid busca el PN por defecto
-    }
-
-    return raw;
+    return fullJid;
 }
 
 async function saveJidMap(lid, pn) {
     if (!lid || !pn || !lid.endsWith('@lid') || !pn.endsWith('@s.whatsapp.net')) return;
     if (jidMap[lid] === pn) return;
 
-    jidMap[lid] = pn;
-    jidMap[pn] = lid; // Mapeo inverso
+    jidMap[lid] = pn;           // LID → PN (correcto)
+    lidMap[pn] = lid;           // PN → LID en su propio mapa (corregido: antes era jidMap[pn] = lid)
 
     const { getCleanNumber } = require('./group');
     const lidClean = getCleanNumber(lid);
     const pnClean = getCleanNumber(pn);
 
-    // Persistir directamente en el modelo de usuario principal
-    try {
-        await User.findOneAndUpdate(
-            { id: pnClean },
-            { $set: { lid, phone: pn, numero: pnClean } },
-            { upsert: true }
-        );
-        logger.debug(`[Identidad Guardada] ${lid} → ${pn}`);
-    } catch (err) {
-        logger.error(`Error guardando identidad (${lid}): ${err.message}`);
+    // Persistir directamente en el modelo de usuario principal (solo asegurar que existe)
+    if (!global.useLocalDB) {
+        try {
+            await User.findOneAndUpdate(
+                { id: pnClean },
+                { $setOnInsert: { id: pnClean, name: 'Usuario' } },
+                { upsert: true }
+            );
+            logger.debug(`[Identidad Guardada] ${lid} → ${pn}`);
+        } catch (err) {
+            logger.error(`Error guardando identidad (${lid}): ${err.message}`);
+        }
     }
 
     lidMap[pn] = lid;
 
     // Si había un perfil bajo el LID, fusionarlo en el PN
     if (userCache[lidClean] && !userCache[pnClean]) {
-        userCache[pnClean] = { ...userCache[lidClean], id: pnClean, phone: pn, numero: pnClean, lid };
+        userCache[pnClean] = { ...userCache[lidClean], id: pnClean };
         delete userCache[lidClean];
         User.deleteOne({ id: lidClean }).catch(() => { });
         logger.info(`[JidMap] Cache ${lidClean} → ${pnClean}`);
-    } else if (userCache[pnClean]) {
-        if (!userCache[pnClean].phone) userCache[pnClean].phone = pn;
-        if (!userCache[pnClean].lid) userCache[pnClean].lid = lid;
     }
 
-    // Actualizar el buffer pendiente si corresponde
-    const buf = statsBuffer.get(pnClean);
-    if (buf) {
-        if (!buf.phone) buf.phone = pn;
-        if (!buf.numero) buf.numero = pnClean;
-        if (!buf.lid) buf.lid = lid;
-    }
+    // Actualizar el buffer pendiente si corresponde (el buffer solo necesita el id limpio)
+    // No necesitamos actualizar lid/phone/numero en el buffer porque ya no existen en el esquema de User
 
 }
 
@@ -609,8 +667,25 @@ async function saveJidMap(lid, pn) {
  */
 async function syncGroupsAndUsers(sock, deep = false) {
     try {
-        // Retardo inicial para dejar que la conexión se estabilice
-        if (!deep) await new Promise(res => setTimeout(res, 2000));
+        // --- 🛡️ CONTROL DE RATE-LIMIT (Throttling persistente) ---
+        const now = Date.now();
+        const cooldown = (deep ? 60 : 15) * 60 * 1000; // 60 min si es deep, 15 min si es masivo
+
+        if (!deep && (now - lastSyncTime < cooldown)) {
+            const remaining = Math.ceil((cooldown - (now - lastSyncTime)) / 60000);
+            logger.info(`[Throttling] Sincronización omitida (Próxima en ${remaining} min).`);
+            return;
+        }
+        lastSyncTime = now;
+
+        // Persistir el tiempo de sincronización de inmediato
+        if (globalConfigCache) {
+            globalConfigCache.lastSync = new Date(now);
+            await GlobalConfig.findOneAndUpdate({ id: 'global' }, { lastSync: globalConfigCache.lastSync });
+        }
+
+        // Retardo inicial aumentado para evitar colapso en reconexiones rápidas
+        if (!deep) await new Promise(res => setTimeout(res, 10000));
 
         logger.info(`Iniciando sincronización ${deep ? 'PROFUNDA' : 'masiva'} de usuarios...`);
         let groups = {};
@@ -790,11 +865,14 @@ async function syncGroupsAndUsers(sock, deep = false) {
             harvestIntervalRegistered = true;
             setInterval(async () => {
                 try {
-                    const groups = await sock.groupFetchAllNodes();
+                    // groupFetchAllNodes no existe en Baileys — usar groupFetchAllParticipating
+                    const groups = await sock.groupFetchAllParticipating();
                     for (const id in groups) {
-                        await harvestIdentities(groups[id].participants);
+                        if (groups[id]?.participants) {
+                            await harvestIdentities(groups[id].participants);
+                        }
                     }
-                } catch (e) { }
+                } catch (e) { logger.debug(`[HarvestInterval] Error: ${e.message}`); }
             }, 30 * 60 * 1000);
         }
 
@@ -807,6 +885,7 @@ module.exports = {
     initDB,
     getGroupConfig,
     updateGroupConfig,
+    autoSyncGroup,
     initStats,
     updateStats, // Alias
     updateUserStats, // Alias

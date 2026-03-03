@@ -1,5 +1,6 @@
-const { getCachedMetadata, getDisplayNumber, professionalResponse } = require('../../utils/group');
+const { getCachedMetadata, getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
 const { economyCommand, addXP } = require('../../middlewares/economyLimiter');
+const { initStats } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -10,14 +11,12 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        const { getCleanNumber } = require('../../utils/group');
         const userNum = getCleanNumber(sender);
 
         // Cargar caché del DB
-        const { initStats } = require('../../utils/db');
         const cache = await initStats();
 
-        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, envía un mensaje normal e inténtalo de nuevo.', [m.sender || m.key.participant || m.participant], {quoted: m});
+        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, envía un mensaje normal e inténtalo de nuevo.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
@@ -40,10 +39,8 @@ module.exports = {
                     b += `\n\n⬆️ ¡Subiste de Nivel! Ahora eres Nivel ${level} 🏆`;
                 }
 
-                const { getDisplayNumber } = require('../../utils/group');
                 let participants = [];
                 if (chat.endsWith('@g.us')) {
-                    const { getCachedMetadataOnly } = require('../../utils/group');
                     participants = getCachedMetadataOnly(chat)?.participants || [];
                 }
                 const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(sender, participants)} ]`;

@@ -1,0 +1,136 @@
+const axios = require('axios');
+
+/**
+ * Servicio genérico para descargas de redes sociales usando APIs gratuitas
+ * Estas APIs pueden cambiar, así que abstraemos la lógica aquí.
+ */
+
+// Usamos APIs públicas populares en la comunidad de bots
+const APIS = {
+    siput: 'https://api.siputzx.my.id/api/d',
+    delirius: 'https://deliriusapi-official.vercel.app/download',
+    mirror_yt: 'https://api.lolhuman.xyz/api/ytplay' // Ejemplo de mirror alternativo (requiere key o es limitado)
+};
+
+/**
+ * Descarga de TikTok sin Marca de Agua
+ * @param {string} url - El enlace del Tiktok
+ * @returns {object} { title, videoUrl, author }
+ */
+async function downloadTikTok(url) {
+    try {
+        const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`;
+        const res = await axios.get(apiUrl);
+        const data = res.data;
+
+        if (data.code !== 0 || !data.data) {
+            throw new Error("El video es privado, ha sido eliminado o el enlace no es válido.");
+        }
+
+        return {
+            title: data.data.title || "Video de TikTok",
+            videoUrl: data.data.play, // MP4 sin marca de agua
+            author: data.data.author?.nickname || "Usuario",
+            audioUrl: data.data.music
+        };
+    } catch (error) {
+        console.error("[Downloader - TikTok]:", error.message);
+        throw new Error("No se pudo extraer el TikTok. Verifica que el enlace sea público.");
+    }
+}
+
+/**
+ * Descarga y búsqueda de Spotify
+ * @param {string} url - Puede ser link o término de búsqueda
+ */
+async function downloadSpotify(query) {
+    try {
+        // Delirius API soporta tanto Links de spotify como Búsquedas por nombre de canción
+        const res = await axios.get(`${APIS.delirius}/spotify?q=${encodeURIComponent(query)}`);
+        const data = res.data;
+
+        if (!data.status || !data.data) throw new Error("No se encontró la canción en Spotify.");
+
+        return {
+            title: data.data.title,
+            artist: data.data.artist,
+            thumbnail: data.data.image,
+            downloadUrl: data.data.url, // Enlace al mp3
+        };
+    } catch (error) {
+        console.error("[Downloader - Spotify]:", error.message);
+        throw new Error("Error conectando con los servidores de Spotify.");
+    }
+}
+
+/**
+ * Búsqueda y Descarga Mp3 de YouTube (Motores de Extracción de Alta Potencia)
+ * Aprovechamos yt-search para buscar los metadatos y yt-dlp como motor central local para no depender de REST APIs saturadas.
+ */
+async function playYouTube(query, downloadAudio = true) {
+    try {
+        const ytSearch = require('yt-search');
+        const { execFile } = require('child_process');
+        const path = require('path');
+        const fs = require('fs');
+
+        // 1. Encontrar el Audio
+        const searchRes = await ytSearch(query);
+        const video = searchRes.videos?.[0];
+        if (!video) throw new Error("Canción no encontrada en YouTube.");
+
+        let tmpFile = null;
+
+        if (downloadAudio) {
+            // 2. Extraer URL pura de GoogleVideo a través de nuestro binario local
+            const binPath = path.resolve(process.cwd(), 'yt-dlp.exe');
+
+            if (!fs.existsSync(binPath)) {
+                throw new Error("El motor base de extracción (yt-dlp.exe) no está instalado en la carpeta del bot.");
+            }
+
+            tmpFile = path.resolve(process.cwd(), `tmp_audio_${Date.now()}.mp3`);
+
+            // El bot ya tiene ffmpeg-static instalado, usamos su ruta para que yt-dlp pueda convertir a mp3
+            const ffmpegPath = require('ffmpeg-static');
+
+            await new Promise((resolve, reject) => {
+                execFile(binPath, [
+                    '--no-warnings',
+                    '-x', // Extraer solo audio
+                    '--audio-format', 'mp3',
+                    '--ffmpeg-location', ffmpegPath,
+                    '-o', tmpFile,
+                    video.url
+                ], (error, stdout, stderr) => {
+                    if (error) {
+                        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+                        return reject(new Error("La protección de YouTube impidió extraer el stream."));
+                    }
+                    resolve(true);
+                });
+            });
+
+            if (!fs.existsSync(tmpFile)) throw new Error("Ocurrió un error escribiendo el archivo temporal MP3.");
+        }
+
+        return {
+            title: video.title,
+            channel: video.author.name,
+            thumbnail: video.thumbnail,
+            views: video.views,
+            duration: video.timestamp,
+            tmpFilePath: tmpFile, // Ruta local real absoluta (nulo si downloadAudio es false)
+        };
+
+    } catch (error) {
+        console.error(`[Downloader - YT Play] Error:`, error.message);
+        throw new Error(`Fallo al descargar YouTube. Detalle: ${error.message}`);
+    }
+}
+
+module.exports = {
+    downloadTikTok,
+    downloadSpotify,
+    playYouTube
+};

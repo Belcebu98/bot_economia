@@ -20,6 +20,8 @@ async function checkFlood(sock, sender, chat, owner, prefix) {
 
     // Usuarios baneados del grupo: bloquear todos sus mensajes nativamente
     const groupCfg = getGroupConfig(chat);
+    if (!groupCfg) return false;
+
     const num = getCleanNumber(sender);
     if (groupCfg.bannedUsers?.includes(num) || groupCfg.bannedUsers?.includes(sender)) {
         return true;
@@ -53,6 +55,8 @@ async function checkFlood(sock, sender, chat, owner, prefix) {
     if (elapsed < COOLDOWN_MS) {
         prev.count++;
         prev.time = now;
+        // BUGFIX: Guardar el estado actualizado explícitamente — antes solo se hacía en el path no-spam
+        cooldowns.set(sender, prev);
 
         if (prev.count === WARN_AT) {
             // Aviso amistoso
@@ -64,6 +68,7 @@ async function checkFlood(sock, sender, chat, owner, prefix) {
 
         if (prev.count >= SILENCE_AT) {
             prev.silenced = true;
+            cooldowns.set(sender, prev);
             const participants = getCachedMetadataOnly(chat)?.participants || [];
             sock.sendMessage(chat, {
                 text: `🔇 ${getDisplayNumber(sender, participants)} silenciado por spam durante 30 segundos.`

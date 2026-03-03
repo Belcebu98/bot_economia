@@ -12,14 +12,17 @@ module.exports = {
 
         const chat = m.key.remoteJid;
 
-        const gp = getGroupConfig(chat);
-        const newValue = !gp.antiviewonce;
+        if (!args[0] || !['on', 'off'].includes(args[0].toLowerCase())) {
+            return professionalResponse(sock, chat, '⚠️ *Uso Incorrecto:*\nDebes especificar si quieres encender o apagar esta función.\nEjemplo: *!antiviewonce on* o *!antiviewonce off*', [m.sender || m.key.participant], { quoted: m });
+        }
+
+        const newValue = args[0].toLowerCase() === 'on';
 
         await updateGroupConfig(chat, 'antiviewonce', newValue);
 
         const content = `👁️ ESTADO: ${newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}\n\n${newValue ? '⚠️ Los mensajes efímeros serán revelados automáticamente.' : 'Los mensajes de una sola vez ya no se revelarán.'}`;
         const text = style.createCard('Anti-ViewOnce', content, 'Privacidad Transparente');
 
-        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

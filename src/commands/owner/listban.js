@@ -1,5 +1,5 @@
 const { isOwner, getCleanNumber, formatPhoneNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { getGroupConfig, loadDB } = require('../../utils/db');
+const { getGroupConfig, dbCache } = require('../../utils/db');
 const style = require('../../utils/style');
 const config = require('../../config/index');
 
@@ -20,7 +20,7 @@ module.exports = {
 
         if (isGlobal) {
             title = 'Baneos Globales (Todos los GPs)';
-            const db = loadDB() || {};
+            const db = dbCache; // dbCache es el mapa en memoria de todos los grupos
             let allBans = new Set();
 
             for (const jid in db) {

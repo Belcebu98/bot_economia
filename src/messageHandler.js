@@ -1,11 +1,11 @@
-const { resolveJid, saveJidMap, updateUserStats, updateGroupConfig, getGroupConfig, getGlobalConfig } = require('./utils/db');
+const { resolveJid, saveJidMap, updateUserStats, updateGroupConfig, getGroupConfig, getGlobalConfig, autoSyncGroup } = require('./utils/db');
 const { isOwner, isAdmin, getCleanNumber, getDisplayNumber, getCachedMetadata, getCachedMetadataOnly, botAdmin } = require('./utils/group');
 const logger = require('./utils/logger');
 logger.info('Módulo MessageHandler cargado correctamente.');
 const checkSecurity = require('./events/messages');
 const config = require('./config/index');
 const { checkFlood } = require('./middlewares/rateLimiter');
-const { parseMessageContent } = require('./middlewares/parser');
+const { parseMessageContent, serializeMessage } = require('./middlewares/parser');
 
 const delay = (ms) => new Promise(res => setTimeout(res, ms));
 
@@ -44,6 +44,10 @@ async function processSingleMessage(sock, m, type, commands) {
         const sender = middlewares.getSender(sock, m, fromMe, chat, isGroup);
         const lid = m.key.participant || m.participant || (fromMe ? sock.user.id : null);
 
+        if (isGroup) {
+            autoSyncGroup(sock, chat).catch(() => { });
+        }
+
         // --- 🔎 IDENTIDAD (Mapping LID -> PN Agresivo) ---
         const possiblePN = [m.key.participant, m.participant, sender].find(p => typeof p === 'string' && p.endsWith('@s.whatsapp.net'));
         const possibleLID = [m.key.participant, m.participant, lid].find(p => typeof p === 'string' && p.endsWith('@lid'));
@@ -54,6 +58,18 @@ async function processSingleMessage(sock, m, type, commands) {
 
         let realSender = (possiblePN && sender.endsWith('@lid')) ? possiblePN : resolveJid(sender);
 
+        const owner = isOwner(realSender, config.owners);
+
+        // --- 🛡️ ESCUDO DE PRIVADOS (ANTI-BAN & AUTO-BLOCK) ---
+        // El 90% de los bans ocurren porque extraños (no dueños) hablan al bot engañados o para trollear, 
+        // y le dan al botón "Reportar Spam" de WhatsApp Business/API al instante.
+        // Si el chat NO es un grupo y NO es el dueño, el bot ni procesa los comandos.
+        if (!isGroup && !owner) {
+            logger.debug(`[Anti-Ban] Mensaje de Privado (Spam) ignorado. Origen: ${realSender}`);
+            // Opcional para ser más agresivos en el futuro: try { await sock.updateBlockStatus(realSender, 'block'); } catch(e){}
+            return;
+        }
+
         if (realSender.endsWith('@lid') && isGroup) {
             // Resolución rápida desde memoria para no detener la cola global sincrónica
             const meta = getCachedMetadataOnly(chat);
@@ -62,7 +78,11 @@ async function processSingleMessage(sock, m, type, commands) {
                 if (p && p.id && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
             } else {
                 // Si la data no está en RAM, disparamos la petición a WhatsApp por detrás
-                getCachedMetadata(sock, chat).catch(() => { });
+                // Solo si el usuario no es de una comunidad/comunidad (evitar flood)
+                if (!chat.includes('@newsletter')) {
+                    logger.debug(`[Discovery] Nuevo LID detectado ${realSender}, disparando resolución...`);
+                    getCachedMetadata(sock, chat).catch(() => { });
+                }
             }
         }
 
@@ -75,8 +95,11 @@ async function processSingleMessage(sock, m, type, commands) {
 
         m.sender = mSenderPN;
 
-        // --- 🔎 EXTRACCIÓN ROBUSTA DE TEXTO ---
-        const { body, msgType, mentionedJids, quotedParticipant } = parseMessageContent(m);
+        // --- 🪄 SERIALIZADOR MÁGICO ---
+        // Envuelve 'm' con métodos útiles (m.reply, m.quoted, etc.)
+        m = serializeMessage(sock, m);
+        const { body, msgType, mentioned: mentionedJids } = m;
+        const quotedParticipant = m.quoted?.sender || null;
 
         if (mentionedJids.length > 0) {
             // Extraer números tipeados explícitamente en el mensaje (ej: .gay @34600112233)
@@ -95,14 +118,14 @@ async function processSingleMessage(sock, m, type, commands) {
                 if (mentioned.endsWith('@s.whatsapp.net') || typedMentions[index]) {
                     // Usamos el typed si lo tenemos, si no el raw string
                     const finalId = typedMentions[index] || mentioned;
-                    updateUserStats(getCleanNumber(finalId), false, 'Mencionado', null, chat);
+                    updateUserStats(getCleanNumber(finalId), false, null, null, null);
                 }
             });
         }
 
         if (quotedParticipant && quotedParticipant.endsWith('@s.whatsapp.net')) {
             // También cazamos al usuario si alguien le respondió directamente a su mensaje
-            updateUserStats(getCleanNumber(quotedParticipant), false, 'Respondido', null, chat);
+            updateUserStats(getCleanNumber(quotedParticipant), false, null, null, null);
         }
 
         const globalConf = getGlobalConfig();
@@ -111,14 +134,36 @@ async function processSingleMessage(sock, m, type, commands) {
         const allPrefixes = Array.from(new Set([...envPrefixes, ...dbPrefixes]));
         const prefix = allPrefixes.find(p => body.startsWith(p));
 
-        updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid, chat);
-        if (fromMe && !prefix) return;
-
-        const owner = isOwner(sender, config.owners);
-        if (await checkFlood(sock, sender, chat, owner, prefix)) return;
+        // --- 📊 ESTADÍSTICAS Y SEGURIDAD (Siempre Activo) ---
+        updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid, null);
 
         if (!fromMe) {
             if (await checkSecurity(sock, m)) return;
+        }
+
+        if (isGroup) {
+            const groupConfig = await getGroupConfig(chat);
+            if (groupConfig && groupConfig.botEnabled === false) {
+                // Permitir reencendido solo si el cuerpo empieza con prefijo + 'bot on'
+                const lowerBody = body.toLowerCase();
+                const isTurningOn = allPrefixes.some(p => lowerBody === `${p}bot on` || lowerBody.startsWith(`${p}bot on `));
+                if (!isTurningOn) return; // Bot silenciado en este grupo
+            }
+        }
+
+        if (await checkFlood(sock, realSender, chat, owner, prefix)) return;
+
+        // --- 🚫 BANNED: Puede hablar pero NO usar comandos del bot ---
+        if (!owner && prefix) {
+            const { getGroupConfig, getUser } = require('./utils/db');
+            const senderNum = getCleanNumber(realSender);
+            const userGlobal = getUser(senderNum);
+            if (userGlobal.isGlobalBanned) return; // Baneado globalmente: no comandos en ningún sitio
+            if (isGroup) {
+                const groupCfg = getGroupConfig(chat);
+                const isBanned = groupCfg.bannedUsers?.some(u => u === realSender || u === senderNum || u === sender);
+                if (isBanned) return; // Baneado del grupo: no comandos en este grupo
+            }
         }
 
         if (prefix) {
@@ -131,18 +176,22 @@ async function processSingleMessage(sock, m, type, commands) {
                 // Función asíncrona dedicada que procesará el comando de fondo simulando hilos concurrentes
                 const runCommand = async () => {
                     try {
-                        const metadata = await getCachedMetadata(sock, chat);
-                        const participants = metadata?.participants || [];
-                        const isUserAdmin = isAdmin(participants, sender);
-                        const isBotAdmin = true;
-
                         if (cmd.ownerOnly && !owner) throw new Error('❌ Este comando es solo para mi *Dueño*.');
-                        if (cmd.adminOnly && !isUserAdmin && !owner) throw new Error('❌ Solo los *Administradores* pueden usar este comando.');
-                        if (cmd.botAdminRequired && !isBotAdmin) throw new Error('⚠️ Necesito ser *Administrador* para ejecutar esta acción.');
 
-                        if (sock.sendMessage) {
-                            // Enviar reacción sin bloquear la ejecución (fire and forget)
-                            sock.sendMessage(chat, { react: { text: '⏳', key: m.key } }).catch(() => { });
+                        // Inyectar contexto en m para que los comandos no re-fetcheen metadata
+                        m.isOwner = owner;
+
+                        if (cmd.adminOnly && !owner) {
+                            const metadata = await getCachedMetadata(sock, chat);
+                            const participants = metadata?.participants || [];
+                            const isUserAdmin = isAdmin(participants, realSender);
+                            if (!isUserAdmin) throw new Error('❌ Solo los *Administradores* pueden usar este comando.');
+                            // Guardar en m para reusar sin re-fetch
+                            m.groupMetadata = metadata;
+                            m.isAdmin = true;
+                        } else if (cmd.adminOnly && owner) {
+                            // El owner siempre es admin a efectos de comandos
+                            m.isAdmin = true;
                         }
 
                         // Marcamos como leído ANTES de ejecutar para flujo natural
@@ -159,10 +208,6 @@ async function processSingleMessage(sock, m, type, commands) {
                         );
 
                         await Promise.race([executePromise, timeoutPromise]);
-
-                        if (sock.sendMessage) {
-                            sock.sendMessage(chat, { react: { text: '✅', key: m.key } }).catch(() => { });
-                        }
                     } catch (e) {
                         logger.error(`Cmd Error (${name}): ${e.message}`);
                         if (sock.sendMessage) {

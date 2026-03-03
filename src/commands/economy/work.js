@@ -1,5 +1,6 @@
-const { professionalResponse } = require('../../utils/group');
+const { getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
 const { economyCommand, addXP } = require('../../middlewares/economyLimiter');
+const { initStats, updateUserStats } = require('../../utils/db');
 const style = require('../../utils/style');
 
 const TRABAJOS = [
@@ -25,14 +26,18 @@ module.exports = {
         const { getCleanNumber } = require('../../utils/group');
         const userNum = getCleanNumber(sender);
 
-        const { initStats } = require('../../utils/db');
+        const { initStats, updateUserStats } = require('../../utils/db');
         const cache = await initStats();
 
-        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrándote en el INEM... envía otro mensaje.', [m.sender || m.key.participant || m.participant], {quoted: m});
+        // --- 🚀 AUTO-REGISTRO SEGURO ---
+        if (!cache[userNum]) {
+            await updateUserStats(userNum, false, m.pushName || 'Usuario', null, chat);
+        }
+        const userProfile = cache[userNum];
 
         const finalMsg = await economyCommand(
             sock, m, chat,
-            cache[userNum],
+            userProfile,
             'lastWork',
             4, // 4 Horas de cooldown
             (result) => {

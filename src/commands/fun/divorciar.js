@@ -7,7 +7,7 @@ module.exports = {
     description: 'Simula un divorcio doloroso entre dos personas',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const mentions = m.message.extendedTextMessage?.contextInfo?.mentionedJid || [];
+        const mentions = m.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
         const { getTarget } = require('../../utils/group');
 
         let target1, target2;
@@ -34,29 +34,17 @@ module.exports = {
             participants = meta?.participants || [];
         }
 
-        const text = `💔 *¡RUPTURA CONFIRMADA!* 💔\n\n📄 **${getDisplayNumber(target1, participants)}** y **${getDisplayNumber(target2, participants)}** han firmado los papeles del divorcio.\n\n⚖️ *Se acabó el amor...*\n💸 ¡Que empiecen los juicios por la custodia de los michis!`;
+        const text = `💔 ${getDisplayNumber(target1, participants)} y ${getDisplayNumber(target2, participants)} se han divorciado. El amor ha muerto oficialmente.`;
 
-        let divorcioImage;
-        const { safeGet } = require('../../utils/http');
-        try {
-            // Imagen representativa de divorcio / corazón roto
-            const response = await safeGet('https://i.imgur.com/kP8X5z8.png', { responseType: 'arraybuffer' });
-            divorcioImage = Buffer.from(response.data, 'binary');
-        } catch (e) {
-            divorcioImage = { url: 'https://i.imgur.com/kP8X5z8.png' }; // Fallback a corazón roto manga
-        }
+        const { getAnimeGif } = require('../../services/animeGifs');
+        const gifUrl = await getAnimeGif('cry');
+
+        let attachment = null;
+        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
         await professionalResponse(sock, chat, text, [target1, target2], {
             quoted: m,
-            contextInfo: {
-                externalAdReply: {
-                    title: '💔 TRÁGICO DIVORCIO EN EL GRUPO 💔',
-                    body: 'El amor ha muerto oficialmente.',
-                    thumbnail: divorcioImage,
-                    mediaType: 1,
-                    renderLargerThumbnail: true
-                }
-            }
+            attachment
         });
     }
 };

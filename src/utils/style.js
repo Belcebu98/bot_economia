@@ -26,12 +26,8 @@ const style = {
         text += `╟ ${style.line}\n`;
         if (footerNote) {
             text += `╚═ _${footerNote}_\n`;
-        } else if (!contextFooter) {
+        } else {
             text += `╚═══════════════════╝\n`;
-        }
-
-        if (contextFooter) {
-            text += `\n${contextFooter}`;
         }
 
         return text.trim();

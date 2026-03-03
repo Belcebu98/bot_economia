@@ -10,96 +10,11 @@ module.exports = {
         const victim = getTarget(m);
         const usedCommand = m.body.slice(1).trim().split(' ')[0].toLowerCase();
 
-        // Determinar género basado en el comando usado
-        const isFeminine = usedCommand.endsWith('a');
-        const title = isFeminine ? 'Test de Tonta' : 'Test de Tonto';
+        const sender = m.sender || m.key.participant || m.participant;
 
-        const percentage = Math.floor(Math.random() * 101);
-
-        const commentsMasculine = {
-            t1: [
-                '🧠 Eres un genio incomprendido.',
-                '📚 Inteligencia nivel NASA.',
-                '🤓 Tu cerebro brilla por su ausencia... de fallos.',
-                '🧠 Casi superas a Einstein.',
-                '✨ Mente brillante, nada de tonto.'
-            ],
-            t2: [
-                '🤔 Tienes tus momentos, pero vas bien.',
-                '💡 Una bombilla que a veces parpadea.',
-                '✅ Nivel de tontería aceptable para la vida diaria.',
-                '😅 A veces se te olvida dónde dejas las llaves.',
-                '📉 Inteligencia estable.'
-            ],
-            t3: [
-                '🤡 Ya estás empezando a decir tonterías.',
-                '🛹 Te falta un hervor, chaval.',
-                '🥴 ¿Te caíste de la cuna de pequeño?',
-                '🧱 Tienes la inteligencia de un ladrillo.',
-                '🤦‍♂️ A veces das un poco de pena.'
-            ],
-            t4: [
-                '🤪 ¡MENUDO TONTO! No sabes ni atarte los cordones.',
-                '🍭 Te regalan un caramelo y te lo comes con papel.',
-                '🧠 Tu cerebro está de vacaciones permanentes.',
-                '🎪 Ere el payaso oficial del grupo.',
-                '🆘 Necesitas ayuda urgente para cruzar la calle.'
-            ],
-            t5: [
-                '🌋 ¡NIVEL LEYENDA! Eres el rey de los tontos.',
-                '🦤 Tienes menos luces que un barco pirata.',
-                '🚫 No te cabe una tontería más en el cuerpo.',
-                '🏆 Has ganado el premio Nobel a la estupidez.',
-                '🫠 Eres tonto hasta para respirar.'
-            ]
-        };
-
-        const commentsFeminine = {
-            t1: [
-                '🧠 Eres una genia incomprendida.',
-                '📚 Inteligencia nivel NASA.',
-                '🤓 Tu cerebro brilla por su ausencia... de fallos.',
-                '🧠 Casi superas a Marie Curie.',
-                '✨ Mente brillante, nada de tonta.'
-            ],
-            t2: [
-                '🤔 Tienes tus momentos, pero vas bien.',
-                '💡 Una bombilla que a veces parpadea.',
-                '✅ Nivel de tontería aceptable para la vida diaria.',
-                '😅 A veces se te olvida dónde dejas las llaves.',
-                '📉 Inteligencia estable.'
-            ],
-            t3: [
-                '🤡 Ya estás empezando a decir tonterías.',
-                '🛹 Te falta un hervor, muchacha.',
-                '🥴 ¿Te caíste de la cuna de pequeña?',
-                '🧱 Tienes la inteligencia de un ladrillo.',
-                '🤦‍♀️ A veces das un poco de pena.'
-            ],
-            t4: [
-                '🤪 ¡MENUDA TONTA! No sabes ni atarte los cordones.',
-                '🍭 Te regalan un caramelo y te lo comes con papel.',
-                '🧠 Tu cerebro está de vacaciones permanentes.',
-                '🎪 Eres la payasa oficial del grupo.',
-                '🆘 Necesitas ayuda urgente para cruzar la calle.'
-            ],
-            t5: [
-                '🌋 ¡NIVEL LEYENDA! Eres la reina de las tontas.',
-                '🦤 Tienes menos luces que un barco pirata.',
-                '🚫 No te cabe una tontería más en el cuerpo.',
-                '🏆 Has ganado el premio Nobel a la estupidez.',
-                '🫠 Eres tonta hasta para respirar.'
-            ]
-        };
-
-        const comments = isFeminine ? commentsFeminine : commentsMasculine;
-
-        let result = '';
-        if (percentage < 20) result = comments.t1[Math.floor(Math.random() * comments.t1.length)];
-        else if (percentage < 45) result = comments.t2[Math.floor(Math.random() * comments.t2.length)];
-        else if (percentage < 75) result = comments.t3[Math.floor(Math.random() * comments.t3.length)];
-        else if (percentage < 95) result = comments.t4[Math.floor(Math.random() * comments.t4.length)];
-        else result = comments.t5[Math.floor(Math.random() * comments.t5.length)];
+        if (victim === sender || !victim) {
+            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        }
 
         let participants = [];
         if (chat.endsWith('@g.us')) {
@@ -107,9 +22,28 @@ module.exports = {
             participants = meta?.participants || [];
         }
 
-        const content = `👤 USUARIO: ${getDisplayNumber(victim, participants)}\n📊 NIVEL: ${percentage}%\n📝 VEREDICTO: ${result}`;
-        const text = style.createCard(title, content);
+        const percentage = Math.floor(Math.random() * 101);
+        let actionText = '';
+        let gifCategory = 'facepalm';
 
-        await professionalResponse(sock, chat, text, [victim], { quoted: m });
+        if (percentage < 30) {
+            gifCategory = 'pat';
+            actionText = `✨ ${getDisplayNumber(sender, participants)} acaricia amistosamente a ${getDisplayNumber(victim, participants)} por tontit@.`;
+        } else if (percentage > 80) {
+            gifCategory = 'slap';
+            actionText = `💥 ${getDisplayNumber(sender, participants)} le ha dado un buen bofetón a ${getDisplayNumber(victim, participants)} por tont@.`;
+        } else {
+            gifCategory = 'facepalm';
+            actionText = `🤦‍♂️ ${getDisplayNumber(sender, participants)} se lleva la mano a la cara con las tonterías de ${getDisplayNumber(victim, participants)}.`;
+        }
+
+        const { getAnimeGif } = require('../../services/animeGifs');
+
+        const gifUrl = await getAnimeGif(gifCategory);
+
+        let attachment = null;
+        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
+
+        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m, attachment });
     }
 };

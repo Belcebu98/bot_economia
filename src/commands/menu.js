@@ -4,6 +4,8 @@ const { isAdmin, getCleanNumber, isOwner: checkOwner, getDisplayNumber, getCache
 const { safeGet } = require('../utils/http');
 const config = require('../config/index');
 
+let cachedThumb = null;
+
 module.exports = {
     name: 'menu',
     aliases: ['help', 'ayuda'],
@@ -18,11 +20,11 @@ module.exports = {
 
         const owners = [
             '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.debugme', '.estado', '.eval (código)',
-            '.info @user', '.leave', '.listban', '.restart', '.unban @user'
+            '.info @user', '.leave', '.listban', '.owner add/remove', '.restart', '.unban @user'
         ].sort();
 
         const admins = [
-            '.add (numero)', '.bienvenida (on/off)', '.delete', '.demote @user',
+            '.add (numero)', '.bienvenida (on/off)', '.bot (on/off)', '.delete', '.demote @user',
             '.fixwarns @user', '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)',
             '.infogp', '.kick @user', '.link', '.listmute', '.listwarns', '.mencionar (txt)',
             '.mute @user', '.promover @user', '.resetwarns @user', '.revoke',
@@ -41,12 +43,17 @@ module.exports = {
         ].sort();
 
         const fun = [
-            '.abrazo @user', '.attp (texto)', '.banana @user', '.besar @user',
-            '.casar @user', '.choni @user', '.culo @user', '.culona @user', '.divorciar @user', '.emparejar',
-            '.fan @user', '.follar @user', '.gay @user', '.goticas @user',
-            '.guarro @user', '.ia (pregunta)', '.love @user', '.micropene @user',
-            '.ninfomana @user', '.pajero @user', '.perfil @user', '.rexetona @user',
-            '.tetas @user', '.tetona @user', '.tonto @user', '.top (texto)', '.troll @user'
+            '.aborteras @user', '.abrazo @user', '.adictos @user', '.attp (texto)', '.babosos @user',
+            '.bailar', '.banana @user', '.besar @user', '.bofeton @user', '.borrachos @user', '.cagon @user', '.carroneros @user',
+            '.casar @user', '.castrar @user', '.chocar @user', '.choni @user', '.comer', '.culo @user', '.culona @user', '.disparar @user', '.divorciar @user',
+            '.emparejar', '.fan @user', '.feliz', '.folladores @user', '.follar @user', '.friendzone @user', '.frikis @user',
+            '.gay @user', '.gordo @user', '.goticas @user', '.guarro @user', '.huevones @user', '.ia (pregunta)',
+            '.infiel @user', '.llorar', '.lloron @user', '.love @user', '.maltratadores @user', '.masturbadora @user',
+            '.mentirosas @user', '.micropene @user', '.ninfomana @user', '.otaku @user', '.pajero @user', '.patada @user',
+            '.payasos @user', '.perfil @user', '.pescanova @user', '.pickme @user', '.psicopata @user',
+            '.puta @user', '.rata @user', '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user',
+            '.top (texto)', '.toxicos @user', '.trans @user', '.vagos @user', '.virgen @user', '.yonkie @user',
+            '.zorra @user'
         ].sort();
 
         const economy = [
@@ -72,39 +79,68 @@ module.exports = {
             ? getDisplayNumber(sender, participants)
             : `@${sender.split('@')[0].split(':')[0]}`;
 
-        let text = `👋 *Hola ${displaySender}*\n\n📩 *Reportes:* .reporte\n💡 *Sugerencias:* .sugerencia\n\n🤖 *ESTADO*\n• *Prefijo:* [ ${config.prefix.join(' ')} ]\n• *Activo:* ${up}\n• *Velocidad:* ${ping} ms\n\n`;
+        // ===================================
+        // ✨ DISEÑO PREMIUM DEL MENÚ ✨
+        // ===================================
 
+        // Líneas decorativas
+        const DECO_TOP = '╭━━━━━━━━━━━━━━━━━━━━━╮\n';
+        const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';
+        const DECO_BOT = '╰━━━━━━━━━━━━━━━━━━━━━╯\n';
+        const PARR = '┃';
+        const DOT = '✦';
+
+        // Función para formatear listas en doble columna si es posible o una sola muy limpia
+        const formatCategory = (title, icon, list) => {
+            let catText = `${DECO_MID}┃  ${icon} *${title.toUpperCase()}*\n┃\n`;
+            list.forEach(cmd => {
+                catText += `┃ ${DOT} \`${cmd}\`\n`;
+            });
+            return catText;
+        };
+
+        // Construcción del Encabezado
+        let text = `${DECO_TOP}`;
+        text += `┃ 👋 *¡Hola, ${displaySender}!*\n`;
+        text += `┃\n`;
+        text += `┃ 💎 *B O T   P R E M I U M*\n`;
+        text += `┃\n`;
+        text += `┃ ⏱️ *Uptime:* ${up}\n`;
+        text += `┃ ⚡ *Ping:* ${ping} ms\n`;
+        text += `┃ 📌 *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
+        text += `┃ 📩 *Docs:* .reporte | .sugerencia\n`;
+
+        // Secciones Condicionales
         if (owner) {
-            text += `👑 *OWNER*\n`;
-            owners.forEach(c => text += `• ${c}\n`);
-            text += `\n`;
+            text += formatCategory('Creador', '👑', owners);
         }
 
         if (admin || !isGroup) {
-            text += `🛡️ *ADMIN*\n`;
-            admins.forEach(c => text += `• ${c}\n`);
-            text += `\n⚔️ *SEGURIDAD*\n`;
-            sec.forEach(c => text += `• ${c}\n`);
-            text += `\n`;
+            text += formatCategory('Administración', '🛡️', admins);
+            text += formatCategory('Seguridad', '⚔️', sec);
         }
 
-        text += `🛠️ *HERRAMIENTAS*\n`;
-        tools.forEach(c => text += `• ${c}\n`);
-        text += `\n🎮 *DIVERSIÓN*\n`;
-        fun.forEach(c => text += `• ${c}\n`);
-        text += `\n💰 *ECONOMÍA*\n`;
-        economy.forEach(c => text += `• ${c}\n`);
-        text += `\n-《By Bot - Jaime》`;
+        // Secciones Públicas
+        text += formatCategory('Herramientas', '🛠️', tools);
+        text += formatCategory('Diversión', '🎮', fun);
+        text += formatCategory('Economía', '💰', economy);
 
-        let thumb;
-        const imgPath = path.join(__dirname, '../../assets/menu.png');
-        if (fs.existsSync(imgPath)) {
-            thumb = fs.readFileSync(imgPath);
-        } else {
-            try {
-                const res = await safeGet('https://i.imgur.com/qZPvcwN.png', { responseType: 'arraybuffer' });
-                thumb = Buffer.from(res.data);
-            } catch (e) { thumb = null; }
+        // Footer
+        text += `${DECO_BOT}`;
+
+        let thumb = cachedThumb;
+        if (!thumb) {
+            const imgPath = path.join(__dirname, '../../assets/menu.png');
+            if (fs.existsSync(imgPath)) {
+                thumb = fs.readFileSync(imgPath);
+                cachedThumb = thumb;
+            } else {
+                try {
+                    const res = await safeGet('https://i.imgur.com/qZPvcwN.png', { responseType: 'arraybuffer' });
+                    thumb = Buffer.from(res.data);
+                    cachedThumb = thumb;
+                } catch (e) { thumb = null; }
+            }
         }
 
         await professionalResponse(sock, chat, text, [sender], {

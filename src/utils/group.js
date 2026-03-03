@@ -8,13 +8,13 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
 /**
  * Obtiene la metadata de un grupo desde el cache o la descarga.
  */
-const getCachedMetadata = async (sock, chat) => {
+const getCachedMetadata = async (sock, chat, force = false) => {
     if (!chat.endsWith('@g.us')) return null;
 
     const now = Date.now();
     const cached = metadataCache.get(chat);
 
-    if (cached && (now - cached.time < CACHE_TTL)) {
+    if (!force && cached && (now - cached.time < CACHE_TTL)) {
         return cached.data;
     }
 
@@ -108,27 +108,40 @@ const isAdmin = (participants, jid) => {
     const targetPN = getCleanNumber(resolvedJid);
     const targetLID = resolvedJid.endsWith('@lid') ? resolvedJid : (jidStr.endsWith('@lid') ? jidStr : null);
 
-    // 3. Buscar por PN o por LID
+    // 3. Buscar por PN o por LID (Fuzzy matching para identidades)
     const found = participants.find(p => {
         const pId = p.id || p.jid;
-        const pLid = p.lid;
         if (!pId) return false;
 
-        // Coincidencia por Número de Teléfono
-        if (targetPN && getCleanNumber(pId) === targetPN) return true;
+        // Comprobación de identidad resuelta (Piedra angular de la detección)
+        const pResolved = resolveJid(pId);
+        if (pResolved === resolvedJid || pId === resolvedJid || pId === jidStr) return true;
 
-        // Coincidencia por LID
-        if (targetLID && (pLid === targetLID || pId === targetLID)) return true;
+        if (p.lid) {
+            const pLidResolved = resolveJid(p.lid);
+            if (pLidResolved === resolvedJid || p.lid === resolvedJid || p.lid === jidStr) return true;
+        }
+
+        // Rescate por número limpio (por si el Mapping aún no es perfecto)
+        const cleanPId = getCleanNumber(pId);
+        if (targetPN && cleanPId === targetPN) return true;
 
         return false;
     });
 
-    if (!found) return false;
+    if (!found) {
+        // Fallback final: Búsqueda parcial por número en el JID
+        if (targetPN) {
+            const retryMatch = participants.find(p => (p.id || p.jid || "").includes(targetPN));
+            if (retryMatch) {
+                const adminStatus = retryMatch.admin || retryMatch.isAdmin || retryMatch.is_admin;
+                return adminStatus === 'admin' || adminStatus === 'superadmin' || adminStatus === true;
+            }
+        }
+        return false;
+    }
 
-    // 4. Si lo encontramos, re-verificar si es Owner (por si su PN mapeado en el grupo lo es)
-    if (isOwner(found.id || found.jid || found.lid, config.owners)) return true;
-
-    // 5. Comprobar rango de WhatsApp
+    // 4. Comprobar rango de WhatsApp
     const adminStatus = found.admin || found.isAdmin || found.is_admin || found.rank;
     return (
         adminStatus === 'admin' ||
@@ -141,42 +154,123 @@ const isAdmin = (participants, jid) => {
 /**
  * Verifica si un JID pertenece a un Owner configurado o es el propio bot.
  */
-const isOwner = (jid, owners) => {
+// Cache para el Set de Owners para evitar crear miles por segundo
+let ownersSetCache = null;
+let lastOwnersSource = "";
+let lastExtraOwnersHash = "";
+
+/**
+ * Verifica si un JID pertenece a un Owner absoluto (El primero en el .env)
+ * Este owner NUNCA puede ser removido por comandos.
+ */
+const isSupremeOwner = (jid) => {
     if (!jid) return false;
+    const jidStr = typeof jid === 'string' ? jid : (jid.id || jid.participant || jid.key?.participant || jid.key?.remoteJid || jid).toString();
+    const target = getCleanNumber(jidStr);
+
     const { resolveJid } = require('./db');
-
-    // 1. Si es mensaje del bot, es owner
-    if (typeof jid === 'object' && (jid.fromMe === true || jid.key?.fromMe === true)) return true;
-
-    const jidStr = jid.toString();
     const resolved = resolveJid(jidStr);
-
-    // 2. Extraer números limpios de ambas identidades (LID y PN si existe)
-    const target1 = getCleanNumber(jidStr);
     const target2 = getCleanNumber(resolved);
+
+    const firstOwner = (process.env.OWNER_NUMBER || "").split(',')[0] || "";
+    const supreme = getCleanNumber(firstOwner);
+
+    return supreme && (target === supreme || target2 === supreme);
+};
+
+/**
+ * Verifica si un JID pertenece a un Owner configurado o es el propio bot.
+ */
+const isOwner = (jid, explicitOwners) => {
+    if (!jid) return false;
+
+    // 1. Resolver JID a string
+    let jidStr = "";
+    if (typeof jid === 'object') {
+        if (jid.fromMe === true || jid.key?.fromMe === true) return true;
+        jidStr = (jid.id || jid.participant || jid.key?.participant || jid.key?.remoteJid || jid).toString();
+    } else {
+        jidStr = jid.toString();
+    }
+
+    // Normalizar JID (quitar multidispositivo)
+    const normalizedJid = jidStr.includes(':') ? jidStr.split(':')[0] + '@' + jidStr.split('@')[1] : jidStr;
+
+    const { resolveJid, getGlobalConfig } = require('./db');
+    const resolvedJid = resolveJid(normalizedJid);
+
+    // 2. Extraer números limpios para fallback (compatibilidad con .env y legacy)
+    const target1 = getCleanNumber(normalizedJid);
+    const target2 = getCleanNumber(resolvedJid);
 
     // 3. Verificar contra el número del bot
     const botNum = getCleanNumber(global.botNumber || config.botNumber || "");
     if (botNum && (target1 === botNum || target2 === botNum)) return true;
 
-    // 4. Cargar lista de dueños (Clean Numbers)
-    const envOwners = (process.env.OWNER_NUMBER || "").split(',').map(n => getCleanNumber(n.trim())).filter(n => n.length > 0);
-    const ownersArray = Array.isArray(owners) ? owners : (owners ? [owners] : []);
-    const configOwners = (ownersArray.length > 0 ? ownersArray : (config.owners || [])).map(o => getCleanNumber(o)).filter(o => o.length > 0);
+    // 4. Cargar Owners (Sincronizado con DB)
+    const ownersSource = process.env.OWNER_NUMBER || "";
+    const globalConf = getGlobalConfig();
+    const dbOwners = globalConf.extraOwners || [];
+    const extraHash = dbOwners.join('|');
 
-    const allOwners = new Set([...envOwners, ...configOwners]);
+    if (!ownersSetCache || ownersSource !== lastOwnersSource || extraHash !== lastExtraOwnersHash) {
+        const envOwners = ownersSource.split(',').map(n => getCleanNumber(n.trim())).filter(n => n.length > 0);
+        const configOwners = (config.owners || []).map(o => getCleanNumber(o)).filter(o => o.length > 0);
 
-    // 5. Coincidencia en cualquiera de las identidades
-    return allOwners.has(target1) || allOwners.has(target2);
+        // El set contendrá: Números limpios (.env) Y JIDs completos (DB)
+        ownersSetCache = new Set([...envOwners, ...configOwners, ...dbOwners]);
+        lastOwnersSource = ownersSource;
+        lastExtraOwnersHash = extraHash;
+    }
+
+    // 5. Coincidencia de Triple Capa
+    // A. Match Directo por JID (Lo más robusto para LIDs)
+    if (ownersSetCache.has(normalizedJid) || ownersSetCache.has(resolvedJid)) return true;
+
+    // B. Match por ID crudo (antes del @)
+    const rawId1 = normalizedJid.split('@')[0];
+    const rawId2 = resolvedJid.split('@')[0];
+    if (ownersSetCache.has(rawId1) || ownersSetCache.has(rawId2)) return true;
+
+    // C. Match por Dígitos (Soporte para .env y números sin dominio)
+    const digitsMatch = (num) => {
+        if (!num || num.length < 8) return false;
+        if (ownersSetCache.has(num)) return true;
+        for (const owner of ownersSetCache) {
+            if (owner.length >= 8 && (owner.endsWith(num) || num.endsWith(owner))) return true;
+        }
+        return false;
+    };
+
+    if (digitsMatch(target1) || digitsMatch(target2)) return true;
+
+    // 6. Dueños explícitos (Prioridad manual)
+    if (explicitOwners) {
+        const explicitArray = Array.isArray(explicitOwners) ? explicitOwners : [explicitOwners];
+        for (const o of explicitArray) {
+            const cleanO = getCleanNumber(o);
+            if (target1 === cleanO || target2 === cleanO) return true;
+        }
+    }
+
+    return false;
 };
 
 /**
  * Obtiene el JID del objetivo (mencionado, citado o el remitente).
  */
-const getTarget = (m) => {
-    if (!m || !m.message) return null;
+const getTarget = (m, args = []) => {
+    if (!m) return null;
 
-    const msg = m.message;
+    // 0. Si se pasa un número manual en los argumentos
+    if (args.length > 0) {
+        const manual = args[0].replace(/[^0-9]/g, '');
+        if (manual.length >= 7 && manual.length <= 15) {
+            return manual + '@s.whatsapp.net';
+        }
+    }
+
+    const msg = m.message || m;
     const contextInfo = msg.extendedTextMessage?.contextInfo ||
         msg.imageMessage?.contextInfo ||
         msg.videoMessage?.caption ||
@@ -188,10 +282,6 @@ const getTarget = (m) => {
     // 1. Si es respuesta a un mensaje
     if (contextInfo?.participant) {
         let p = contextInfo.participant;
-        if (p.includes('@lid')) {
-            const num = p.split(':')[0].replace(/[^0-9]/g, '');
-            if (num.length > 5) p = num + '@s.whatsapp.net';
-        }
         if (!p.includes('@')) p += '@s.whatsapp.net';
         return p;
     }
@@ -228,14 +318,7 @@ const getTarget = (m) => {
         finalTarget = m.sender || m.key?.participant || m.participant;
     }
 
-    // --- 🛡️ PARCHE GLOBAL ANTI-LID ---
-    // Forzamos que la salida SIEMPRE tenga estructura de PN (@s.whatsapp.net)
-    // para que las menciones y la interfaz azul funcionen perfectamente.
     if (finalTarget && typeof finalTarget === 'string') {
-        if (finalTarget.includes('@lid')) {
-            const num = finalTarget.split(':')[0].replace(/[^0-9]/g, '');
-            if (num.length > 5) finalTarget = num + '@s.whatsapp.net';
-        }
         if (!finalTarget.includes('@')) finalTarget += '@s.whatsapp.net';
     }
 
@@ -267,11 +350,11 @@ const formatPhoneNumber = (jid) => {
         const { resolveJid } = require('./db');
         const resolved = resolveJid(num + '@lid');
         if (resolved && resolved.endsWith('@s.whatsapp.net')) {
-            const clean = resolved.split('@')[0];
+            const clean = resolved.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
             return formatPhoneNumber(clean);
         }
-        // Shielding: Mostrar solo el final del ID si no hay resolución
-        return `ID-..${num.slice(-4)}`;
+        // Fallback: Mostrar el ID como número normal aunque no tenga código de país
+        return `+${num}`;
     }
 
     // Código de país (2 o 3 dígitos) + grupos de 3
@@ -283,39 +366,25 @@ const formatPhoneNumber = (jid) => {
 
 /**
  * Intenta resolver un JID (especialmente LIDs) a un número de teléfono real
- * y devuelve la representación para el mensaje: @346...
+ * y devuelve la representación para el mensaje: @346... o nombre si lo conocemos
  */
 const getDisplayNumber = (jid, participants = []) => {
-    if (!jid) return 'Desconocido';
-    const { resolveJid } = require('./db');
-    const jidStr = jid.toString();
+    if (!jid) return '@Desconocido';
+    const { resolveJid, getUser } = require('./db');
+    const jidStr = typeof jid === 'object' ? (jid.id || jid.jid || '') : jid.toString();
 
-    let resolved = resolveJid(jidStr);
+    // 1. Resolver LID → PN si está en el mapa
+    const resolved = resolveJid(jidStr);
+    const cleanId = getCleanNumber(resolved);
 
-    // 1. Si sigue siendo LID, buscar en los participantes actuales del contexto
-    if (resolved?.endsWith('@lid') && Array.isArray(participants) && participants.length > 0) {
-        const p = participants.find(part => part.lid === resolved || part.id === resolved);
-        if (p) {
-            if (p.id?.endsWith('@s.whatsapp.net')) resolved = p.id;
-            else if (p.lid?.endsWith('@s.whatsapp.net')) resolved = p.lid;
-        }
-    }
+    // 4. Si vemos que es un LID o PN, siempre devolvemos los puros dígitos con @
+    // WhatsApp interceptará este @numero junto con el array 'mentions' y visualmente
+    // lo traducirá por su cuenta al número de contacto real (o alias).
+    const rawDigits = jidStr.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    if (rawDigits.length >= 7) return `@${rawDigits}`;
 
-    // Si después de todo sigue siendo un LID irresoluble, NO inventamos un número.
-    // Inventar un número usando los 17 dígitos del LID causa menciones rotas y estéticamente feas.
-    if (resolved?.endsWith('@lid')) {
-        return '@??';
-    }
-
-    const cleanNumber = getCleanNumber(resolved || jid);
-    if (!cleanNumber) return '@Desconocido';
-
-    // Devolver SIEMPRE el número crudo COMPLETO. 
-    // WhatsApp REQUIERE que el texto coincida de forma exacta e ininterrumpida
-    // con los dígitos del JID para pintar la etiqueta de color AZUL e interactiva.
-    // Si cortamos los números largos (LIDs), WhatsApp rompe la mención y vemos el ID crudo feo.
-    return `@${cleanNumber}`;
-};
+    return '@Desconocido';
+}
 
 /**
  * Envía un mensaje profesional con formato premium y menciones automáticas.
@@ -356,22 +425,36 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
         } else if (pn) {
             resolvedMentions.add(pn);
         }
+
+        // Añadir explícitamente el original por si WhatsApp Web requiere coincidencia exacta
+        resolvedMentions.add(jid);
     }
 
     // Inyectar invisibles y procesar texto
     const suf = ['\u200B', '\u200C', '\u200D', '\uFEFF'][Math.floor(Math.random() * 4)];
 
     const content = {
-        text: text + suf,
         mentions: Array.from(resolvedMentions),
         contextInfo: contextInfo || {}
     };
 
-    return sock.sendMessage(chat, content, { quoted, ...otherOptions });
+    if (otherOptions.attachment) {
+        // Si hay una imagen o video (GIF), lo adjuntamos y el texto pasa a ser el pie de foto (caption)
+        Object.assign(content, otherOptions.attachment);
+        content.caption = text + suf;
+        delete otherOptions.attachment;
+    } else {
+        // Mensaje de texto plano
+        content.text = text + suf;
+    }
+
+    // Usar la cola de mensajes para enviar de forma segura y natural
+    const queue = require('./queue');
+    return queue.enqueue(sock, chat, content, { quoted, ...otherOptions });
 };
 
 module.exports = {
-    getCleanNumber, isAdmin, isOwner, getTarget, botAdmin, formatPhoneNumber, getDisplayNumber, getCachedMetadata,
+    getCleanNumber, isAdmin, isOwner, isSupremeOwner, getTarget, botAdmin, formatPhoneNumber, getDisplayNumber, getCachedMetadata,
     getCachedMetadataOnly,
     invalidateMetadataCache, professionalResponse
 };

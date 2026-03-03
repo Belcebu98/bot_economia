@@ -13,26 +13,47 @@ module.exports = {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 
         const chat = m.key.remoteJid;
-        const metadata = await getCachedMetadata(sock, chat);
+        const sender = m.sender || m.key.participant || m.participant || chat;
+        // Reusar metadata del handler si está disponible
+        const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
         let victim = getTarget(m);
-        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.', [m.sender || m.key.participant || m.participant], {quoted: m});
+        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
+
+        // Protección: no promoverte a ti mismo
+        if (getCleanNumber(victim) === getCleanNumber(sender) && !m.isOwner) {
+            return professionalResponse(sock, chat, '⚠️ No puedes promoverte a ti mismo.', [sender], { quoted: m });
+        }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO ---
+        let realVictim = victim;
+        let resolvedPN = resolveJid(victim);
+
+        const p = participants.find(part =>
+            part.id === victim || part.lid === victim ||
+            part.id === resolvedPN || part.lid === resolvedPN
+        );
+        if (p?.id) realVictim = p.id; else realVictim = resolvedPN;
+
+        // Protección: validar si ya es admin
+        if (isAdmin(participants, realVictim)) {
+            return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} ya es Administrador.`, [victim, realVictim], { quoted: m });
+        }
+
+        // Protección: no promover Owners (no tiene sentido)
+        if (isOwner(realVictim, config.owners)) {
+            return professionalResponse(sock, chat, '⚠️ El Owner del bot ya tiene todos los privilegios.', [victim, realVictim], { quoted: m });
         }
 
         try {
             await sock.groupParticipantsUpdate(chat, [realVictim], 'promote');
-            invalidateMetadataCache(chat); // Actualizar permisos en memoria
+            invalidateMetadataCache(chat);
             const text = style.createCard('Membresía Admin', `✅ ${getDisplayNumber(realVictim, participants)} ha sido ascendido a *Administrador*.`, '¡Felicidades!');
-            await professionalResponse(sock, chat, text, [victim, realVictim]);
+            await professionalResponse(sock, chat, text, [victim, realVictim, sender]);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude dar admin. Revisa si tengo permisos.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            await professionalResponse(sock, chat, '❌ No pude dar admin. Asegúrate de que **el bot es Administrador** en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

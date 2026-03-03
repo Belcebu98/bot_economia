@@ -9,4 +9,12 @@ Dockerfile
 docker-compose.yml
 vps-setup.yml
 .gitignore
-qw
+.cache
+.npm
+tmp
+logs
+build
+*-player-script.js
+*.bak
+test_*
+check_new_url.js

@@ -20,6 +20,8 @@ module.exports = {
             participants = meta?.participants || [];
         }
 
+        const { getAnimeGif } = require('../../services/animeGifs');
+
         const actions = [
             `💋 ${getDisplayNumber(sender, participants)} le ha dado un dulce beso a ${getDisplayNumber(victim, participants)} ✨`,
             `😘 ${getDisplayNumber(sender, participants)} sorprende a ${getDisplayNumber(victim, participants)} con un beso apasionado...`,
@@ -29,8 +31,12 @@ module.exports = {
         ];
 
         const actionText = actions[Math.floor(Math.random() * actions.length)];
-        const text = style.createCard('Acción: Beso', actionText);
 
-        await professionalResponse(sock, chat, text, [sender, victim], { quoted: m });
+        const gifUrl = await getAnimeGif('kiss');
+
+        let attachment = null;
+        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
+
+        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m, attachment });
     }
 };

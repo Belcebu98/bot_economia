@@ -1,5 +1,6 @@
-const { professionalResponse, getCleanNumber } = require('../../utils/group');
+const { professionalResponse, getCleanNumber, getDisplayNumber, getCachedMetadataOnly } = require('../../utils/group');
 const { initStats } = require('../../utils/db');
+const { createCard } = require('../../utils/style');
 
 module.exports = {
     name: 'deposit',
@@ -10,7 +11,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!dep [cantidad | all]*', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Uso: *!dep [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const userNum = getCleanNumber(sender);
@@ -22,33 +23,28 @@ module.exports = {
         const wallet = userProfile.economy.wallet;
 
         if (wallet <= 0) {
-            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
 
         if (isNaN(amount) || amount <= 0) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // Transacción Atómica en memoria -> flushStats persistirá esto a MongoDB
         userProfile.economy.wallet -= amount;
         userProfile.economy.bank += amount;
 
-        const { getDisplayNumber } = require('../../utils/group');
         let participants = [];
-        if (chat.endsWith('@g.us')) {
-            const { getCachedMetadataOnly } = require('../../utils/group');
-            participants = getCachedMetadataOnly(chat)?.participants || [];
-        }
+        if (chat.endsWith('@g.us')) participants = getCachedMetadataOnly(chat)?.participants || [];
 
         const contextStr = `[ 🏛️ Ingreso de: ${getDisplayNumber(sender, participants)} ]`;
         const content = `✅ Has depositado **${amount.toLocaleString()} 🪙** en el banco.\n\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}\n🏦 Banco: ${userProfile.economy.bank.toLocaleString()}`;
-        const { createCard } = require('../../utils/style');
 
         professionalResponse(sock, chat, createCard('DEPOSITO EXITOSO', content, '', contextStr), [sender], { quoted: m }).catch(() => { });
     }
