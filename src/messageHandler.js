@@ -118,7 +118,7 @@ async function processSingleMessage(sock, m, type, commands) {
         if (prefix) {
             const args = body.slice(prefix.length).trim().split(/ +/);
             const name = args.shift().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            const command = commands.get(name) || commands.find(c => c.aliases && c.aliases.includes(name));
+            const command = commands.get(name);
 
             if (command) {
                 if (command.ownerOnly && !owner) return;
