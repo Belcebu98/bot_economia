@@ -3,7 +3,7 @@ const config = require('../config/index');
 // --- 📦 CACHE DE METADATA ---
 const metadataCache = new Map();
 const metadataPromises = new Map(); // Para evitar múltiples peticiones simultáneas ('Thundering herd')
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+const CACHE_TTL = 30 * 60 * 1000; // 30 minutos (Minimiza peticiones a WhatsApp)
 
 /**
  * Obtiene la metadata de un grupo desde el cache o la descarga.

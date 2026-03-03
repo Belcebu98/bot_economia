@@ -221,23 +221,14 @@ async function startBot() {
 
                 // contacts.upsert y contacts.update los gestiona loader.js para evitar duplicados
 
+                // Gestión de grupos (Solo lo necesario)
                 sock.ev.on('groups.upsert', (groups) => {
                     groups.forEach(g => {
                         const { harvestIdentities, autoSyncGroup } = require('../utils/db');
                         if (g.participants) harvestIdentities(g.participants).catch(() => { });
-                        autoSyncGroup(sock, g.id || g.remoteJid).catch(() => { });
+                        // autoSyncGroup(sock, g.id || g.remoteJid).catch(() => { }); // Desactivado para minimizar tráfico
                     });
                 });
-
-                // Sync inmediato al conectar (resuelve LIDs sin necesitar .sync manual)
-                // Segundo sync a los 30s para grupos que cargaron tarde
-                setTimeout(async () => {
-                    if (global.lastSock === sock) {
-                        const { syncGroupsAndUsers } = require('../utils/db');
-                        logger.info('[Auto-Sync] Iniciando escaneo profundo de identidades...');
-                        syncGroupsAndUsers(sock, true).catch(() => { });
-                    }
-                }, 15000); // 15 segundos después de conectar para dejar que Baileys se asiente
             }
         });
 

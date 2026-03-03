@@ -55,15 +55,20 @@ module.exports = async (sock, m) => {
 
         if (realJid?.endsWith('@lid')) {
             let match = participants.find(p => p.lid === realJid || p.id === realJid);
-            if (!match || !match.id?.endsWith('@s.whatsapp.net')) {
+            // Si no está en caché pero ya tenemos el mapeo en nuestra BD local, no hace falta pedir metadata a WhatsApp
+            const localized = resolveJid(sender);
+            if (localized && localized.endsWith('@s.whatsapp.net')) {
+                realJid = localized;
+            } else if (!match || !match.id?.endsWith('@s.whatsapp.net')) {
+                // Solo pedimos metadata como último recurso
                 meta = await getCachedMetadata(sock, chat);
                 participants = meta?.participants || [];
                 match = participants.find(p => p.lid === realJid || p.id === realJid);
-            }
-            if (match && match.id?.endsWith('@s.whatsapp.net')) {
-                realJid = match.id;
-                const { saveJidMap } = require('../utils/db');
-                saveJidMap(sender, realJid);
+                if (match && match.id?.endsWith('@s.whatsapp.net')) {
+                    realJid = match.id;
+                    const { saveJidMap } = require('../utils/db');
+                    saveJidMap(sender, realJid);
+                }
             }
         }
 

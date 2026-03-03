@@ -44,11 +44,7 @@ async function processSingleMessage(sock, m, type, commands) {
         const sender = middlewares.getSender(sock, m, fromMe, chat, isGroup);
         const lid = m.key.participant || m.participant || (fromMe ? sock.user.id : null);
 
-        if (isGroup) {
-            autoSyncGroup(sock, chat).catch(() => { });
-        }
-
-        // --- 🔎 IDENTIDAD (Mapping LID -> PN Agresivo) ---
+        // --- 🔎 IDENTIDAD (Mapping LID -> PN Pasivo) ---
         const possiblePN = [m.key.participant, m.participant, sender].find(p => typeof p === 'string' && p.endsWith('@s.whatsapp.net'));
         const possibleLID = [m.key.participant, m.participant, lid].find(p => typeof p === 'string' && p.endsWith('@lid'));
 
@@ -61,28 +57,17 @@ async function processSingleMessage(sock, m, type, commands) {
         const owner = isOwner(realSender, config.owners);
 
         // --- 🛡️ ESCUDO DE PRIVADOS (ANTI-BAN & AUTO-BLOCK) ---
-        // El 90% de los bans ocurren porque extraños (no dueños) hablan al bot engañados o para trollear, 
-        // y le dan al botón "Reportar Spam" de WhatsApp Business/API al instante.
-        // Si el chat NO es un grupo y NO es el dueño, el bot ni procesa los comandos.
         if (!isGroup && !owner) {
             logger.debug(`[Anti-Ban] Mensaje de Privado (Spam) ignorado. Origen: ${realSender}`);
-            // Opcional para ser más agresivos en el futuro: try { await sock.updateBlockStatus(realSender, 'block'); } catch(e){}
             return;
         }
 
         if (realSender.endsWith('@lid') && isGroup) {
-            // Resolución rápida desde memoria para no detener la cola global sincrónica
+            // Resolución rápida desde memoria
             const meta = getCachedMetadataOnly(chat);
             if (meta?.participants) {
                 const p = meta.participants.find(part => part.lid === realSender || part.id === realSender);
                 if (p && p.id && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
-            } else {
-                // Si la data no está en RAM, disparamos la petición a WhatsApp por detrás
-                // Solo si el usuario no es de una comunidad/comunidad (evitar flood)
-                if (!chat.includes('@newsletter')) {
-                    logger.debug(`[Discovery] Nuevo LID detectado ${realSender}, disparando resolución...`);
-                    getCachedMetadata(sock, chat).catch(() => { });
-                }
             }
         }
 
