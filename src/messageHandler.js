@@ -102,13 +102,17 @@ async function processSingleMessage(sock, m, type, commands) {
             if (await checkSecurity(sock, m)) return;
         }
 
-        // --- 🚫 FILTRO DE GRUPO ---
         if (isGroup) {
             const groupConfig = getGroupConfig(chat);
+            // 1. Bot encendido/apagado
             if (groupConfig && groupConfig.botEnabled === false && !owner) {
                 const lowerBody = body.toLowerCase();
                 const isTurningOn = allPrefixes.some(p => lowerBody === `${p}bot on` || lowerBody.startsWith(`${p}bot on `));
                 if (!isTurningOn) return;
+            }
+            // 2. Solo Admins activo
+            if (groupConfig?.onlyAdmins && !m.isAdmin && !owner && prefix) {
+                return; // Ignorar comandos de usuarios normales si el modo está activo
             }
         }
 

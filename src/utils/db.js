@@ -162,6 +162,7 @@ function getGroupConfig(jid) {
             antiviewonce: false,
             forceviewonce: false,
             botEnabled: true,
+            onlyAdmins: false,
             mutedUsers: [],
             warns: {},
             maxWarns: 3
