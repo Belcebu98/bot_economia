@@ -36,15 +36,10 @@ module.exports = {
 
         const text = `💍 ${getDisplayNumber(target1, participants)} y ${getDisplayNumber(target2, participants)} se han casado. ¡Que vivan los novios! 🎉`;
 
-        const { getAnimeGif } = require('../../services/animeGifs');
-        const gifUrl = await getAnimeGif('cuddle');
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
         await professionalResponse(sock, chat, text, [target1, target2], {
-            quoted: m,
-            attachment
+            quoted: m
         });
     }
 };

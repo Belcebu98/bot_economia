@@ -21,12 +21,12 @@ module.exports = {
 
         const actionText = `💥 ${getDisplayNumber(sender, participants)} le ha dado un tremendo bofetón a ${getDisplayNumber(victim, participants)} en la cara. ¡Ouch!`;
 
-        const { getAnimeGif } = require('../../services/animeGifs');
-        const gifUrl = await getAnimeGif('slap');
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
-        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m, attachment });
+
+
+
+
+        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m });
     }
 };

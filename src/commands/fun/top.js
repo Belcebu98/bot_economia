@@ -1,4 +1,4 @@
-const { getCleanNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
@@ -53,13 +53,9 @@ module.exports = {
 
         top10.forEach((p, i) => {
             const pn = getParticipantPN(p);
-            if (pn) {
-                const num = getCleanNumber(pn);
-                list += `${medals[i]} @${num}\n`;
-                mentions.push(pn);
-            } else {
-                list += `${medals[i]} @Desconocido\n`;
-            }
+            const dn = getDisplayNumber(p, participants);
+            if (pn) mentions.push(pn);
+            list += `${medals[i]} ${dn}\n`;
         });
 
         const text = style.section(`TOP 10: ${topic.toUpperCase()}`, list.trim());

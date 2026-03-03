@@ -25,12 +25,12 @@ module.exports = {
             actionText = `💧 ${getDisplayNumber(sender, participants)} se ha puesto a llorar desconsoladamente en un rincón.`;
         }
 
-        const { getAnimeGif } = require('../../services/animeGifs');
-        const gifUrl = await getAnimeGif('cry');
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
-        await professionalResponse(sock, chat, actionText, mentions, { quoted: m, attachment });
+
+
+
+
+        await professionalResponse(sock, chat, actionText, mentions, { quoted: m });
     }
 };

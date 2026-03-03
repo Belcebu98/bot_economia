@@ -9,8 +9,7 @@ const pino = require('pino');
 const fs = require('fs');
 const config = require('../config/index');
 const logger = require('../utils/logger');
-const { initDB, initStats, flushStats } = require('../utils/db');
-const useMongoAuthState = require('../utils/mongoAuth');
+const { initDB } = require('../utils/db');
 const loader = require('./loader');
 const { handleMessages } = require('../messageHandler');
 
@@ -46,7 +45,7 @@ function startHealthCheck(sock) {
 }
 
 const validateEnv = () => {
-    const required = ['MONGO_URI', 'OWNER_NUMBER'];
+    const required = ['OWNER_NUMBER'];
     const missing = required.filter(key => !process.env[key]);
     if (missing.length > 0) {
         console.error(`Faltan variables críticas en el .env: ${missing.join(', ')}`);
@@ -76,18 +75,12 @@ async function startBot() {
 
         validateEnv();
         await initDB();
-        await initStats();
 
         // --- 🧬 RESET DE SESIÓN (PÁNICO) ---
         if (process.env.RESET_SESSION === 'true') {
             logger.warn('⚠️ [RESET_SESSION] Detectado. Purgando sesión y saliendo...');
             try {
-                if (global.useLocalDB) {
-                    fs.rmSync('auth_info_baileys', { recursive: true, force: true });
-                } else {
-                    const mongoose = require('mongoose');
-                    await mongoose.connection.db.collection('auth_info_baileys').drop();
-                }
+                fs.rmSync('auth_info_baileys', { recursive: true, force: true });
                 logger.info('✅ Sesión eliminada correctamente. Por favor, elimina RESET_SESSION=.env y reinicia para escanear QR de nuevo.');
             } catch (e) {
                 logger.error(`Error purgando sesión: ${e.message}`);
@@ -95,16 +88,10 @@ async function startBot() {
             process.exit(0);
         }
 
-        // Auth State (MongoDB o Local)
+        // Auth State Local (SQLite Engine no necesita Mongo)
         if (!globalAuthState) {
-            if (global.useLocalDB) {
-                logger.info('Usando autenticación basada en archivos locales (auth_info_baileys)...');
-                globalAuthState = await useMultiFileAuthState('auth_info_baileys');
-            } else {
-                const mongoose = require('mongoose');
-                const collection = mongoose.connection.db.collection('auth_info_baileys');
-                globalAuthState = await useMongoAuthState(collection);
-            }
+            logger.info('Usando autenticación basada en archivos locales (auth_info_baileys)...');
+            globalAuthState = await useMultiFileAuthState('auth_info_baileys');
         }
         const { state, saveCreds } = globalAuthState;
 
@@ -248,20 +235,14 @@ async function startBot() {
                 });
 
                 // Sync inmediato al conectar (resuelve LIDs sin necesitar .sync manual)
-                setTimeout(async () => {
-                    if (global.lastSock === sock) {
-                        const { syncGroupsAndUsers } = require('../utils/db');
-                        syncGroupsAndUsers(sock).catch(err => logger.error(`Sync Error: ${err.message}`));
-                    }
-                }, 500);
-
                 // Segundo sync a los 30s para grupos que cargaron tarde
                 setTimeout(async () => {
                     if (global.lastSock === sock) {
                         const { syncGroupsAndUsers } = require('../utils/db');
-                        syncGroupsAndUsers(sock).catch(() => { });
+                        logger.info('[Auto-Sync] Iniciando escaneo profundo de identidades...');
+                        syncGroupsAndUsers(sock, true).catch(() => { });
                     }
-                }, 30000);
+                }, 15000); // 15 segundos después de conectar para dejar que Baileys se asiente
             }
         });
 
@@ -282,7 +263,6 @@ const shutdown = async (signal) => {
     logger.info(`Shutting down (${signal})...`);
     if (reconnectTimer) clearTimeout(reconnectTimer);
     if (healthInterval) clearInterval(healthInterval);
-    await flushStats().catch(() => { });
     process.exit(0);
 };
 

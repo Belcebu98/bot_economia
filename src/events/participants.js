@@ -1,7 +1,6 @@
 const logger = require('../utils/logger');
-const { invalidateMetadataCache, getCachedMetadata, getCleanNumber, getDisplayNumber, professionalResponse } = require('../utils/group');
-const { resolveJid, getGroupConfig } = require('../utils/db');
-const style = require('../utils/style');
+const { invalidateMetadataCache, getCachedMetadata, getCleanNumber, resolveJid } = require('../utils/group');
+const { getGroupConfig } = require('../utils/db');
 
 /**
  * Escucha y procesa eventos de cambios en participantes de grupos
@@ -14,60 +13,32 @@ async function handleParticipantsUpdate(sock, { id, participants, action }) {
 
     // 1. Invalidar caché del grupo siempre que haya un cambio, para mantener MongoDB fresquísimo
     invalidateMetadataCache(id);
-    // Refrescar en background silenciosamente para tener la lista de LIDs vs PNs siempre viva
+
+    // 2. Cosechadora de Identidades Activa: Refrescar metadata para captar nuevos LIDs/PNs
+    logger.debug(`[Cosechadora] Escaneando identidades en ${id} tras cambio de participantes...`);
     getCachedMetadata(sock, id, true).catch(() => { });
 
-    // 2. Obtener configuración del grupo (¿Avisar cumpleaños? ¿Bot activo? ¿Bienvenidas apagadas?)
+    // 2. Obtener configuración del grupo
     const config = getGroupConfig(id);
-    if (!config || config.botEnabled === false) return; // Si el bot está apagado aquí, ignorar carteles
-
-    // Para evitar spam, si modifican a muchos a la vez (>3), procesamos en batch o silenciamos
-    const multi = participants.length > 2;
+    if (!config || config.botEnabled === false) return;
 
     for (const participant of participants) {
         try {
-            // Resolver LID a PN si es posible para tener logs más limpios y tags funcionales
+            // Resolver LID a PN si es posible para tener logs más limpios
             let realUser = resolveJid(participant) || participant;
             const cleanNum = getCleanNumber(realUser);
-            const userTag = `@${cleanNum}`;
 
             switch (action) {
                 case 'add':
-                    // --- BIENVENIDA (Desactivada a petición del usuario) ---
-                    /*
-                    if (config.welcomeEnabled !== false) {
-                        const welcomeMsg = config.welcomeMessage || `¡Hola {usuario}! 👋\nBienvenido/a al grupo.`;
-                        const text = welcomeMsg.replace(/{usuario}/g, userTag).replace(/{user}/g, userTag);
-                        const card = style.createCard('Nuevo Miembro', text, '¡Pásalo genial!');
-
-                        // Si entran muchos, mandamos un solo aviso para no hacer flood (pendientes de optimizar el batch real)
-                        if (!multi) {
-                            await professionalResponse(sock, id, card, [realUser, participant]);
-                        }
-                    }
-                    */
+                    // Bienvenidas eliminadas por petición del usuario
                     break;
                 case 'remove':
-                    // --- DESPEDIDA (Desactivada a petición del usuario) ---
-                    /*
-                    if (config.goodbyeEnabled !== false) {
-                        const goodbyeMsg = config.goodbyeMessage || `Adiós {usuario}. 🗑️`;
-                        const text = goodbyeMsg.replace(/{usuario}/g, userTag).replace(/{user}/g, userTag);
-                        const card = style.createCard('Abandono / Expulsión', text, '');
-
-                        if (!multi) {
-                            await professionalResponse(sock, id, card, [realUser, participant]);
-                        }
-                    }
-                    */
-                    // TODO: Futuro Antibot -> si detectaste que entró un +91 y lo echas preventivamente, pon un rate-limiter
+                    // Despedidas eliminadas por petición del usuario
                     break;
                 case 'promote':
-                    // --- ASCENSO ---
                     logger.info(`[Promote] ${cleanNum} ahora es admin en ${id}`);
                     break;
                 case 'demote':
-                    // --- DEGRADACIÓN ---
                     logger.info(`[Demote] ${cleanNum} perdió admin en ${id}`);
                     break;
             }

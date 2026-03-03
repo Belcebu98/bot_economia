@@ -30,7 +30,7 @@ const getCachedMetadata = async (sock, chat, force = false) => {
             // --- 🔎 COSECHA DE IDENTIDADES (GOD MODE) ---
             if (data.participants) {
                 const { harvestIdentities } = require('./db');
-                harvestIdentities(data.participants).catch(() => { });
+                if (harvestIdentities) harvestIdentities(data.participants).catch(() => { });
             }
 
             metadataCache.set(chat, { data, time: now });
@@ -370,18 +370,32 @@ const formatPhoneNumber = (jid) => {
  */
 const getDisplayNumber = (jid, participants = []) => {
     if (!jid) return '@Desconocido';
-    const { resolveJid, getUser } = require('./db');
-    const jidStr = typeof jid === 'object' ? (jid.id || jid.jid || '') : jid.toString();
+    const { resolveJid } = require('./db');
+    const jidStr = typeof jid === 'object' ? (jid.id || jid.lid || jid.jid || '') : jid.toString();
+
+    // Resolver identidades iniciales
+    if (!global.db) global.db = { users: {}, groups: {}, jidMap: {} };
+    const userCache = global.db.users;
 
     // 1. Resolver LID → PN si está en el mapa
     const resolved = resolveJid(jidStr);
-    const cleanId = getCleanNumber(resolved);
+    const cleanNum = resolved.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
-    // 4. Si vemos que es un LID o PN, siempre devolvemos los puros dígitos con @
-    // WhatsApp interceptará este @numero junto con el array 'mentions' y visualmente
-    // lo traducirá por su cuenta al número de contacto real (o alias).
-    const rawDigits = jidStr.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
-    if (rawDigits.length >= 7) return `@${rawDigits}`;
+    // 2. Intentar buscar el nombre en la lista de participantes pasada (Metadata de WhatsApp)
+    const p = participants.find(part => {
+        const pid = (part.id || part.jid || "");
+        return pid === jidStr || pid === resolved || (part.lid && part.lid === jidStr);
+    });
+    if (p && (p.notify || p.name)) return p.notify || p.name;
+
+    // 3. 🧠 INTELIGENCIA DE CACHÉ (Sugerencia del amigo): Buscar en nuestra base de datos local
+    const dbUser = userCache[cleanNum];
+    if (dbUser && dbUser.name && dbUser.name !== 'Usuario' && dbUser.name !== 'null') {
+        return dbUser.name;
+    }
+
+    // 4. Si no hay nombre, devolvemos el @número limpio
+    if (cleanNum.length >= 7) return `@${cleanNum}`;
 
     return '@Desconocido';
 }
@@ -391,7 +405,8 @@ const getDisplayNumber = (jid, participants = []) => {
  */
 const professionalResponse = async (sock, chat, text, mentions = [], options = {}) => {
     if (!sock || !chat || !text) return;
-    const { resolveJid, jidMap } = require('./db');
+    const { resolveJid } = require('./db');
+    const jidMap = global.db?.jidMap || {};
 
     // Extraer quoted y contextInfo
     const { quoted, contextInfo, ...otherOptions } = options;

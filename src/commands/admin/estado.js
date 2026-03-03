@@ -1,6 +1,6 @@
 const os = require('os');
 const { mediaQueue, iaQueue } = require('../../utils/queue');
-const { userCache, dbCache, jidMap } = require('../../utils/db');
+// La base de datos se lee de global.db directamente
 const style = require('../../utils/style');
 const { professionalResponse } = require('../../utils/group');
 
@@ -30,12 +30,12 @@ module.exports = {
             `• IA (Gemini): ${iaQueue.running}/${iaQueue.concurrency} (${iaQueue.queue.length} en espera)`
         );
 
-        res += style.section('🗄️ Base de Datos (Caché)',
-            `• Usuarios: ${Object.keys(userCache).length}\n` +
-            `• Grupos: ${Object.keys(dbCache).length}\n` +
-            `• JIDs Mapeados: ${Object.keys(jidMap).length}`
+        res += style.section('🗄️ Base de Datos (SQLite + RAM)',
+            `• Usuarios: ${Object.keys(global.db?.users || {}).length}\n` +
+            `• Grupos: ${Object.keys(global.db?.groups || {}).length}\n` +
+            `• JIDs Mapeados: ${Object.keys(global.db?.jidMap || {}).length}`
         );
 
-        await professionalResponse(sock, m.key.remoteJid, res, [m.sender || m.key.participant || m.participant], {quoted: m});
+        await professionalResponse(sock, m.key.remoteJid, res, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

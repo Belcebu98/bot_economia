@@ -1,5 +1,5 @@
 const { professionalResponse, getCleanNumber, getDisplayNumber, getCachedMetadataOnly } = require('../../utils/group');
-const { initStats } = require('../../utils/db');
+const { getUser } = require('../../utils/db');
 const { createCard } = require('../../utils/style');
 
 module.exports = {
@@ -15,8 +15,7 @@ module.exports = {
         }
 
         const userNum = getCleanNumber(sender);
-        const cache = await initStats();
-        const userProfile = cache[userNum];
+        const userProfile = getUser(userNum);
 
         if (!userProfile || !userProfile.economy) return;
 

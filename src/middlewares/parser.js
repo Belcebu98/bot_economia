@@ -67,7 +67,7 @@ function parseMessageContent(m) {
  * @param {object} sock - El socket principal
  * @param {object} m - Objeto de mensaje original
  */
-function serializeMessage(sock, m) {
+async function serializeMessage(sock, m) {
     if (m.isSerialized) return m;
 
     const { body, msgType, mentionedJids, quotedParticipant } = parseMessageContent(m);
@@ -104,9 +104,67 @@ function serializeMessage(sock, m) {
     }
 
     // Inyectores mágicos
-    const { professionalResponse } = require('../utils/group');
+    const { professionalResponse, getCachedMetadataOnly } = require('../utils/group');
+
+    // Inyectores de Datos de Grupo (Sugerencia del amigo para .eval m.admins)
+    const chat = m.key.remoteJid;
+    if (chat && chat.endsWith('@g.us')) {
+        const { getCachedMetadata } = require('../utils/group');
+        // Usamos la versión asíncrona para que el bot no se rinda si el cache aún no existe (ej: tras restart)
+        const metadata = await getCachedMetadata(sock, chat).catch(() => null);
+
+        if (metadata) {
+            const { resolveJid } = require('../utils/db');
+            m.metadata = metadata;
+
+            // --- 🧠 MAPEO PROFESIONAL (Sugerencia del amigo) ---
+            // Limpiamos los objetos para que tengan la estructura exacta que el usuario quiere ver en el eval
+            m.participants = (metadata.participants || []).map(p => {
+                const id = p.id || p.jid || p.lid;
+                let jid = resolveJid(id);
+
+                // --- 🛡️ FILTRO ANTI-GHOST (Sugerencia del amigo) ---
+                const pnDigits = jid.split('@')[0].replace(/\D/g, '');
+                const idDigits = id.split('@')[0].replace(/\D/g, '');
+                if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
+
+                return { id, jid };
+            });
+
+            m.admins = (metadata.participants || [])
+                .filter(p => p.admin === 'admin' || p.admin === 'superadmin')
+                .map(p => {
+                    const id = p.id || p.jid || p.lid;
+                    let jid = resolveJid(id);
+
+                    // --- 🛡️ FILTRO ANTI-GHOST ---
+                    const pnDigits = jid.split('@')[0].replace(/\D/g, '');
+                    const idDigits = id.split('@')[0].replace(/\D/g, '');
+                    if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
+
+                    return { id, jid };
+                });
+
+            // Flag de conveniencia para saber si el remitente es admin del grupo actual
+            m.isGroupAdmin = (m.admins || []).some(a => a.id === m.sender || a.jid === m.sender);
+        } else {
+            // Fallbacks de seguridad si falla la descarga de metadata
+            m.participants = [];
+            m.admins = [];
+            m.isGroupAdmin = false;
+        }
+    }
+
+    // --- 👑 INYECTORES DE RANGO (Sugerencia del amigo) ---
+    const { isOwner } = require('../utils/group');
+    const { getUser } = require('../utils/db');
+
+    const userGlobal = getUser(m.sender);
+    m.isOwner = m.key.fromMe || isOwner(m);
+    m.user = userGlobal; // Perfil global directo en el mensaje (db.users)
+
     m.reply = async (text, mentions = [], options = {}) => {
-        return await professionalResponse(sock, m.key.remoteJid, text, mentions, { quoted: m, ...options });
+        return await professionalResponse(sock, chat, text, mentions, { quoted: m, ...options });
     };
 
     m.isSerialized = true;

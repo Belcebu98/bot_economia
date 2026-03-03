@@ -28,29 +28,8 @@ async function economyCommand(sock, m, chat, userObj, configKey, cooldownHours, 
     if (!userObj.cooldowns) userObj.cooldowns = {};
     userObj.cooldowns[configKey] = new Date(now);
 
-    // Persistir cooldown a DB (e! importante: sin esto el cooldown se pierde al reiniciar)
-    try {
-        const { updateUser, getCleanNumber: dbClean } = require('../utils/db');
-        const sender = m.sender || m.key?.participant || m.participant;
-        if (sender) updateUser(getCleanNumber(sender), false, null, null, chat);
-    } catch (e) { /* no bloquear si falla */ }
-
+    // Nota: Los cambios se guardan automáticamente por el intervalo de sincronización de global.db
     return rewardMsgGen(result);
 }
 
-// Función auxiliar para calcular XP -> Nivel automático
-function addXP(userObj, amount) {
-    if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 };
-
-    userObj.economy.xp += amount;
-    const requiredXP = userObj.economy.level * 150;
-
-    let leveledUp = false;
-    if (userObj.economy.xp >= requiredXP) {
-        userObj.economy.level += 1;
-        leveledUp = true;
-    }
-    return leveledUp;
-}
-
-module.exports = { economyCommand, addXP };
+module.exports = { economyCommand };

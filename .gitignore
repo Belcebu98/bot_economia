@@ -135,3 +135,6 @@ test_*
 *.bak
 *-player-script.js
 check_new_url.js
+src/database/
+database.json
+database.json.bak

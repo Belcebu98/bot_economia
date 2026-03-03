@@ -1,5 +1,5 @@
 const { isOwner, getCleanNumber, professionalResponse } = require('../../utils/group');
-const { dbCache, flushStats } = require('../../utils/db');
+const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 const config = require('../../config/index');
 
@@ -19,9 +19,11 @@ module.exports = {
         let cleanedMutes = 0;
         let cleanedWarns = 0;
 
-        for (const jid in dbCache) {
+        const groups = global.db?.groups || {};
+
+        for (const jid in groups) {
             groupCount++;
-            const group = dbCache[jid];
+            const group = groups[jid];
 
             // 1. Limpiar BannedUsers
             if (Array.isArray(group.bannedUsers)) {
@@ -70,8 +72,7 @@ module.exports = {
             }
         }
 
-        // Persistir los cambios en DB
-        await flushStats().catch(() => { });
+        // Ya no hace falta flushStats(), el intervalo de 30s se encarga.
 
         const content = `🧹 *MANTENIMIENTO COMPLETADO*\n\n🏢 *Grupos procesados:* ${groupCount}\n🚫 *Baneos saneados:* ${cleanedBans}\n🔇 *Mutes saneados:* ${cleanedMutes}\n⚠️ *Warns corregidos:* ${cleanedWarns}\n\n✨ Registros migrados al formato JID completo.`;
 

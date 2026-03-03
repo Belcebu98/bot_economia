@@ -37,13 +37,13 @@ module.exports = {
             actionText = `🤦‍♂️ ${getDisplayNumber(sender, participants)} se lleva la mano a la cara con las tonterías de ${getDisplayNumber(victim, participants)}.`;
         }
 
-        const { getAnimeGif } = require('../../services/animeGifs');
 
-        const gifUrl = await getAnimeGif(gifCategory);
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
-        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m, attachment });
+
+
+
+
+        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m });
     }
 };

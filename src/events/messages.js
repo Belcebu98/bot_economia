@@ -117,27 +117,6 @@ module.exports = async (sock, m) => {
         const allPrefixes = Array.from(new Set([...envPrefixes, ...dbPrefixes]));
         const cmd = allPrefixes.some(p => lowerBody.startsWith(p));
 
-        // --- 🪙 SISTEMA DE ECONOMÍA: PASIVA DE MENSAJES ---
-        if (!cmd && lowerBody.length > 2) {
-            if (Math.random() > 0.75) {
-                const { initStats } = require('../utils/db');
-                const { addXP } = require('../middlewares/economyLimiter');
-                const cache = await initStats();
-                const uProfile = cache[realNum];
-
-                if (uProfile) {
-                    if (!uProfile.economy) uProfile.economy = { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 };
-                    uProfile.economy.wallet += Math.floor(Math.random() * 4) + 1; // 1-4 monedas
-                    const leveledUp = addXP(uProfile, Math.floor(Math.random() * 3) + 1); // 1-3 XP
-
-                    if (leveledUp) {
-                        const { professionalResponse } = require('../utils/group');
-                        professionalResponse(sock, chat, `🎉 ¡Felicidades @${realNum}!\nHas subido al **Nivel ${uProfile.economy.level}** por ser tan activo.`, [sender]).catch(() => { });
-                    }
-                }
-            }
-        }
-
         // --- 🎥 GESTIÓN DE MULTIMEDIA (Anti-Link, Anti-ViewOnce, Force-ViewOnce) ---
         const isViewOnce = m.message?.viewOnceMessageV2 || m.message?.viewOnceMessage || m.message?.ephemeralMessage?.message?.viewOnceMessageV2;
         const isMedia = msgType === 'imageMessage' || (msgType === 'videoMessage' && !msgContent?.gifPlayback);
@@ -175,6 +154,15 @@ module.exports = async (sock, m) => {
             const rule = (dbConf.antigp && isGp) ? 'ANTIGRUPOS' : (dbConf.antilink ? 'ANTIENLACES' : null);
 
             if (rule && !owner && !admin) {
+                // Verificar si el bot es admin antes de actuar para evitar errores silenciosos
+                const { botAdmin } = require('../utils/group');
+                const isBotAdmin = await botAdmin(sock, chat);
+
+                if (!isBotAdmin) {
+                    logger.warn(`⚠️ [MODERACIÓN] Intento de actuar (${rule}) fallido: El bot no es admin en ${chat}`);
+                    return false;
+                }
+
                 try {
                     // Acción paralela: borrar mensaje, expulsar, y avisar sin bloquear el hilo
                     sock.sendMessage(chat, { delete: m.key }).catch(() => { });

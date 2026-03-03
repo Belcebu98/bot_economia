@@ -20,7 +20,7 @@ module.exports = {
         const targetNumber = getCleanNumber(realJid);
 
         if (!targetNumber) {
-            return professionalResponse(sock, chat, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // 3. Obtener Datos Globales y Locales
@@ -52,15 +52,11 @@ module.exports = {
         }
 
         // 5. Formatear Fecha y Datos
-        const lastSeenStr = userGlobal.lastSeen ? new Date(userGlobal.lastSeen).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' }) : 'Sin registros';
+        const lastMsgStr = userGlobal.lastMsg ? new Date(userGlobal.lastMsg).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' }) : 'Sin registros';
 
         const globalTags = [];
-        if (userGlobal.isAdmin) globalTags.push('🛠️ *Staff*');
-        if (userGlobal.isPremium) globalTags.push('💎 *VIP*');
-        if (userGlobal.isGlobalBanned) globalTags.push('🚫 *Baneo Global*');
-        if (userGlobal.isGlobalMuted) globalTags.push('🔇 *Mute Global*');
-
-        const showGlobal = globalTags.length > 0 ? `\n🌍 *ESTADO GLOBAL:* ${globalTags.join(', ')}` : '';
+        if (userGlobal.ban) globalTags.push('🚫 *Baneado*');
+        const showGlobal = globalTags.length > 0 ? `\n🌍 *ESTADO:* ${globalTags.join(', ')}` : '';
 
         // 6. Construir el Card Premium
         const content = `👤 *USUARIO:* ${getDisplayNumber(realJid, groupParticipants)}
@@ -68,9 +64,8 @@ module.exports = {
 👑 *ADMIN (GP):* ${adminStatus}${showGlobal}
 
 📊 *ACTIVIDAD:*
-📩 Mensajes: ${userGlobal.messages || 0}
-🕹️ Comandos: ${userGlobal.commands || 0}
-🕒 Último: ${lastSeenStr}
+📩 Mensajes: ${userGlobal.countMsg || 0}
+🕒 Último: ${lastMsgStr}
 
 🛡️ *SEGURIDAD (GRUPAL):*
 ⚠️ Advertencias: ${totalWarns}/3 ${totalWarns > 0 ? '❗' : '✅'}

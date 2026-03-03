@@ -1,5 +1,5 @@
 const { professionalResponse, getCleanNumber } = require('../../utils/group');
-const { initStats } = require('../../utils/db');
+const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -11,17 +11,16 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length < 2) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!coinflip [cara|cruz] [cantidad | all]*', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Uso: *!coinflip [cara|cruz] [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const choice = args[0].toLowerCase();
         if (choice !== 'cara' && choice !== 'cruz') {
-            return professionalResponse(sock, chat, '⚠️ Elige *cara* o *cruz*.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Elige *cara* o *cruz*.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const userNum = getCleanNumber(sender);
-        const cache = await initStats();
-        const userProfile = cache[userNum];
+        const userProfile = getUser(userNum);
 
         if (!userProfile || !userProfile.economy) return;
         const wallet = userProfile.economy.wallet;
@@ -29,7 +28,7 @@ module.exports = {
         let amount = args[1].toLowerCase() === 'all' ? wallet : parseInt(args[1]);
 
         if (isNaN(amount) || amount <= 0 || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const result = Math.random() >= 0.5 ? 'cara' : 'cruz';

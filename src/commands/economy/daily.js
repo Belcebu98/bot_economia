@@ -1,6 +1,6 @@
 const { getCachedMetadata, getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
 const { economyCommand, addXP } = require('../../middlewares/economyLimiter');
-const { initStats } = require('../../utils/db');
+const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -13,10 +13,8 @@ module.exports = {
 
         const userNum = getCleanNumber(sender);
 
-        // Cargar caché del DB
-        const cache = await initStats();
-
-        if (!cache[userNum]) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, envía un mensaje normal e inténtalo de nuevo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        const userProfile = getUser(userNum);
+        if (!userProfile) return; // Fallback hardcoded por si acaso
 
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
@@ -24,20 +22,15 @@ module.exports = {
         // Inyección Middleware Economía
         const finalMsg = await economyCommand(
             sock, m, chat,
-            cache[userNum],
+            userProfile,
             'lastDaily',
             24, // 24 Horas
             (result) => {
-                const { coins, xpGained, leveledUp, level, totalCoins } = result;
+                const { coins, totalCoins } = result;
 
                 let b = `🎉 ¡Recompensa Diaria Recogida!\n\n`;
                 b += `💰 Monedas: +${coins} 🪙\n`;
-                b += `🌟 Experiencia: +${xpGained} XP\n\n`;
                 b += `💳 Billetera Total: ${totalCoins} 🪙`;
-
-                if (leveledUp) {
-                    b += `\n\n⬆️ ¡Subiste de Nivel! Ahora eres Nivel ${level} 🏆`;
-                }
 
                 let participants = [];
                 if (chat.endsWith('@g.us')) {
@@ -50,18 +43,13 @@ module.exports = {
             async (userObj) => {
                 // Cálculo de Recompensas
                 const coins = 250 + Math.floor(Math.random() * 250); // 250 - 500
-                const xp = 50;
 
                 // Agregar a DB
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 };
+                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, level: 1 };
                 userObj.economy.wallet += coins;
-                const leveledUp = addXP(userObj, xp);
 
                 return {
                     coins,
-                    xpGained: xp,
-                    leveledUp,
-                    level: userObj.economy.level,
                     totalCoins: userObj.economy.wallet
                 };
             }

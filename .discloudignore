@@ -18,3 +18,7 @@ build
 *.bak
 test_*
 check_new_url.js
+src/database/
+auth_info_baileys/
+database.json
+database.json.bak

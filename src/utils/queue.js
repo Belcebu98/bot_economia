@@ -8,9 +8,9 @@ class MessageQueue {
     constructor() {
         this.queue = [];
         this.isProcessing = false;
-        this.minDelay = 300; // Delay mínimo entre mensajes (ms)
-        this.maxDelay = 1200; // Delay máximo entre mensajes (ms)
-        this.maxSize = 200;   // Límite máximo de mensajes en cola (evitar memory leak)
+        this.minDelay = 5;   // Delay mínimo imperceptible
+        this.maxDelay = 15;  // Delay máximo casi instantáneo
+        this.maxSize = 500;   // Límite aumentado para ráfagas rápidas
     }
 
     /**
@@ -35,19 +35,19 @@ class MessageQueue {
             const { sock, chat, content, options, resolve, reject } = this.queue.shift();
 
             try {
-                // 1. Simulación Humana (Leer y Escribir rápido)
-                try {
-                    await sock.readMessages([options.quoted?.key || {}]); // Tick Azul instantáneo al mensaje origen
-                    await sock.sendPresenceUpdate('composing', chat); // Aparece "Escribiendo..."
-                } catch (e) { }
+                // 1. Simulación Humana (Lanzar en paralelo, NO esperar)
+                if (options.quoted?.key) {
+                    sock.readMessages([options.quoted.key]).catch(() => { });
+                }
+                sock.sendPresenceUpdate('composing', chat).catch(() => { });
 
-                // 2. Delay aleatorio ultrarrápido (entre 0.3 y 1 segundo max)
-                const delay = Math.floor(Math.random() * (this.maxDelay - this.minDelay + 1)) + this.minDelay;
-                await new Promise(res => setTimeout(res, delay));
+                // 2. Delay aleatorio mínimo (solo para evitar colisión de sockets puros)
+                const delayMs = Math.floor(Math.random() * (this.maxDelay - this.minDelay + 1)) + this.minDelay;
+                await new Promise(res => setTimeout(res, delayMs));
 
-                // 3. Enviar mensaje y parar de escribir
+                // 3. Enviar mensaje 
                 const result = await sock.sendMessage(chat, content, options);
-                try { await sock.sendPresenceUpdate('paused', chat); } catch (e) { }
+                sock.sendPresenceUpdate('paused', chat).catch(() => { });
 
                 resolve(result);
             } catch (err) {

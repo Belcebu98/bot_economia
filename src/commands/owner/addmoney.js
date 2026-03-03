@@ -1,5 +1,5 @@
 const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { resolveJid, initStats } = require('../../utils/db');
+const { resolveJid, getUser } = require('../../utils/db');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -44,13 +44,10 @@ module.exports = {
         const victimNum = getCleanNumber(realVictim);
 
         // Modificar Economía
-        const cache = await initStats();
-        if (!cache[victimNum]) {
-            return professionalResponse(sock, chat, '❌ Este usuario no está registrado en la base de datos todavía. Pídele que envíe un mensaje primero.', [sender], { quoted: m });
-        }
+        const userObj = getUser(victimNum);
+        if (!userObj) return;
 
-        const userObj = cache[victimNum];
-        if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 };
+        if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, level: 1 };
 
         userObj.economy.wallet += amount;
 

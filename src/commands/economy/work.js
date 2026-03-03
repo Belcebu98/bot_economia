@@ -1,6 +1,6 @@
 const { getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
-const { economyCommand, addXP } = require('../../middlewares/economyLimiter');
-const { initStats, updateUserStats } = require('../../utils/db');
+const { economyCommand } = require('../../middlewares/economyLimiter');
+const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 
 const TRABAJOS = [
@@ -22,33 +22,23 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-
-        const { getCleanNumber } = require('../../utils/group');
         const userNum = getCleanNumber(sender);
+        const userProfile = getUser(userNum);
 
-        const { initStats, updateUserStats } = require('../../utils/db');
-        const cache = await initStats();
-
-        // --- 🚀 AUTO-REGISTRO SEGURO ---
-        if (!cache[userNum]) {
-            await updateUserStats(userNum, false, m.pushName || 'Usuario', null, chat);
-        }
-        const userProfile = cache[userNum];
+        if (!userProfile) return;
 
         const finalMsg = await economyCommand(
             sock, m, chat,
             userProfile,
             'lastWork',
-            4, // 4 Horas de cooldown
+            4,
             (result) => {
                 const { coins, frase, totalCoins } = result;
                 let b = `👷 ${frase.replace('{M}', coins)}\n\n`;
                 b += `💳 Billetera Total: ${totalCoins} 🪙`;
 
-                const { getDisplayNumber } = require('../../utils/group');
                 let participants = [];
                 if (chat.endsWith('@g.us')) {
-                    const { getCachedMetadataOnly } = require('../../utils/group');
                     participants = getCachedMetadataOnly(chat)?.participants || [];
                 }
                 const contextStr = `[ 💼 Empleado: ${getDisplayNumber(sender, participants)} ]`;
@@ -56,15 +46,12 @@ module.exports = {
                 return style.createCard(`T R A B A J O`, b, `Vuelve en 4 horas.`, contextStr);
             },
             async (userObj) => {
-                const coins = 100 + Math.floor(Math.random() * 200); // 100 - 300
-                const xp = 15;
-
+                const coins = 100 + Math.floor(Math.random() * 200);
                 const fraseObj = TRABAJOS[Math.floor(Math.random() * TRABAJOS.length)];
 
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, xp: 0, level: 1 };
+                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, level: 1 };
 
                 userObj.economy.wallet += coins;
-                addXP(userObj, xp); // El trabajo da poca XP y no suele avisar nivel
 
                 return {
                     coins,

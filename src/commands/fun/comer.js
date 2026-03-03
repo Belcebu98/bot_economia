@@ -27,12 +27,12 @@ module.exports = {
             actionText = `🍔 ${getDisplayNumber(sender, participants)} está comiendo algo muy rico.`;
         }
 
-        const { getAnimeGif } = require('../../services/animeGifs');
-        const gifUrl = await getAnimeGif(category);
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
-        await professionalResponse(sock, chat, actionText, mentions, { quoted: m, attachment });
+
+
+
+
+        await professionalResponse(sock, chat, actionText, mentions, { quoted: m });
     }
 };

@@ -16,12 +16,12 @@ module.exports = {
 
         const actionText = `✨ ${getDisplayNumber(sender, participants)} está súper feliz y rebosando alegría hoy.`;
 
-        const { getAnimeGif } = require('../../services/animeGifs');
-        const gifUrl = await getAnimeGif('happy');
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
-        await professionalResponse(sock, chat, actionText, [sender], { quoted: m, attachment });
+
+
+
+
+        await professionalResponse(sock, chat, actionText, [sender], { quoted: m });
     }
 };

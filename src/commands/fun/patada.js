@@ -2,7 +2,7 @@ const { getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } =
 
 module.exports = {
     name: 'patada',
-    aliases: ['patear', 'kick', 'yeet'],
+    aliases: ['patear', 'yeet'],
     description: 'Dale una patada espectacular a alguien',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
@@ -21,12 +21,12 @@ module.exports = {
 
         const actionText = `💥 ${getDisplayNumber(sender, participants)} ha mandado a volar a ${getDisplayNumber(victim, participants)} de una patada épica.`;
 
-        const { getAnimeGif } = require('../../services/animeGifs');
-        const gifUrl = await getAnimeGif('kick');
 
-        let attachment = null;
-        if (gifUrl) attachment = { video: { url: gifUrl }, gifPlayback: true };
 
-        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m, attachment });
+
+
+
+
+        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m });
     }
 };

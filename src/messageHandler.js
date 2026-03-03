@@ -1,4 +1,4 @@
-const { resolveJid, saveJidMap, updateUserStats, updateGroupConfig, getGroupConfig, getGlobalConfig, autoSyncGroup } = require('./utils/db');
+const { resolveJid, saveJidMap, updateUserStats, updateGroupConfig, getGroupConfig, getGlobalConfig, autoSyncGroup, getUser } = require('./utils/db');
 const { isOwner, isAdmin, getCleanNumber, getDisplayNumber, getCachedMetadata, getCachedMetadataOnly, botAdmin } = require('./utils/group');
 const logger = require('./utils/logger');
 logger.info('Módulo MessageHandler cargado correctamente.');
@@ -95,76 +95,35 @@ async function processSingleMessage(sock, m, type, commands) {
 
         m.sender = mSenderPN;
 
-        // --- 🪄 SERIALIZADOR MÁGICO ---
-        // Envuelve 'm' con métodos útiles (m.reply, m.quoted, etc.)
-        m = serializeMessage(sock, m);
-        const { body, msgType, mentioned: mentionedJids } = m;
-        const quotedParticipant = m.quoted?.sender || null;
-
-        if (mentionedJids.length > 0) {
-            // Extraer números tipeados explícitamente en el mensaje (ej: .gay @34600112233)
-            // Esto permite cazar el número real cuando WhatsApp fuerza LIDs por la privacidad de comunidades
-            const typedMentions = (body.match(/@\d{7,16}/g) || []).map(num => num.substring(1) + '@s.whatsapp.net');
-
-            mentionedJids.forEach((mentioned, index) => {
-                const isLid = mentioned.endsWith('@lid');
-
-                // Magia: El usuario lo tipeó como Número normal, pero WhatsApp Web lo encriptó a LID.
-                // Asociamos el LID a lo que el usuario escribió para parchear el mapeo al instante!
-                if (isLid && typedMentions[index]) {
-                    saveJidMap(mentioned, typedMentions[index]);
-                }
-
-                if (mentioned.endsWith('@s.whatsapp.net') || typedMentions[index]) {
-                    // Usamos el typed si lo tenemos, si no el raw string
-                    const finalId = typedMentions[index] || mentioned;
-                    updateUserStats(getCleanNumber(finalId), false, null, null, null);
-                }
-            });
-        }
-
-        if (quotedParticipant && quotedParticipant.endsWith('@s.whatsapp.net')) {
-            // También cazamos al usuario si alguien le respondió directamente a su mensaje
-            updateUserStats(getCleanNumber(quotedParticipant), false, null, null, null);
-        }
+        // --- 🪄 PARSEO ULTRA-RÁPIDO ---
+        const { body, msgType, mentionedJids: mentioned } = parseMessageContent(m);
+        m.body = body;
+        m.msgType = msgType;
+        m.mentioned = mentioned;
 
         const globalConf = getGlobalConfig();
-        const envPrefixes = config.prefix || [];
-        const dbPrefixes = globalConf.prefixes || [];
-        const allPrefixes = Array.from(new Set([...envPrefixes, ...dbPrefixes]));
+        const allPrefixes = Array.from(new Set([...(config.prefix || []), ...(globalConf.prefixes || [])]));
         const prefix = allPrefixes.find(p => body.startsWith(p));
 
-        // --- 📊 ESTADÍSTICAS Y SEGURIDAD (Siempre Activo) ---
+        // --- 📊 ESTADÍSTICAS (Background) ---
         updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid, null);
 
+        // --- 🛡️ SEGURIDAD (Check concurrente) ---
         if (!fromMe) {
             if (await checkSecurity(sock, m)) return;
         }
 
+        // --- 🚫 FILTRO DE GRUPO ---
         if (isGroup) {
             const groupConfig = await getGroupConfig(chat);
-            if (groupConfig && groupConfig.botEnabled === false) {
-                // Permitir reencendido solo si el cuerpo empieza con prefijo + 'bot on'
+            if (groupConfig && groupConfig.botEnabled === false && !owner) {
                 const lowerBody = body.toLowerCase();
                 const isTurningOn = allPrefixes.some(p => lowerBody === `${p}bot on` || lowerBody.startsWith(`${p}bot on `));
-                if (!isTurningOn) return; // Bot silenciado en este grupo
+                if (!isTurningOn) return;
             }
         }
 
         if (await checkFlood(sock, realSender, chat, owner, prefix)) return;
-
-        // --- 🚫 BANNED: Puede hablar pero NO usar comandos del bot ---
-        if (!owner && prefix) {
-            const { getGroupConfig, getUser } = require('./utils/db');
-            const senderNum = getCleanNumber(realSender);
-            const userGlobal = getUser(senderNum);
-            if (userGlobal.isGlobalBanned) return; // Baneado globalmente: no comandos en ningún sitio
-            if (isGroup) {
-                const groupCfg = getGroupConfig(chat);
-                const isBanned = groupCfg.bannedUsers?.some(u => u === realSender || u === senderNum || u === sender);
-                if (isBanned) return; // Baneado del grupo: no comandos en este grupo
-            }
-        }
 
         if (prefix) {
             const args = body.slice(prefix.length).trim().split(/ +/);
@@ -176,14 +135,42 @@ async function processSingleMessage(sock, m, type, commands) {
                 // Función asíncrona dedicada que procesará el comando de fondo simulando hilos concurrentes
                 const runCommand = async () => {
                     try {
+                        // 1. Obtener Metadatos (Background)
+                        const metadata = await getCachedMetadata(sock, chat);
+                        const participants = metadata?.participants || [];
+
+                        // 2. REQUIRE ADMIN: ¿El bot es admin para este comando?
+                        const botId = sock.user.id.split(':')[0];
+                        const botParticipant = participants.find(part => (part.id || '').startsWith(botId));
+                        if (isGroup && botParticipant) {
+                            const botIsAdmin = botParticipant.admin === 'admin' || botParticipant.admin === 'superadmin';
+                            if (!botIsAdmin && !owner) {
+                                return; // El bot ignorará los comandos si no es administrador (excepto si lo usa el dueño)
+                            }
+                        }
+
+                        // 3. BANNED: Puede hablar pero NO usar comandos del bot
+                        if (!owner) {
+                            const senderNum = getCleanNumber(realSender);
+                            const userGlobal = getUser(senderNum);
+                            if (userGlobal.ban) return; // Baneado globalmente: no comandos en ningún sitio
+                            if (isGroup) {
+                                const groupCfg = await getGroupConfig(chat); // Await here as it's an async call
+                                const isBanned = groupCfg.bannedUsers?.some(u => u === realSender || u === senderNum || u === sender);
+                                if (isBanned) return; // Baneado del grupo: no comandos en este grupo
+                            }
+                        }
+
+                        // 4. Serialización y Contexto
+                        m = await serializeMessage(sock, m);
+
                         if (cmd.ownerOnly && !owner) throw new Error('❌ Este comando es solo para mi *Dueño*.');
 
                         // Inyectar contexto en m para que los comandos no re-fetcheen metadata
                         m.isOwner = owner;
+                        m.groupMetadata = metadata; // Inyectar metadata ya obtenida
 
                         if (cmd.adminOnly && !owner) {
-                            const metadata = await getCachedMetadata(sock, chat);
-                            const participants = metadata?.participants || [];
                             const isUserAdmin = isAdmin(participants, realSender);
                             if (!isUserAdmin) throw new Error('❌ Solo los *Administradores* pueden usar este comando.');
                             // Guardar en m para reusar sin re-fetch

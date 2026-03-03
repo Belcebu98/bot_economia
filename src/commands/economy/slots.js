@@ -1,5 +1,5 @@
 const { professionalResponse, getCleanNumber } = require('../../utils/group');
-const { initStats } = require('../../utils/db');
+const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 
 const EMOJIS = ['🍒', '🔔', '🍉', '🍋', '💎', '7️⃣'];
@@ -13,12 +13,11 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const userNum = getCleanNumber(sender);
-        const cache = await initStats();
-        const userProfile = cache[userNum];
+        const userProfile = getUser(userNum);
 
         if (!userProfile || !userProfile.economy) return;
         const wallet = userProfile.economy.wallet;
@@ -26,7 +25,7 @@ module.exports = {
         let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
 
         if (isNaN(amount) || amount <= 0 || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // Tirada

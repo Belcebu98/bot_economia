@@ -14,20 +14,19 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la configuración.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la configuración.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const gp = getGroupConfig(chat);
 
-        let text = `⚙️ *AJUSTES DEL GRUPO* ⚙️\n\n`;
-        text += `🛡️ *Seguridad:*\n`;
+        let text = `⚙️ *AJUSTES DEL GRUPO* ⚙️\n`;
+        text += `• *Nombre:* ${gp.name || metadata?.subject || 'Desconocido'}\n`;
+        if (gp.description) text += `• *Desc:* ${gp.description.slice(0, 50)}${gp.description.length > 50 ? '...' : ''}\n`;
+        text += `\n🛡️ *Seguridad:*\n`;
         text += `• Antilink: ${gp.antilink ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n`;
         text += `• Antigp: ${gp.antigp ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n`;
         text += `• AntiViewOnce: ${gp.antiviewonce ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n`;
         text += `• ForceViewOnce: ${gp.forceviewonce ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n\n`;
-
-        text += `👋 *Interacción:*\n`;
-        text += `• Bienvenida: ${gp.bienvenida ? '✅ [ACTIVADO]' : '❌ [APAGADO]'}\n\n`;
 
         text += `📊 *Estadísticas:*\n`;
         text += `• Usuarios Muteados: ${gp.mutedUsers ? gp.mutedUsers.length : 0}\n`;
@@ -36,6 +35,6 @@ module.exports = {
 
         text += `📌 *Nota:* Usa los comandos correspondientes para cambiar estos ajustes.`;
 
-        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], {quoted: m});
+        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };
