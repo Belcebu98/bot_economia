@@ -11,12 +11,12 @@ async function handleParticipantsUpdate(sock, { id, participants, action }) {
 
     logger.debug(`[Group Update] Acción '${action}' en ${id} para ${participants.length} usuarios.`);
 
-    // 1. Invalidar caché del grupo siempre que haya un cambio, para mantener MongoDB fresquísimo
+    // 1. Invalidar caché del grupo siempre que haya un cambio
     invalidateMetadataCache(id);
 
-    // 2. Cosechadora de Identidades Activa: Refrescar metadata para captar nuevos LIDs/PNs
+    // 2. Cosechadora de Identidades: Refrescar metadata (Cero peticiones si no es necesario)
     logger.debug(`[Cosechadora] Escaneando identidades en ${id} tras cambio de participantes...`);
-    getCachedMetadata(sock, id, true).catch(() => { });
+    getCachedMetadata(sock, id).catch(() => { });
 
     // 2. Obtener configuración del grupo
     const config = getGroupConfig(id);

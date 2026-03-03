@@ -304,12 +304,18 @@ async function saveJidMap(lid, pn) {
  * Sincronización masiva de identidades (Cosecha)
  */
 async function harvestIdentities(participants) {
-    if (!participants) return;
+    if (!participants || !Array.isArray(participants)) return;
     for (const p of participants) {
         const id = p.id || p.jid;
-        const lid = p.lid;
-        if (lid && id && lid.endsWith('@lid') && id.endsWith('@s.whatsapp.net')) {
-            saveJidMap(lid, id);
+        const lid = p.lid || (p.id?.endsWith('@lid') ? p.id : null);
+
+        if (id && lid && id !== lid) {
+            // Guardar el mapeo si ambos son distintos (LID <-> PN)
+            if (id.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
+                saveJidMap(lid, id);
+            } else if (lid.endsWith('@s.whatsapp.net') && id.endsWith('@lid')) {
+                saveJidMap(id, lid);
+            }
         }
     }
 }

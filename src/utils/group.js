@@ -435,13 +435,17 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
 
         if (pn?.endsWith('@s.whatsapp.net')) {
             resolvedMentions.add(pn);
+            // Doble Mención: Si conocemos su LID, lo añadimos también para que WhatsApp muestre el nombre real
             const lid = Object.keys(jidMap).find(k => jidMap[k] === pn && k.endsWith('@lid'));
             if (lid) resolvedMentions.add(lid);
-        } else if (pn) {
+        } else if (pn?.endsWith('@lid')) {
             resolvedMentions.add(pn);
+            // Doble Mención: Si conocemos su PN, lo añadimos también
+            const targetPN = jidMap[pn];
+            if (targetPN) resolvedMentions.add(targetPN);
         }
 
-        // Añadir explícitamente el original por si WhatsApp Web requiere coincidencia exacta
+        // Añadir el original como backup
         resolvedMentions.add(jid);
     }
 
