@@ -131,7 +131,7 @@ module.exports = {
                 }
             } else {
                 try {
-                    const res = await safeGet('https://i.imgur.com/qZPvcwN.png', { responseType: 'arraybuffer' });
+                    const res = await safeGet('https://i.imgur.com/x1NnLxg.jpeg', { responseType: 'arraybuffer' });
                     thumb = Buffer.from(res.data);
                 } catch (e) { thumb = null; }
             }
