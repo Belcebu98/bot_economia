@@ -101,22 +101,39 @@ async function playYouTube(query, downloadAudio = true) {
 
             const ffmpegPath = require('ffmpeg-static');
 
-            await new Promise((resolve, reject) => {
-                execFile(binPath, [
-                    '--no-warnings',
-                    '-x', // Extraer solo audio
-                    '--audio-format', 'mp3',
-                    '--ffmpeg-location', ffmpegPath,
-                    '-o', tmpFile,
-                    video.url
-                ], (error, stdout, stderr) => {
-                    if (error) {
-                        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
-                        return reject(new Error("La protección de YouTube impidió extraer el stream."));
-                    }
-                    resolve(true);
+            try {
+                // PRIMER INTENTO: Motor Local yt-dlp (Más rápido y privado si no está bloqueado)
+                await new Promise((resolve, reject) => {
+                    execFile(binPath, [
+                        '--no-warnings',
+                        '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
+                        '-x',
+                        '--audio-format', 'mp3',
+                        '--ffmpeg-location', ffmpegPath,
+                        '-o', tmpFile,
+                        video.url
+                    ], (error) => {
+                        if (error) return reject(error);
+                        resolve(true);
+                    });
                 });
-            });
+            } catch (localError) {
+                console.warn(`[Downloader - YT] Motor local bloqueado. Usando Fallback de API Externa...`);
+
+                // SEGUNDO INTENTO: API Externa (Resiste bloqueos de IP del VPS)
+                try {
+                    // Intentamos con Delirius API o Siput
+                    const fallbackRes = await axios.get(`${APIS.delirius}/ytmp3?url=${encodeURIComponent(video.url)}`);
+                    const downloadUrl = fallbackRes.data?.data?.download?.url || fallbackRes.data?.data?.url;
+
+                    if (!downloadUrl) throw new Error("API de Fallback no retornó enlace.");
+
+                    const audioRes = await axios.get(downloadUrl, { responseType: 'arraybuffer' });
+                    fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                } catch (fallbackError) {
+                    throw new Error("Protección Anti-Bot de YouTube: Todas las vías de descarga están bloqueadas en este momento.");
+                }
+            }
 
             if (!fs.existsSync(tmpFile)) throw new Error("Ocurrió un error escribiendo el archivo temporal MP3.");
         }
