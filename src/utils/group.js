@@ -412,11 +412,11 @@ const getDisplayNumber = (jid, participants = []) => {
 
     const cleanNum = resolved.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
-    // 3. Devolver @número si tenemos al menos 7 dígitos (PN real)
-    if (cleanNum.length >= 7 && cleanNum.length < 15) return `@${cleanNum}`;
+    // 3. Devolver @número (ya sea PN o los dígitos del LID)
+    if (cleanNum.length >= 7) return `@${cleanNum}`;
 
-    // fallback si no hay forma humana de obtener el PN
-    return jidStr.endsWith('@lid') ? '@Oculto' : `@${cleanNum}`;
+    // fallback final si no hay nada
+    return `@${cleanNum || 'Duda'}`;
 }
 
 /**
