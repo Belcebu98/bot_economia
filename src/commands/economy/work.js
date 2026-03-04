@@ -18,7 +18,7 @@ const TRABAJOS = [
 module.exports = {
     name: 'work',
     aliases: ['trabajar', 'currar'],
-    description: 'Trabaja cada 10 minutos para ganar monedas.',
+    description: 'Trabaja cada 5 minutos para ganar monedas.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
@@ -31,7 +31,7 @@ module.exports = {
             sock, m, chat,
             userProfile,
             'lastWork',
-            10, // 10 Minutos
+            5, // 5 Minutos
             (result) => {
                 const { coins, frase, totalCoins } = result;
                 let b = `👷 ${frase.replace('{M}', coins)}\n\n`;
@@ -43,7 +43,7 @@ module.exports = {
                 }
                 const contextStr = `[ 💼 Empleado: ${getDisplayNumber(sender, participants)} ]`;
 
-                return style.createCard(`T R A B A J O`, b, `Vuelve en 10 minutos.`, contextStr);
+                return style.createCard(`T R A B A J O`, b, `Vuelve en 5 minutos.`, contextStr);
             },
             async (userObj) => {
                 const coins = 100 + Math.floor(Math.random() * 200);
