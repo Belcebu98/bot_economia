@@ -4,8 +4,6 @@ const { isAdmin, getCleanNumber, isOwner: checkOwner, getDisplayNumber, getCache
 const { safeGet } = require('../utils/http');
 const config = require('../config/index');
 
-let cachedThumb = null;
-
 module.exports = {
     name: 'menu',
     aliases: ['help', 'ayuda' , 'comandos'],
@@ -117,7 +115,7 @@ module.exports = {
         // Footer
         text += `${DECO_BOT}`;
 
-        let thumb = cachedThumb;
+        let thumb = null;
         if (!thumb) {
             const candidates = ['menu_thumb.png', 'menu_small.jpg', 'menu.jpg', 'menu.png', 'menu.jpeg'];
             let imgPath = null;
@@ -128,7 +126,6 @@ module.exports = {
             if (imgPath) {
                 try {
                     thumb = fs.readFileSync(imgPath);
-                    cachedThumb = thumb;
                 } catch (e) {
                     thumb = null;
                 }
@@ -136,13 +133,10 @@ module.exports = {
                 try {
                     const res = await safeGet('https://i.imgur.com/qZPvcwN.png', { responseType: 'arraybuffer' });
                     thumb = Buffer.from(res.data);
-                    cachedThumb = thumb;
                 } catch (e) { thumb = null; }
             }
         }
 
-        // Debug: log thumbnail presence/size to help diagnose missing thumbnail
-        try { console.log(`[MENU] thumbnail size: ${thumb ? thumb.length : 0}`); } catch (e) { }
         await professionalResponse(sock, chat, text, [sender], {
             quoted: m,
             contextInfo: {
@@ -150,7 +144,6 @@ module.exports = {
                     title: 'Menu de Bot - Jaime',
                     body: `Activo: ${time}`,
                     thumbnail: thumb,
-                    sourceUrl: 'https://i.imgur.com/qZPvcwN.png',
                     mediaType: 1,
                     renderLargerThumbnail: true
                 }
