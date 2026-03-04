@@ -52,10 +52,10 @@ module.exports = {
         }
 
         // Protecciones básicas
-        if (isOwner(realVictim, config.owners)) {
+        if (isOwner(realVictim)) {
             return professionalResponse(sock, chat, '❌ No puedes expulsar a un Owner del bot.', [sender], { quoted: m });
         }
-        if (isAdmin(participants, realVictim) && !isOwner(sender, config.owners)) {
+        if (isAdmin(participants, realVictim) && !isOwner(sender)) {
             return professionalResponse(sock, chat, '🚫 No puedes expulsar a un Administrador.', [sender], { quoted: m });
         }
 
