@@ -11,7 +11,25 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
         let victim = getTarget(m) || sender;
 
-        const victimNum = getCleanNumber(victim);
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
+        let realVictim = resolveJid(victim);
+        let realSender = resolveJid(sender);
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+
+        // Resolver victim si es LID
+        if (realVictim.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        }
+
+        // Resolver sender si es LID (para el contextStr)
+        if (realSender.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realSender || p.id === realSender);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
+        }
+
+        const victimNum = getCleanNumber(realVictim);
         const userProfile = getUser(victimNum);
 
         if (!userProfile) {
@@ -22,15 +40,15 @@ module.exports = {
 
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
-        const displayName = getDisplayNumber(victim, participants);
+        const displayName = getDisplayNumber(realVictim, participants);
 
         let text = `💳 *BILLETERA:* ${economy.wallet.toLocaleString()} 🪙\n`;
         text += `🏦 *BANCO:* ${economy.bank.toLocaleString()} 🪙\n`;
         text += `💎 *GEMAS:* ${economy.gems.toLocaleString()} 💎\n`;
 
-        const contextStr = `[ 💳 Solicitado por: ${getDisplayNumber(sender, participants)} ]`;
+        const contextStr = `[ 💳 Solicitado por: ${getDisplayNumber(realSender, participants)} ]`;
         const card = style.createCard(`🏦 Cuenta de ${displayName}`, text, 'Sistema Financiero V1', contextStr);
 
-        professionalResponse(sock, chat, card, [victim, sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, card, [realVictim, realSender], { quoted: m }).catch(() => { });
     }
 };

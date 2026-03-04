@@ -11,11 +11,23 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
+        const { resolveJid } = require('../../utils/db');
+        let realSender = resolveJid(sender);
+        const { getCachedMetadataOnly } = require('../../utils/group');
+        const metadata = getCachedMetadataOnly(chat);
+        const participants = metadata?.participants || [];
+
+        if (realSender.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realSender || p.id === realSender);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
+        }
+
         const { getCleanNumber } = require('../../utils/group');
-        const userNum = getCleanNumber(sender);
+        const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
 
-        if (!userProfile) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, por favor envía otro mensaje primero.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!userProfile) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, por favor envía otro mensaje primero.', [realSender], { quoted: m });
 
         const finalMsg = await economyCommand(
             sock, m, chat,
@@ -29,14 +41,8 @@ module.exports = {
                 b += `💰 Monedas: +${coins} 🪙\n`;
                 b += `💎 Gemas: +${gems} 💎\n`;
 
-                const { getDisplayNumber } = require('../../utils/group');
-                let participants = [];
-                if (chat.endsWith('@g.us')) {
-                    const { getCachedMetadataOnly } = require('../../utils/group');
-                    participants = getCachedMetadataOnly(chat)?.participants || [];
-                }
-
-                return style.createCard(`S E M A N A L`, b, `Nos vemos la semana que viene.`);
+                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(realSender, participants)} ]`;
+                return style.createCard(`S E M A N A L`, b, `Nos vemos la semana que viene.`, contextStr);
             },
             async (userObj) => {
                 const coins = 1500 + Math.floor(Math.random() * 1000);
@@ -55,6 +61,6 @@ module.exports = {
             }
         );
 
-        professionalResponse(sock, chat, finalMsg, [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m }).catch(() => { });
     }
 };

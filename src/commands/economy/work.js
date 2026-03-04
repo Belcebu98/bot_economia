@@ -22,7 +22,19 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-        const userNum = getCleanNumber(sender);
+
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
+        const { resolveJid } = require('../../utils/db');
+        let realSender = resolveJid(sender);
+        const metadata = getCachedMetadataOnly(chat);
+        const participants = metadata?.participants || [];
+
+        if (realSender.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realSender || p.id === realSender);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
+        }
+
+        const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
 
         if (!userProfile) return;
@@ -41,7 +53,7 @@ module.exports = {
                 if (chat.endsWith('@g.us')) {
                     participants = getCachedMetadataOnly(chat)?.participants || [];
                 }
-                const contextStr = `[ 💼 Empleado: ${getDisplayNumber(sender, participants)} ]`;
+                const contextStr = `[ 💼 Empleado: ${getDisplayNumber(realSender, participants)} ]`;
 
                 return style.createCard(`T R A B A J O`, b, `Vuelve en 5 minutos.`, contextStr);
             },
@@ -62,6 +74,6 @@ module.exports = {
             }
         );
 
-        professionalResponse(sock, chat, finalMsg, [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m }).catch(() => { });
     }
 };

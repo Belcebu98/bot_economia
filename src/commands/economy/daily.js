@@ -36,7 +36,7 @@ module.exports = {
                 if (chat.endsWith('@g.us')) {
                     participants = getCachedMetadataOnly(chat)?.participants || [];
                 }
-                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(sender, participants)} ]`;
+                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(realSender, participants)} ]`;
 
                 return style.createCard(`D I A R I O`, b, `Vuelve mañana para más.`, contextStr);
             },
@@ -56,6 +56,6 @@ module.exports = {
             }
         );
 
-        professionalResponse(sock, chat, finalMsg, [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m }).catch(() => { });
     }
 };
