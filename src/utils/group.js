@@ -18,6 +18,20 @@ const getCachedMetadata = async (sock, chat, force = false) => {
         return cached.data;
     }
 
+    // --- NUEVO: Leer de la Base de Datos Local antes de pedir a WhatsApp ---
+    if (!force) {
+        if (!global.db) global.db = { groups: {} };
+        const gDB = global.db.groups[chat];
+        if (gDB && gDB.metadata) {
+            // Si tenemos metadata en disco y tiene menos de 12 horas de antigüedad, usarla.
+            if (now - (gDB.metadataTime || 0) < 12 * 60 * 60 * 1000) {
+                // Actualizar RAM instatáneamente
+                metadataCache.set(chat, { data: gDB.metadata, time: Date.now() });
+                return gDB.metadata;
+            }
+        }
+    }
+
     // Si ya hay una petición en vuelo, nos suscribimos a ella
     if (metadataPromises.has(chat)) {
         return metadataPromises.get(chat);
@@ -35,7 +49,13 @@ const getCachedMetadata = async (sock, chat, force = false) => {
 
             metadataCache.set(chat, { data, time: now });
 
-            // --- 🚀 LIMPIEZA ACTIVA (Escalabilidad) ---
+            // Guardar en la base de datos física para la próxima vez
+            if (!global.db) global.db = { groups: {} };
+            if (!global.db.groups[chat]) global.db.groups[chat] = { id: chat, name: 'Grupo' };
+            global.db.groups[chat].metadata = data;
+            global.db.groups[chat].metadataTime = now;
+
+            // --- 🚀 LIMPIEZA ACTIVA (Escalabilidad RAM) ---
             if (metadataCache.size > 100) {
                 const oldest = metadataCache.keys().next().value;
                 metadataCache.delete(oldest);
@@ -373,28 +393,11 @@ const getDisplayNumber = (jid, participants = []) => {
     const { resolveJid } = require('./db');
     const jidStr = typeof jid === 'object' ? (jid.id || jid.lid || jid.jid || '') : jid.toString();
 
-    // Resolver identidades iniciales
-    if (!global.db) global.db = { users: {}, groups: {}, jidMap: {} };
-    const userCache = global.db.users;
-
-    // 1. Resolver LID → PN si está en el mapa
+    // 1. Resolver LID → PN
     const resolved = resolveJid(jidStr);
     const cleanNum = resolved.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
-    // 2. Intentar buscar el nombre en la lista de participantes pasada (Metadata de WhatsApp)
-    const p = participants.find(part => {
-        const pid = (part.id || part.jid || "");
-        return pid === jidStr || pid === resolved || (part.lid && part.lid === jidStr);
-    });
-    if (p && (p.notify || p.name)) return p.notify || p.name;
-
-    // 3. 🧠 INTELIGENCIA DE CACHÉ (Sugerencia del amigo): Buscar en nuestra base de datos local
-    const dbUser = userCache[cleanNum];
-    if (dbUser && dbUser.name && dbUser.name !== 'Usuario' && dbUser.name !== 'null') {
-        return dbUser.name;
-    }
-
-    // 4. Si no hay nombre, devolvemos el @número limpio
+    // 2. Devolver SIEMPRE el @número limpio como solicitó el usuario, ignorando nombres
     if (cleanNum.length >= 7) return `@${cleanNum}`;
 
     return '@Desconocido';
