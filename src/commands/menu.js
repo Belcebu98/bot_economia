@@ -91,12 +91,12 @@ module.exports = {
 
         // Construcción del Encabezado
         let text = `${DECO_TOP}`;
-        text += `┃ 👋 *¡Hola, ${displaySender}!*\n`;
+        text += `┃ *¡Hola, ${displaySender}!*\n`;
         text += `┃\n`;
-        text += `┃ ⏱️ *Uptime:* ${up}\n`;
-        text += `┃ ⚡ *Ping:* ${ping} ms\n`;
-        text += `┃ 📌 *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
-        text += `┃ 📩 *Docs:* .reporte | .sugerencia\n`;
+        text += `┃ ✦ *Uptime:* ${up}\n`;
+        text += `┃ ✦ *Ping:* ${ping} ms\n`;
+        text += `┃ ✦ *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
+        text += `┃ ✦ *Docs:* .reporte | .sugerencia\n`;
 
         // Secciones Condicionales
         if (owner) {
