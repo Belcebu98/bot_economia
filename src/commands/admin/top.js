@@ -31,6 +31,7 @@ function getParticipantPN(p) {
 module.exports = {
     name: 'top',
     description: 'Genera un top 10 de personas al azar para lo que desees',
+    adminOnly: true,
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         if (!chat.endsWith('@g.us')) return;
