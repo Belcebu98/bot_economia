@@ -33,7 +33,7 @@ module.exports = {
         user.ban = true;
         global.db.users[num] = user;
 
-        const metadata = await getCachedMetadata(sock, chat);
+        metadata = await getCachedMetadata(sock, chat);
         const text = style.createCard('Usuario Vetado (Global)', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot de forma global.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }

@@ -47,4 +47,3 @@ module.exports = {
         await professionalResponse(sock, chat, style.createCard('Limpieza de Sistema', content), [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };
-```
