@@ -5,6 +5,7 @@ module.exports = {
     name: 'link',
     aliases: ['enlace', 'invitacion'],
     description: 'Obtiene el enlace de invitación del grupo',
+    adminOnly: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 
@@ -14,10 +15,7 @@ module.exports = {
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
-        if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden pedir el enlace.', [m.sender || m.key.participant || m.participant], { quoted: m });
-        }
-
+        // El middleware messageHandler ya verifica isAdmin por nosotros
         const groupCfg = getGroupConfig(chat);
         const forceRefresh = args[0] === 'refresh' || args[0] === 'reset';
 

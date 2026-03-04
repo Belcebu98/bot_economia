@@ -13,10 +13,6 @@ module.exports = {
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
-        if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la configuración.', [m.sender || m.key.participant || m.participant], { quoted: m });
-        }
-
         const gp = getGroupConfig(chat);
 
         let text = `⚙️ *AJUSTES DEL GRUPO* ⚙️\n`;

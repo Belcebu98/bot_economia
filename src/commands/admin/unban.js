@@ -10,8 +10,6 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        if (!isOwner(sender, config.owners)) return professionalResponse(sock, chat, '❌ Solo el Owner puede usar este comando.', [sender], { quoted: m });
-
         const victim = getTarget(m);
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desvetar.', [sender], { quoted: m });
 

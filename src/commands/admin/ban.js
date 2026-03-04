@@ -6,11 +6,10 @@ const style = require('../../utils/style');
 module.exports = {
     name: 'ban',
     description: 'Veta a un usuario del uso del bot en este grupo (Solo OWNER).',
+    ownerOnly: true,
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-
-        if (!isOwner(sender, config.owners)) return professionalResponse(sock, chat, '❌ Solo el Owner puede usar este comando.', [sender], { quoted: m });
 
         const victim = getTarget(m);
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
@@ -18,10 +17,9 @@ module.exports = {
         let realVictim = victim;
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
-        const foundParticipant = findParticipant(participants, victim);
-
-        if (foundParticipant) {
-            realVictim = foundParticipant.id;
+        const found = findParticipant(participants, victim);
+        if (found) {
+            realVictim = found.id;
         } else {
             realVictim = resolveJid(victim);
         }

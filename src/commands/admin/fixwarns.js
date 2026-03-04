@@ -7,6 +7,7 @@ module.exports = {
     name: 'fixwarns',
     aliases: ['repararwarns', 'sanitizar'],
     description: 'Sincroniza y repara los warns con los usuarios reales del grupo',
+    adminOnly: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 
@@ -14,10 +15,6 @@ module.exports = {
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant;
-
-        if (!isAdmin(participants, sender) && !isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, '❌ Solo admins.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
 
         const dbConfig = getGroupConfig(chat);
         const rawWarns = dbConfig.warns || {};
@@ -47,6 +44,7 @@ module.exports = {
             `🗑️ *Borrados:* ${removed} (datos corruptos)\n\n` +
             `✨ He sincronizado los IDs con los participantes actuales del grupo para que las menciones funcionen correctamente.`;
 
-        await professionalResponse(sock, chat, style.createCard('Limpieza de Sistema', content), [m.sender || m.key.participant || m.participant], {quoted: m});
+        await professionalResponse(sock, chat, style.createCard('Limpieza de Sistema', content), [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };
+```

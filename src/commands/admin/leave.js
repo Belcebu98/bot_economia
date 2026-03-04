@@ -11,11 +11,6 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        // Ahora leave también es solo para el Owner para ser consistentes
-        if (!isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, '❌ Solo el Dueño (Owner) puede hacerme salir del grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
-
         await professionalResponse(sock, chat, '👋 Adiós a todos, me retiro del grupo por orden de mi dueño.');
 
         try {

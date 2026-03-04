@@ -234,7 +234,9 @@ async function startBot() {
                     groups.forEach(g => {
                         const { harvestIdentities, autoSyncGroup } = require('../utils/db');
                         if (g.participants) harvestIdentities(g.participants).catch(() => { });
-                        // autoSyncGroup(sock, g.id || g.remoteJid).catch(() => { }); // Desactivado para minimizar tráfico
+
+                        // Sincronización controlada al entrar a nuevos grupos o al iniciar
+                        autoSyncGroup(sock, g.id || g.remoteJid).catch(() => { });
                     });
                 });
             }

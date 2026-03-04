@@ -9,13 +9,20 @@ module.exports = async (sock, contacts) => {
     try {
         let count = 0;
         for (const contact of contacts) {
-            const jid = contact.id;
-            const lid = contact.lid;
+            const jid = contact.id; // Puede ser PN o LID
+            const lid = contact.lid; // El alias de ID técnico
 
-            // Si tenemos ambos y son del tipo correcto, los guardamos en el mapa
-            if (jid && lid && jid.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
-                saveJidMap(lid, jid);
-                count++;
+            if (jid && lid && jid !== lid) {
+                const isJidPN = jid.endsWith('@s.whatsapp.net');
+                const isLidTechnical = lid.endsWith('@lid');
+
+                if (isJidPN && isLidTechnical) {
+                    saveJidMap(lid, jid);
+                    count++;
+                } else if (jid.endsWith('@lid') && lid.endsWith('@s.whatsapp.net')) {
+                    saveJidMap(jid, lid);
+                    count++;
+                }
             }
         }
         if (count > 0) {

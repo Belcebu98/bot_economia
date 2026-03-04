@@ -13,13 +13,9 @@ module.exports = {
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
-        if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden cambiar el estado del grupo.', [m.sender || m.key.participant || m.participant], {quoted: m});
-        }
-
         const action = args[0]?.toLowerCase();
         if (action !== 'abrir' && action !== 'cerrar') {
-            return professionalResponse(sock, chat, '⚠️ Usa: *!grupo abrir* o *!grupo cerrar*', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, chat, '⚠️ Usa: *!grupo abrir* o *!grupo cerrar*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const state = action === 'abrir' ? 'not_announcement' : 'announcement';
@@ -28,7 +24,7 @@ module.exports = {
             await sock.groupSettingUpdate(chat, state);
             await professionalResponse(sock, chat, `✅ Grupo ${action === 'abrir' ? 'Abierto' : 'Cerrado'} con éxito.`);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude cambiar el estado del grupo. Asegúrate de que soy Admin.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            await professionalResponse(sock, chat, '❌ Error: No pude cambiar el estado del grupo. Asegúrate de que soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

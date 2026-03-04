@@ -21,11 +21,13 @@ module.exports = {
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant;
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO (Sea LID o PN) ---
+        let realVictim = victim;
+        const found = findParticipant(participants, victim);
+        if (found) {
+            realVictim = found.id;
+        } else {
+            realVictim = resolveJid(victim);
         }
         const num = getCleanNumber(realVictim);
 

@@ -1,5 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -18,10 +18,12 @@ module.exports = {
         const victim = getTarget(m);
         if (!victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para quitarle la advertencia.', [sender], { quoted: m });
 
-        let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === victim || p.lid === realVictim);
-            if (p?.id) realVictim = p.id;
+        let realVictim = victim;
+        const found = findParticipant(participants, victim);
+        if (found) {
+            realVictim = found.id;
+        } else {
+            realVictim = resolveJid(victim);
         }
         const num = getCleanNumber(realVictim);
 

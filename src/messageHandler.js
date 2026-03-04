@@ -80,11 +80,17 @@ async function processSingleMessage(sock, m, type, commands) {
             return;
         }
 
+        // --- 🧠 MEJORA: APREDIZAJE ACTIVO DE LIDs ---
         if (realSender.endsWith('@lid') && isGroup) {
             const meta = getCachedMetadataOnly(chat);
             if (meta?.participants) {
                 const p = meta.participants.find(part => part.lid === realSender || part.id === realSender);
-                if (p && p.id && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
+                if (p && p.id && p.id.endsWith('@s.whatsapp.net')) {
+                    const pn = p.id;
+                    logger.debug(`[LID Mapper] Mapeando ${realSender} -> ${pn} desde cache de grupo.`);
+                    saveJidMap(realSender, pn);
+                    realSender = pn;
+                }
             }
         }
 

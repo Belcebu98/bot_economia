@@ -20,15 +20,14 @@ module.exports = {
         const victim = getTarget(m);
         if (!victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para advertir.', [sender], { quoted: m });
 
-        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO ---
+        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO (Sea LID o PN) ---
         let realVictim = victim;
-        let resolvedPN = resolveJid(victim);
-
-        const p = participants.find(part =>
-            part.id === victim || part.lid === victim ||
-            part.id === resolvedPN || part.lid === resolvedPN
-        );
-        if (p?.id) realVictim = p.id; else realVictim = resolvedPN;
+        const found = findParticipant(participants, victim);
+        if (found) {
+            realVictim = found.id;
+        } else {
+            realVictim = resolveJid(victim);
+        }
         const num = getCleanNumber(realVictim);
 
         if (num === getCleanNumber(sender)) return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [sender], { quoted: m });
