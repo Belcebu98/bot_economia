@@ -14,9 +14,18 @@ module.exports = {
             return professionalResponse(sock, chat, '⚠️ Uso: *!ruleta [rojo|negro|verde] [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        const color = args[0].toLowerCase();
+        let color = args[0].toLowerCase();
+
+        // Soporte bilingüe
+        const colorMap = {
+            'red': 'rojo',
+            'black': 'negro',
+            'green': 'verde'
+        };
+        if (colorMap[color]) color = colorMap[color];
+
         if (!['rojo', 'negro', 'verde'].includes(color)) {
-            return professionalResponse(sock, chat, '⚠️ Colores válidos: *rojo*, *negro* o *verde*.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Colores válidos: *rojo (red)*, *negro (black)* o *verde (green)*.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const userNum = getCleanNumber(sender);

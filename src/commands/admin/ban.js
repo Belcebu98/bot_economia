@@ -1,5 +1,5 @@
-const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getGroupConfig, updateGroupConfig, resolveJid, getUser } = require('../../utils/db');
+const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -15,11 +15,15 @@ module.exports = {
         const victim = getTarget(m);
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
 
-        let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const metadata = await getCachedMetadata(sock, chat);
-            const p = metadata?.participants?.find(p => p.lid === victim || p.lid === realVictim);
-            if (p?.id) realVictim = p.id;
+        let realVictim = victim;
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const foundParticipant = findParticipant(participants, victim);
+
+        if (foundParticipant) {
+            realVictim = foundParticipant.id;
+        } else {
+            realVictim = resolveJid(victim);
         }
         const num = getCleanNumber(realVictim);
 
