@@ -28,7 +28,7 @@ module.exports = {
             '.fixwarns @user', '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)',
             '.infogp', '.kick @user', '.link', '.listmute', '.listwarns', '.mencionar (txt)',
             '.mute @user', '.promover @user', '.resetwarns @user', '.revoke',
-            '.setdesc (txt)', '.setgcpp', '.setname (txt)', '.unmute @user',
+            '.setdesc (txt)', '.setgcpp', '.setname (txt)',  '.top (texto)', '.unmute @user',
             '.unwarn @user', '.warn @user'
         ].sort();
 
@@ -52,7 +52,7 @@ module.exports = {
             '.mentirosas @user', '.micropene @user', '.ninfomana @user', '.otaku @user', '.pajero @user', '.patada @user',
             '.payasos @user', '.perfil @user', '.pescanova @user', '.pickme @user', '.psicopata @user',
             '.puta @user', '.rata @user', '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user',
-            '.top (texto)', '.toxicos @user', '.trans @user', '.vagos @user', '.virgen @user', '.yonkie @user',
+            '.toxicos @user', '.trans @user', '.vagos @user', '.virgen @user', '.yonkie @user',
             '.zorra @user'
         ].sort();
 
