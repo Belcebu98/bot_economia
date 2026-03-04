@@ -46,6 +46,17 @@ async function handleMessages(sock, { messages, type }, commands) {
     for (const m of messages) {
         if (!m.message) continue;
 
+        // --- 🛡️ SEGURIDAD INSTANTÁNEA (Pre-Cola) ---
+        // Esto permite que Mute, Anti-Link y Anti-ViewOnce actúen antes de que los comandos saturen la CPU
+        if (!m.key.fromMe) {
+            try {
+                const isHandled = await checkSecurity(sock, m);
+                if (isHandled) continue; // Si la seguridad lo borró, no lo procesamos más
+            } catch (err) {
+                logger.error(`Error en Seguridad (Pre-Cola): ${err.message}`);
+            }
+        }
+
         messageQueue.push({ sock, m, type, commands });
     }
 
@@ -172,10 +183,7 @@ async function processSingleMessage(sock, m, type, commands) {
         // --- 📊 ESTADÍSTICAS ---
         updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid, null);
 
-        // --- 🛡️ SEGURIDAD ---
-        if (!fromMe) {
-            if (await checkSecurity(sock, m)) return;
-        }
+        // (Seguridad ahora se procesa en handleMessages antes de entrar a la cola)
 
         if (isGroup) {
             const groupConfig = getGroupConfig(chat);

@@ -79,7 +79,7 @@ async function serializeMessage(sock, m) {
     const msgData = m.message[msgType] || {};
 
     // Check if message has media directly
-    m.hasMedia = !!(msgData.imageMessage || msgData.videoMessage || msgData.documentMessage || msgData.audioMessage || msgData.stickerMessage);
+    m.hasMedia = !!(msgData.imageMessage || msgData.videoMessage || msgData.documentMessage || msgData.audioMessage || msgData.stickerMessage || msgData.gifPlayback);
 
     // Setup quote object natively
     m.quoted = null;
