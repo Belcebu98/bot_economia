@@ -65,6 +65,13 @@ module.exports = {
         const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';
         const DECO_BOT = '╰━━━━━━━━━━━━━━━━━━━━━╯\n';
 
+        // Calcular Uptime (Igual que en menu.js)
+        const upMs = Date.now() - (global.startTime || Date.now());
+        const s = Math.floor((upMs / 1000) % 60);
+        const mn = Math.floor((upMs / (1000 * 60)) % 60);
+        const h = Math.floor((upMs / (1000 * 60 * 60)) % 24);
+        const up = `${h > 0 ? `${h}h ` : ''}${mn}m ${s}s`;
+
         const title = `⭐ TOP 10: ${topic.toUpperCase()} ⭐`;
         let text = `╔═ 「 *RANKING* 」\n`;
         text += `${DECO_MID}`;
@@ -74,7 +81,8 @@ module.exports = {
         // Cargar imagen de top si existe
         let thumb = null;
         try {
-            const imgPath = path.join(__dirname, '../../../assets/top.png');
+            // Usamos path.resolve(process.cwd()) para ser independientes del directorio del archivo
+            const imgPath = path.resolve(process.cwd(), 'assets', 'top.png');
             if (fs.existsSync(imgPath)) {
                 thumb = fs.readFileSync(imgPath);
             }
@@ -85,7 +93,7 @@ module.exports = {
             contextInfo: {
                 externalAdReply: {
                     title: title,
-                    body: `Bot Activo : ${config.botName || 'Jaime'}`,
+                    body: `Bot activo : ${up}`,
                     thumbnail: thumb,
                     mediaType: 1,
                     renderLargerThumbnail: true
