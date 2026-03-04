@@ -16,15 +16,15 @@ module.exports = {
         let customText = args.join(' ');
         if (!customText) {
             const q = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-            customText = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || 'El grupo esta muriendo hablar';
+            customText = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '𝗘𝗟 𝗚𝗥𝗨𝗣𝗢 𝗘𝗦𝗧𝗔 𝗠𝗨𝗥𝗜𝗘𝗡𝗗𝗢 𝗛𝗔𝗕𝗟𝗔𝗥';
         }
 
         const mentions = meta.participants.map(p => p.id || p.lid);
 
-        let text = `${customText}\n\n`;
-        text += `╔\n`;
+        let text = `*${customText}*\n\n`;
+        text += `╔ Bot - Invencibles\n`;
         text += meta.participants.map(p => `╟ @${(p.id || p.lid).split('@')[0]}`).join('\n');
-        text += `\n╚`;
+        text += `\n╚ Bot - Invencibles`;
 
         await professionalResponse(sock, chat, text, mentions, { quoted: m });
     }
