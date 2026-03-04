@@ -15,7 +15,7 @@ module.exports = {
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
 
         let realVictim = victim;
-        const metadata = await getCachedMetadata(sock, chat);
+        let metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
         const found = findParticipant(participants, victim);
         if (found) {
