@@ -63,9 +63,7 @@ module.exports = {
             admin = isAdmin(participants, sender);
         }
 
-        const displaySender = isGroup
-            ? getDisplayNumber(sender, participants)
-            : `@${sender.split('@')[0].split(':')[0]}`;
+        const displaySender = getDisplayNumber(sender, participants);
 
         // ===================================
         // ✨ DISEÑO PREMIUM DEL MENÚ ✨

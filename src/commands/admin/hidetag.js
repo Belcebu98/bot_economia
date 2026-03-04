@@ -20,8 +20,7 @@ module.exports = {
         const mentions = [];
 
         participants.forEach(p => {
-            mentions.push(p.id);
-            if (p.lid) mentions.push(p.lid);
+            if (p.id) mentions.push(p.id);
         });
 
         // HideTag no lista los números en el texto, solo los mete en mentions

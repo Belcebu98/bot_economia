@@ -24,7 +24,7 @@ module.exports = {
         if (bannedUsers.length === 0) {
             content = 'No hay usuarios baneados globalmente.';
         } else {
-            content = bannedUsers.map(u => `• ${u.name || 'Usuario'} (@${u.id})`).join('\n');
+            content = bannedUsers.map(u => `• ${getDisplayNumber(u.id + '@s.whatsapp.net')}`).join('\n');
             mentions = bannedUsers.map(u => u.id + '@s.whatsapp.net');
         }
 
