@@ -35,19 +35,23 @@ class MessageQueue {
             const { sock, chat, content, options, resolve, reject } = this.queue.shift();
 
             try {
-                // 1. Simulación Humana (Lanzar en paralelo, NO esperar)
+                const isInstant = options.instant === true;
+
+                // 1. Simulación Humana (Solo si no es instantáneo)
                 if (options.quoted?.key) {
                     sock.readMessages([options.quoted.key]).catch(() => { });
                 }
-                sock.sendPresenceUpdate('composing', chat).catch(() => { });
 
-                // 2. Delay aleatorio mínimo (solo para evitar colisión de sockets puros)
-                const delayMs = Math.floor(Math.random() * (this.maxDelay - this.minDelay + 1)) + this.minDelay;
-                await new Promise(res => setTimeout(res, delayMs));
+                if (!isInstant) {
+                    sock.sendPresenceUpdate('composing', chat).catch(() => { });
+                    // 2. Delay aleatorio mínimo (solo para evitar colisión de sockets puros)
+                    const delayMs = Math.floor(Math.random() * (this.maxDelay - this.minDelay + 1)) + this.minDelay;
+                    await new Promise(res => setTimeout(res, delayMs));
+                }
 
                 // 3. Enviar mensaje 
                 const result = await sock.sendMessage(chat, content, options);
-                sock.sendPresenceUpdate('paused', chat).catch(() => { });
+                if (!isInstant) sock.sendPresenceUpdate('paused', chat).catch(() => { });
 
                 resolve(result);
             } catch (err) {

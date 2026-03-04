@@ -95,6 +95,7 @@ module.exports = {
 
         const options = {
             quoted: m,
+            instant: true,
             contextInfo: {
                 externalAdReply: {
                     title: title,

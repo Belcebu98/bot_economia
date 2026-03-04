@@ -488,7 +488,11 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
 
     // Usar la cola de mensajes para enviar de forma segura y natural
     const queue = require('./queue');
-    return queue.enqueue(sock, chat, content, { quoted, ...otherOptions });
+    return queue.enqueue(sock, chat, content, {
+        quoted,
+        ...otherOptions,
+        instant: options.instant !== false // Default true, allow explicit false
+    });
 };
 
 module.exports = {
