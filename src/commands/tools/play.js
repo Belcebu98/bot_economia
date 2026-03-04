@@ -25,21 +25,45 @@ module.exports = {
 
         try {
             const fs = require('fs');
-            // Le decimos al Downloader que SÓLO baje el archivo si 'wantsAudio' es verdadero
             const result = await playYouTube(query, wantsAudio);
 
-            let footerText = wantsAudio ? `✅ Archivo MP3 Extraído` : `💡 Para bajar el MP3 escribe: !play audio ${query}`;
+            // Calcular Uptime
+            const upMs = Date.now() - (global.startTime || Date.now());
+            const s = Math.floor((upMs / 1000) % 60);
+            const mn = Math.floor((upMs / (1000 * 60)) % 60);
+            const h = Math.floor((upMs / (1000 * 60 * 60)) % 24);
+            const up = `${h > 0 ? `${h}h ` : ''}${mn}m ${s}s`;
+
+            const sectionTitle = wantsAudio ? 'AUDIO DOWNLOADER' : 'YOUTUBE MUSIC';
+            const footerText = wantsAudio ? `✅ Archivo MP3 Enviado` : `💡 Bajar MP3: *.play audio ${query}*`;
 
             const caption = style.section(
-                'Music Downloader',
-                `🎧 *Encontrado:* ${result.title}\n👤 *Canal:* ${result.channel}\n⏱️ *Duración:* ${result.duration}\n👁️ *Vistas:* ${result.views}\n🔗 *Link:* ${result.url}\n\n${footerText}`
+                sectionTitle,
+                `📝 *Título:* ${result.title}\n` +
+                `� *Publicado:* ${result.published || 'Desconocido'}\n` +
+                `👁️ *Vistas:* ${result.views}\n` +
+                `⏱️ *Duración:* ${result.duration}\n` +
+                `🔗 *Enlace:* ${result.url}\n\n` +
+                `${footerText}`
             );
 
-            // Enviar miniatura como aviso de texto
-            await sock.sendMessage(m.key.remoteJid, {
-                image: { url: result.thumbnail },
-                caption: caption
-            }, { quoted: m });
+            // Opciones Premium con externalAdReply (Igual que .menu y .top)
+            const options = {
+                quoted: m,
+                instant: true,
+                contextInfo: {
+                    externalAdReply: {
+                        title: 'Youtube Music',
+                        body: `Bot activo : ${up}`,
+                        thumbnailUrl: result.thumbnail,
+                        mediaType: 1,
+                        renderLargerThumbnail: true
+                    }
+                }
+            };
+
+            // Enviar respuesta profesional
+            await professionalResponse(sock, m.key.remoteJid, caption, [m.sender], options);
 
             // Solo enviamos y borramos si el usuario pidió descagar el audio físicamente
             if (wantsAudio && result.tmpFilePath) {
