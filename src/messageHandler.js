@@ -1,5 +1,5 @@
 const { resolveJid, saveJidMap, updateUserStats, getGroupConfig, getGlobalConfig, getUser } = require('./utils/db');
-const { isOwner, isAdmin, getCleanNumber, getCachedMetadataOnly } = require('./utils/group');
+const { isOwner, isAdmin, getCleanNumber, getCachedMetadataOnly, getCachedMetadata } = require('./utils/group');
 const logger = require('./utils/logger');
 const checkSecurity = require('./events/messages');
 const config = require('./config/index');
@@ -71,13 +71,58 @@ async function processSingleMessage(sock, m, type, commands) {
         m.isOwner = owner;
 
         // --- 🔎 METADATA INTELIGENTE (RAM FAST) ---
-        const meta = getCachedMetadataOnly(chat);
+        let meta = getCachedMetadataOnly(chat);
+        if (isGroup && !meta) {
+            // si no había nada en caché, forzamos una petición (async)
+            meta = await getCachedMetadata(sock, chat).catch(() => null);
+        }
+
         if (isGroup && meta) {
             m.metadata = meta;
-            m.participants = meta.participants || [];
-            m.admins = m.participants.filter(p => p.admin || p.isAdmin);
+
+            // mapeo id/jid con filtro anti-ghost (idéntico a parser.js)
+            m.participants = (meta.participants || []).map(p => {
+                const id = p.id || p.jid || p.lid;
+                let jid = resolveJid(id);
+
+                const pnDigits = jid.split('@')[0].replace(/\D/g, '');
+                const idDigits = id.split('@')[0].replace(/\D/g, '');
+                if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
+
+                return { id, jid };
+            });
+
+            m.admins = (meta.participants || [])
+                .filter(p => p.admin === 'admin' || p.admin === 'superadmin')
+                .map(p => {
+                    const id = p.id || p.jid || p.lid;
+                    let jid = resolveJid(id);
+
+                    const pnDigits = jid.split('@')[0].replace(/\D/g, '');
+                    const idDigits = id.split('@')[0].replace(/\D/g, '');
+                    if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
+
+                    return { id, jid };
+                });
+
             m.isAdmin = isAdmin(m.participants, realSender);
-        } else if (isGroup) {
+
+            // --- 💾 Guardar participantes en la BD para nombres y resoluciones futuras ---
+            for (const p of meta.participants || []) {
+                try {
+                    const id = p.id || p.jid || p.lid;
+                    const lid = p.lid || (id && id.endsWith('@lid') ? id : null);
+                    const pn = resolveJid(id);
+                    const clean = (pn || id || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+                    if (clean) {
+                        // actualiza o crea perfil; no contamos comandos (false)
+                        await updateUserStats(clean, false, p.notify || p.name || null, lid, chat);
+                    }
+                } catch (e) {
+                    // no interrumpimos el flujo si algo falla
+                }
+            }
+        } else {
             m.metadata = null;
             m.participants = [];
             m.admins = [];
