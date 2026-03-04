@@ -20,7 +20,7 @@ module.exports = {
         if (!text) return professionalResponse(sock, chat, '⚠️ Escribe un mensaje o responde a uno.', [m.sender || m.key.participant], { quoted: m });
 
         const mentions = meta.participants.map(p => p.id || p.lid);
-        await professionalResponse(sock, chat, `📢 *ADMIN:*\n\n${text}`, mentions, {});
+        await professionalResponse(sock, chat, text, mentions, {});
 
         try { await sock.sendMessage(chat, { delete: m.key }); } catch (e) { }
     }
