@@ -111,6 +111,50 @@ const getCleanNumber = (jid) => {
 };
 
 /**
+ * Busca un participante en la lista usando resolución difusa de JID y LID.
+ * Retorna el objeto participante y su ID real registrado en el grupo.
+ */
+const findParticipant = (participants, jid) => {
+    if (!participants || !Array.isArray(participants) || participants.length === 0 || !jid) return null;
+
+    const { resolveJid } = require('./db');
+    const jidStr = jid.toString();
+    const resolvedJid = resolveJid(jidStr);
+    const targetPN = getCleanNumber(resolvedJid);
+
+    let match = participants.find(p => {
+        const pId = p.id || p.jid;
+        if (!pId) return false;
+
+        const pResolved = resolveJid(pId);
+        if (pResolved === resolvedJid || pId === resolvedJid || pId === jidStr) return true;
+
+        if (p.lid) {
+            const pLidResolved = resolveJid(p.lid);
+            if (pLidResolved === resolvedJid || p.lid === resolvedJid || p.lid === jidStr) return true;
+        }
+
+        const cleanPId = getCleanNumber(pId);
+        if (targetPN && cleanPId === targetPN) return true;
+
+        return false;
+    });
+
+    if (!match && targetPN) {
+        match = participants.find(p => (p.id || p.jid || "").includes(targetPN));
+    }
+
+    if (match) {
+        return {
+            participant: match,
+            id: match.id || match.jid
+        };
+    }
+
+    return null;
+};
+
+/**
  * Verifica si un usuario es administrador del grupo u Owner del bot.
  */
 const isAdmin = (participants, jid) => {
@@ -121,48 +165,12 @@ const isAdmin = (participants, jid) => {
     // 1. EL DUEÑO SIEMPRE ES ADMIN (Check rápido inicial)
     if (isOwner(jidStr, config.owners)) return true;
 
-    if (!participants || !Array.isArray(participants) || participants.length === 0) return false;
-
-    // 2. Normalizar el JID para búsqueda
-    const resolvedJid = resolveJid(jidStr);
-    const targetPN = getCleanNumber(resolvedJid);
-    const targetLID = resolvedJid.endsWith('@lid') ? resolvedJid : (jidStr.endsWith('@lid') ? jidStr : null);
-
-    // 3. Buscar por PN o por LID (Fuzzy matching para identidades)
-    const found = participants.find(p => {
-        const pId = p.id || p.jid;
-        if (!pId) return false;
-
-        // Comprobación de identidad resuelta (Piedra angular de la detección)
-        const pResolved = resolveJid(pId);
-        if (pResolved === resolvedJid || pId === resolvedJid || pId === jidStr) return true;
-
-        if (p.lid) {
-            const pLidResolved = resolveJid(p.lid);
-            if (pLidResolved === resolvedJid || p.lid === resolvedJid || p.lid === jidStr) return true;
-        }
-
-        // Rescate por número limpio (por si el Mapping aún no es perfecto)
-        const cleanPId = getCleanNumber(pId);
-        if (targetPN && cleanPId === targetPN) return true;
-
-        return false;
-    });
-
-    if (!found) {
-        // Fallback final: Búsqueda parcial por número en el JID
-        if (targetPN) {
-            const retryMatch = participants.find(p => (p.id || p.jid || "").includes(targetPN));
-            if (retryMatch) {
-                const adminStatus = retryMatch.admin || retryMatch.isAdmin || retryMatch.is_admin;
-                return adminStatus === 'admin' || adminStatus === 'superadmin' || adminStatus === true;
-            }
-        }
-        return false;
-    }
+    const found = findParticipant(participants, jidStr);
+    if (!found) return false;
 
     // 4. Comprobar rango de WhatsApp
-    const adminStatus = found.admin || found.isAdmin || found.is_admin || found.rank;
+    const p = found.participant;
+    const adminStatus = p.admin || p.isAdmin || p.is_admin || p.rank;
     return (
         adminStatus === 'admin' ||
         adminStatus === 'superadmin' ||
@@ -478,5 +486,5 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
 module.exports = {
     getCleanNumber, isAdmin, isOwner, isSupremeOwner, getTarget, botAdmin, formatPhoneNumber, getDisplayNumber, getCachedMetadata,
     getCachedMetadataOnly,
-    invalidateMetadataCache, professionalResponse
+    invalidateMetadataCache, professionalResponse, findParticipant
 };

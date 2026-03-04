@@ -119,27 +119,27 @@ async function serializeMessage(sock, m) {
 
             // --- 🧠 MAPEO PROFESIONAL (Sugerencia del amigo) ---
             // Limpiamos los objetos para que tengan la estructura exacta que el usuario quiere ver en el eval
-            m.participants = (metadata.participants || []).map(p => {
+            m.participants = (metadata?.participants || []).map(p => {
                 const id = p.id || p.jid || p.lid;
                 let jid = resolveJid(id);
 
                 // --- 🛡️ FILTRO ANTI-GHOST (Sugerencia del amigo) ---
-                const pnDigits = jid.split('@')[0].replace(/\D/g, '');
-                const idDigits = id.split('@')[0].replace(/\D/g, '');
+                const pnDigits = (jid || '').split('@')[0].replace(/\D/g, '');
+                const idDigits = (id || '').split('@')[0].replace(/\D/g, '');
                 if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
 
                 return { id, jid };
             });
 
-            m.admins = (metadata.participants || [])
-                .filter(p => p.admin === 'admin' || p.admin === 'superadmin')
+            m.admins = (metadata?.participants || [])
+                .filter(p => p.admin === 'admin' || p.admin === 'superadmin' || p.isAdmin || p.isSuperAdmin)
                 .map(p => {
                     const id = p.id || p.jid || p.lid;
                     let jid = resolveJid(id);
 
                     // --- 🛡️ FILTRO ANTI-GHOST ---
-                    const pnDigits = jid.split('@')[0].replace(/\D/g, '');
-                    const idDigits = id.split('@')[0].replace(/\D/g, '');
+                    const pnDigits = (jid || '').split('@')[0].replace(/\D/g, '');
+                    const idDigits = (id || '').split('@')[0].replace(/\D/g, '');
                     if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
 
                     return { id, jid };

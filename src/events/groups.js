@@ -24,8 +24,9 @@ module.exports = async (sock, update) => {
             return; // Detener flujo para no llamar metadata (podría causar crash si el bot ya no está)
         }
 
-        const meta = await sock.groupMetadata(id);
-        if (meta.participants) {
+        const { getCachedMetadata } = require('../utils/group');
+        const meta = await getCachedMetadata(sock, id);
+        if (meta && meta.participants) {
             meta.participants.forEach(p => {
                 if (p.id && p.lid && p.id.endsWith('@s.whatsapp.net') && p.lid.endsWith('@lid')) {
                     saveJidMap(p.lid, p.id);

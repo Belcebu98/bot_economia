@@ -31,12 +31,20 @@ function startHealthCheck(sock) {
 
     healthInterval = setInterval(async () => {
         try {
-            if (!sock?.ws || sock.ws.readyState !== 1) { // 1 = OPEN
-                logger.warn('[HealthCheck] El socket se ha quedado congelado o cerrado sin avisar. Forzando reconexión...');
-                clearInterval(healthInterval);
-                connectionRetries++;
-                const delay = getReconnectDelay(connectionRetries);
-                reconnectTimer = setTimeout(() => startBot(), delay);
+            // En las nuevas versiones de Baileys, el WebSocket está en sock.ws y puede que no exponga readyState de la misma forma,
+            // o que la comprobación estricta !== 1 falle si es un proxy.
+            // Alternativa: Si el socket fuera null o estuviera cerrado, la librería emitiría 'connection.update' con 'close'.
+            // Haremos un ping manual o comprobaremos si la sesión sigue viva internamente.
+            if (sock && sock.ws) {
+                const state = sock.ws.readyState;
+                // 1 = OPEN. Si es undefined, no podemos asegurar que esté cerrado, así que no forzamos.
+                if (state !== undefined && state !== 1) {
+                    logger.warn(`[HealthCheck] WebSocket state is ${state}, not OPEN. Forzando reconexión...`);
+                    clearInterval(healthInterval);
+                    connectionRetries++;
+                    const delay = getReconnectDelay(connectionRetries);
+                    reconnectTimer = setTimeout(() => startBot(), delay);
+                }
             }
         } catch (e) {
             logger.error(`[HealthCheck] Error: ${e.message}`);

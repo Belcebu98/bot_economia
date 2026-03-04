@@ -1,5 +1,5 @@
 const { resolveJid } = require('../../utils/db');
-const { isAdmin, getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse } = require('../../utils/group');
+const { isAdmin, getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse, findParticipant } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 const logger = require('../../utils/logger');
@@ -33,21 +33,14 @@ module.exports = {
         // Si es una Comunidad, será su @lid, hacerle un remove por su número real lanzará 404.
 
         let realVictim = victim;
-        let resolvedPN = resolveJid(victim);
+        const foundParticipant = findParticipant(participants, victim);
 
-        // Buscar el usuario en la lista de participantes a toda costa
-        const p = participants.find(part =>
-            part.id === victim ||
-            part.lid === victim ||
-            part.id === resolvedPN ||
-            part.lid === resolvedPN
-        );
-
-        if (p?.id) {
+        if (foundParticipant) {
             // ✅ USAMOS EL ID EXACTO DEL GRUPO (Sea LID o PN)
-            realVictim = p.id;
+            realVictim = foundParticipant.id;
         } else {
             // Fallback (por si el caché estaba muy desactualizado)
+            let resolvedPN = resolveJid(victim);
             realVictim = resolvedPN;
         }
 
@@ -61,15 +54,6 @@ module.exports = {
 
         // Ejecutar
         try {
-            // Asegurarnos de tener un JID bien formado (resolver LID -> PN si es necesario)
-            try {
-                const { resolveJid: _resolve } = require('../../utils/db');
-                if (realVictim && typeof realVictim === 'string') {
-                    realVictim = _resolve(realVictim) || realVictim;
-                }
-            } catch (errResolve) {
-                // no fatal, continuamos con el valor original
-            }
 
             const response = await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
 

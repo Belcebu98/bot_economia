@@ -1,4 +1,4 @@
-const { isAdmin, isOwner, botAdmin, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse } = require('../../utils/group');
+const { isAdmin, isOwner, botAdmin, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse, findParticipant } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
 const config = require('../../config/index');
 const style = require('../../utils/style');
@@ -29,13 +29,15 @@ module.exports = {
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
         // --- 🔎 IDENTIDAD EXACTA DEL GRUPO ---
         let realVictim = victim;
-        let resolvedPN = resolveJid(victim);
+        const foundParticipant = findParticipant(participants, victim);
 
-        const p = participants.find(part =>
-            part.id === victim || part.lid === victim ||
-            part.id === resolvedPN || part.lid === resolvedPN
-        );
-        if (p?.id) realVictim = p.id; else realVictim = resolvedPN;
+        if (foundParticipant) {
+            realVictim = foundParticipant.id;
+        } else {
+            // Fallback
+            let resolvedPN = resolveJid(victim);
+            realVictim = resolvedPN;
+        }
 
         // Protección: validar si ya es admin
         if (isAdmin(participants, realVictim)) {

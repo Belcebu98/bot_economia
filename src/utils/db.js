@@ -61,21 +61,36 @@ class LowDatabase {
 
     write(data) {
         if (!this.db) return;
+
+        let hasChanges = false;
+
         const transaction = this.db.transaction((currentData) => {
             for (const section of this.sections) {
                 const content = currentData[section] || {};
-                this.stmts.set.run(section, JSON.stringify(content));
+                const stringified = JSON.stringify(content);
+
+                // Solo escribir si el contenido cambió (Ahorra MUCHÍSIMOS recursos de disco)
+                if (this._lastWrites[section] !== stringified) {
+                    this.stmts.set.run(section, stringified);
+                    this._lastWrites[section] = stringified;
+                    hasChanges = true;
+                }
             }
         });
 
         try {
             transaction(data);
+            if (hasChanges) {
+                // logger.debug('[DB] Guardado en disco realizado (hubo cambios).');
+            }
         } catch (error) {
-            logger.error('Error escribiendo en SQLite:', error);
+            logger.error(`Error escribiendo en SQLite: ${error?.stack || error?.message || error}`);
         }
     }
 
     start() {
+        this._lastWrites = {}; // Cache de los últimos strings guardados
+
         // Inicializar estructura básica inmediatamente para evitar race conditions
         global.db = global.db || {};
         for (const section of this.sections) {
@@ -85,6 +100,7 @@ class LowDatabase {
         const content = this.read();
         for (const section of this.sections) {
             global.db[section] = { ...global.db[section], ...content[section] };
+            this._lastWrites[section] = JSON.stringify(global.db[section]);
         }
 
         // --- 🔄 MIGRACIÓN ÚNICA (database.json -> SQLite) ---
@@ -116,9 +132,10 @@ class LowDatabase {
             delete g.lastSync;
         }
 
-        // Guardado automático cada 10 segundos para mayor seguridad en producción
-        this.interval = setInterval(() => this.write(global.db), 10000);
-        logger.info('✨ Motor de Base de Datos SQLite Activo.');
+        // Guardado automático cada 30 segundos (antes 10) para aliviar más la carga. 
+        // Como ahora verifica si hay cambios, es seguro subir el tiempo garantizando rendimiento.
+        this.interval = setInterval(() => this.write(global.db), 30000);
+        logger.info('✨ Motor de Base de Datos SQLite Optimizado Activo.');
     }
 }
 
