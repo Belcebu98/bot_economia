@@ -1,22 +1,18 @@
 const axios = require('axios');
 
 /**
- * Servicio genérico para descargas de redes sociales usando APIs gratuitas
- * Estas APIs pueden cambiar, así que abstraemos la lógica aquí.
+ * Servicio genérico para descargas de redes sociales usando APIs gratuitas (Actualizado 2024-2025)
  */
 
-// Usamos APIs públicas populares en la comunidad de bots
 const APIS = {
-    siput: 'https://api.siputzx.my.id/api/d',
-    delirius: 'https://deliriusapi-official.vercel.app/download',
-    vany: 'https://api.vany.id/api/download',
-    mirror_yt: 'https://api.lolhuman.xyz/api/ytplay'
+    lolhuman: 'https://api.lolhuman.xyz/api/ytplay?apikey=free',
+    botcahx: 'https://api.botcahx.eu.org/api/download/ytmp3',
+    yanzbotz: 'https://api.yanzbotz.my.id/api/downloader/youtube',
+    betabotz: 'https://api.betabotz.org/api/download/ytmp3',
 };
 
 /**
  * Descarga de TikTok sin Marca de Agua
- * @param {string} url - El enlace del Tiktok
- * @returns {object} { title, videoUrl, author }
  */
 async function downloadTikTok(url) {
     try {
@@ -25,47 +21,44 @@ async function downloadTikTok(url) {
         const data = res.data;
 
         if (data.code !== 0 || !data.data) {
-            throw new Error("El video es privado, ha sido eliminado o el enlace no es válido.");
+            throw new Error("El video es privado o el enlace no es válido.");
         }
 
         return {
             title: data.data.title || "Video de TikTok",
-            videoUrl: data.data.play, // MP4 sin marca de agua
+            videoUrl: data.data.play,
             author: data.data.author?.nickname || "Usuario",
             audioUrl: data.data.music
         };
     } catch (error) {
         console.error("[Downloader - TikTok]:", error.message);
-        throw new Error("No se pudo extraer el TikTok. Verifica que el enlace sea público.");
+        throw new Error("No se pudo extraer el TikTok.");
     }
 }
 
 /**
- * Descarga y búsqueda de Spotify con Resiliencia Extrema
- * @param {string} query - Puede ser link o término de búsqueda
+ * Descarga y búsqueda de Spotify con Resiliencia Extrema (Titan Mesh)
  */
 async function downloadSpotify(query) {
     const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
 
-    // INTENTO 1: Delirius API
+    // Intento con Lolhuman
     try {
-        const res = await axios.get(`${APIS.delirius}/spotify?q=${encodeURIComponent(query)}`, { headers });
-        if (res.data?.status && res.data?.data?.url) {
+        const res = await axios.get(`${APIS.lolhuman}&query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        if (res.data?.status === 200 && res.data?.result?.link) {
             return {
-                title: res.data.data.title,
-                artist: res.data.data.artist,
-                thumbnail: res.data.data.image,
-                downloadUrl: res.data.data.url
+                title: res.data.result.title,
+                artist: "",
+                thumbnail: res.data.result.thumbnail,
+                downloadUrl: res.data.result.link
             };
         }
-    } catch (e) {
-        console.warn(`[Downloader - Spotify] Delirius falló. Probando Siput...`);
-    }
+    } catch (e) { console.warn(`[Titan-Mesh] Spotify Lolhuman falló.`); }
 
-    // INTENTO 2: Siput API
+    // Intento con Botcahx
     try {
-        const res = await axios.get(`${APIS.siput}/spotify?url=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
-        const dl = res.data?.data?.download || res.data?.data?.url || res.data?.data?.dl;
+        const res = await axios.get(`${APIS.botcahx}/spotify?url=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        const dl = res.data?.data?.url || res.data?.data?.download || res.data?.data?.dl;
         if (dl) {
             return {
                 title: res.data?.data?.title || "Spotify Track",
@@ -74,16 +67,13 @@ async function downloadSpotify(query) {
                 downloadUrl: dl
             };
         }
-    } catch (e) {
-        console.error(`[Titan-Mesh] Spotify Siput falló: ${e.message}`);
-    }
+    } catch (e) { console.warn(`[Titan-Mesh] Spotify Botcahx falló.`); }
 
-    throw new Error("No se pudo extraer la canción de Spotify desde ninguna vía.");
+    throw new Error("No se pudo extraer de Spotify.");
 }
 
 /**
- * Búsqueda y Descarga Mp3 de YouTube (Motores de Extracción de Alta Potencia)
- * Aprovechamos yt-search para buscar los metadatos y yt-dlp como motor central local para no depender de REST APIs saturadas.
+ * Búsqueda y Descarga Mp3 de YouTube (Motores Titan Mesh V2)
  */
 async function playYouTube(query, downloadAudio = true) {
     try {
@@ -92,7 +82,7 @@ async function playYouTube(query, downloadAudio = true) {
         const path = require('path');
         const fs = require('fs');
 
-        // 1. Encontrar el Audio
+        // 1. Encontrar el Video
         const searchRes = await ytSearch(query);
         const video = searchRes.videos?.[0];
         if (!video) throw new Error("Canción no encontrada en YouTube.");
@@ -100,98 +90,75 @@ async function playYouTube(query, downloadAudio = true) {
         let tmpFile = null;
 
         if (downloadAudio) {
-            // 2. Resolver binario (yt-dlp.exe en Windows, yt-dlp en Linux)
             const isWin = process.platform === 'win32';
             const binName = isWin ? 'yt-dlp.exe' : 'yt-dlp';
-
-            // Buscar en root (../) o en el PATH del sistema
             let binPath = path.resolve(__dirname, '../../', binName);
-
-            if (!fs.existsSync(binPath)) {
-                // Fallback: tratar de usar el del sistema si no está en root
-                binPath = binName;
-            }
+            if (!fs.existsSync(binPath)) binPath = binName;
 
             tmpFile = path.resolve(__dirname, '../../tmp', `audio_${Date.now()}.mp3`);
-            // Asegurar que carpeta tmp existe
             const tmpDir = path.dirname(tmpFile);
             if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
             const ffmpegPath = require('ffmpeg-static');
             const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
 
+            let success = false;
+
+            // NIVEL 1: Motor Local yt-dlp
             try {
-                // NIVEL 1: Motor Local yt-dlp (Rápido y flexible)
                 await new Promise((resolve, reject) => {
                     execFile(binPath, [
-                        '--no-warnings',
-                        '--user-agent', headers['User-Agent'],
-                        '-x', '--audio-format', 'mp3',
-                        '--ffmpeg-location', ffmpegPath,
-                        '-o', tmpFile,
-                        video.url
+                        '--no-warnings', '--user-agent', headers['User-Agent'],
+                        '-x', '--audio-format', 'mp3', '--ffmpeg-location', ffmpegPath,
+                        '-o', tmpFile, video.url
                     ], (error) => {
                         if (error) return reject(new Error(`yt-dlp: ${error.message}`));
                         resolve(true);
                     });
                 });
-            } catch (localError) {
-                console.warn(`[Titan-Mesh] Bloqueo Local: ${localError.message}`);
+                success = true;
+            } catch (e) {
+                console.warn(`[Titan-Mesh] yt-dlp bloqueado localmente. Iniciando malla de APIs...`);
+            }
 
-                let success = false;
+            // NIVEL 2: Malla de APIs Externas
+            if (!success) {
+                const trials = [
+                    { name: 'Lolhuman', url: `${APIS.lolhuman}&query=${encodeURIComponent(video.url)}`, getLink: (d) => d?.result?.link || d?.result?.url },
+                    { name: 'Botcahx', url: `${APIS.botcahx}?url=${encodeURIComponent(video.url)}`, getLink: (d) => d?.data?.url || d?.data?.dl },
+                    { name: 'Yanzbotz', url: `${APIS.yanzbotz}?url=${encodeURIComponent(video.url)}`, getLink: (d) => d?.data?.url || d?.data?.dl },
+                    { name: 'Betabotz', url: `${APIS.betabotz}?url=${encodeURIComponent(video.url)}`, getLink: (d) => d?.result?.url || d?.result?.mp3 }
+                ];
 
-                // NIVEL 2: API Delirius YouTube
-                if (!success) {
+                for (const api of trials) {
                     try {
-                        const res = await axios.get(`${APIS.delirius}/ytmp3?url=${encodeURIComponent(video.url)}`, { headers, timeout: 15000 });
-                        const dl = res.data?.data?.download?.url || res.data?.data?.url;
+                        console.log(`📡 Probando vía ${api.name}...`);
+                        const res = await axios.get(api.url, { headers, timeout: 15000 });
+                        const dl = api.getLink(res.data);
                         if (dl) {
                             const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 30000 });
                             fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
                             success = true;
-                        } else throw new Error("No link in response");
-                    } catch (e) { console.warn(`[Titan-Mesh] Delirius falló: ${e.message}`); }
-                }
-
-                // NIVEL 3: API Siput YouTube
-                if (!success) {
-                    try {
-                        const res = await axios.get(`${APIS.siput}/youtube?url=${encodeURIComponent(video.url)}`, { headers, timeout: 15000 });
-                        const dl = res.data?.data?.dl || res.data?.data?.url;
-                        if (dl) {
-                            const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 30000 });
-                            fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
-                            success = true;
-                        } else throw new Error("No link in response");
-                    } catch (e) { console.warn(`[Titan-Mesh] Siput falló: ${e.message}`); }
-                }
-
-                // NIVEL 4: API Vany YouTube (Nuevo Refuerzo)
-                if (!success) {
-                    try {
-                        const res = await axios.get(`${APIS.vany}/youtube?url=${encodeURIComponent(video.url)}`, { headers, timeout: 15000 });
-                        const dl = res.data?.data?.url || res.data?.url;
-                        if (dl) {
-                            const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 30000 });
-                            fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
-                            success = true;
-                        } else throw new Error("No link in response");
-                    } catch (e) { console.warn(`[Titan-Mesh] Vany falló: ${e.message}`); }
-                }
-
-                // NIVEL 5: VÍA MAESTRA - Spotify Fallback Mesh
-                if (!success) {
-                    try {
-                        console.warn(`[Titan-Mesh] YouTube bloqueado. Activando Spotify Fallback Mesh...`);
-                        const spotify = await downloadSpotify(query);
-                        const audioRes = await axios.get(spotify.downloadUrl, { responseType: 'arraybuffer', headers, timeout: 45000 });
-                        fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
-                        success = true;
-                        console.log(`[Titan-Mesh] Spotify Fallback exitoso.`);
+                            console.log(`✅ [Titan-Mesh] Éxito vía ${api.name}`);
+                            break;
+                        }
                     } catch (e) {
-                        console.error(`[Titan-Mesh] Fallo Crítico Final: ${e.message}`);
-                        throw new Error(`Protección Extrema: Bloqueo total detectado en este VPS. Detalle: ${e.message}`);
+                        console.warn(`❌ [Titan-Mesh] Vía ${api.name} falló: ${e.message}`);
                     }
+                }
+            }
+
+            // NIVEL Final: Spotify Fallback
+            if (!success) {
+                try {
+                    console.warn(`[Titan-Mesh] YouTube 100% bloqueado. Activando Spotify Fallback Mesh...`);
+                    const spotify = await downloadSpotify(query);
+                    const audioRes = await axios.get(spotify.downloadUrl, { responseType: 'arraybuffer', headers, timeout: 45000 });
+                    fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                    success = true;
+                    console.log(`✅ [Titan-Mesh] Spotify Fallback exitoso.`);
+                } catch (e) {
+                    throw new Error("Protección Extrema: Ni YouTube ni Spotify permiten descargas en este VPS.");
                 }
             }
 
@@ -206,7 +173,7 @@ async function playYouTube(query, downloadAudio = true) {
             duration: video.timestamp,
             url: video.url,
             published: video.ago,
-            tmpFilePath: tmpFile, // Ruta local real absoluta (nulo si downloadAudio es false)
+            tmpFilePath: tmpFile,
         };
 
     } catch (error) {

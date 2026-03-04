@@ -2,9 +2,10 @@ const axios = require('axios');
 
 async function testConnectivity() {
     const apis = [
-        { name: 'Delirius', url: 'https://deliriusapi-official.vercel.app/download/ytmp3?url=https://www.youtube.com/watch?v=kJQP7kiw5Fk' },
-        { name: 'Siput', url: 'https://api.siputzx.my.id/api/d/youtube?url=https://www.youtube.com/watch?v=kJQP7kiw5Fk' },
-        { name: 'Vany', url: 'https://api.vany.id/api/download/youtube?url=https://www.youtube.com/watch?v=kJQP7kiw5Fk' },
+        { name: 'Lolhuman (Free)', url: 'https://api.lolhuman.xyz/api/ytplay?apikey=free&query=despacito' },
+        { name: 'Botcahx', url: 'https://api.botcahx.eu.org/api/download/ytmp3?url=https://www.youtube.com/watch?v=kJQP7kiw5Fk' },
+        { name: 'Yanzbotz', url: 'https://api.yanzbotz.my.id/api/downloader/youtube?url=https://www.youtube.com/watch?v=kJQP7kiw5Fk' },
+        { name: 'Betabotz', url: 'https://api.betabotz.org/api/download/ytmp3?url=https://www.youtube.com/watch?v=kJQP7kiw5Fk' },
         { name: 'Google (DNS Test)', url: 'https://8.8.8.8' }
     ];
 
