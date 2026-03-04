@@ -23,8 +23,7 @@ module.exports = {
 
         let text = `${customText}\n\n`;
         text += `╔\n`;
-        text += `╟\n`;
-        text += meta.participants.map(p => `@${(p.id || p.lid).split('@')[0]}`).join(' ');
+        text += meta.participants.map(p => `╟ @${(p.id || p.lid).split('@')[0]}`).join('\n');
         text += `\n╚`;
 
         await professionalResponse(sock, chat, text, mentions, { quoted: m });
