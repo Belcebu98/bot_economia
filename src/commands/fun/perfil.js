@@ -30,7 +30,6 @@ module.exports = {
         res += `🌍 *ESTADÍSTICAS GLOBALES:*\n`;
         res += `📩 Mensajes: ${user.countMsg || 0}\n`;
         res += `🕒 Visto: ${user.lastMsg ? new Date(user.lastMsg).toLocaleDateString() : 'Nunca'}\n`;
-        res += `🌟 Nivel: ${user.economy?.level || 1}`;
 
         const text = style.createCard('Perfil de Usuario', res);
         await professionalResponse(sock, chat, text, [victimJid], { quoted: m });

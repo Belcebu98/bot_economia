@@ -49,7 +49,7 @@ module.exports = {
                 const coins = 100 + Math.floor(Math.random() * 200);
                 const fraseObj = TRABAJOS[Math.floor(Math.random() * TRABAJOS.length)];
 
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, level: 1 };
+                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
 
                 userObj.economy.wallet += coins;
 

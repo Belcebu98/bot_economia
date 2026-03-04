@@ -18,7 +18,7 @@ module.exports = {
             return professionalResponse(sock, chat, '❌ Usuario no registrado en la base de datos.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        const economy = userProfile.economy || { wallet: 0, bank: 0, gems: 0, level: 1 };
+        const economy = userProfile.economy || { wallet: 0, bank: 0, gems: 0 };
 
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
@@ -28,7 +28,6 @@ module.exports = {
         text += `🏦 *BANCO:* ${economy.bank.toLocaleString()} 🪙\n`;
         text += `💎 *GEMAS:* ${economy.gems.toLocaleString()} 💎\n`;
         text += `──────────────────\n`;
-        text += `🌟 *NIVEL:* ${economy.level}\n`;
 
         const contextStr = `[ 💳 Solicitado por: ${getDisplayNumber(sender, participants)} ]`;
         const card = style.createCard(`🏦 Cuenta de ${displayName}`, text, 'Sistema Financiero V1', contextStr);

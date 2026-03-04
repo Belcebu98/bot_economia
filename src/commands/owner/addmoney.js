@@ -47,7 +47,7 @@ module.exports = {
         const userObj = getUser(victimNum);
         if (!userObj) return;
 
-        if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0, level: 1 };
+        if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
 
         userObj.economy.wallet += amount;
 

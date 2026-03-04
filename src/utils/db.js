@@ -223,7 +223,7 @@ function getUser(userId) {
             warn: 0,
             limit: 100,
             countMsg: 0,
-            economy: { wallet: 0, bank: 0, gems: 0, level: 1 },
+            economy: { wallet: 0, bank: 0, gems: 0 },
             cooldowns: { lastDaily: null, lastWeekly: null, lastWork: null }
         };
     }
@@ -250,7 +250,7 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
             warn: 0,
             limit: 100,
             countMsg: 0,
-            economy: { wallet: 0, bank: 0, gems: 0, level: 1 },
+            economy: { wallet: 0, bank: 0, gems: 0 },
             cooldowns: { lastDaily: null, lastWeekly: null, lastWork: null },
             lastMsg: Date.now()
         };
