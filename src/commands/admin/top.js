@@ -1,4 +1,4 @@
-const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber } = require('../../utils/group');
+const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber, isAdmin } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
@@ -40,6 +40,11 @@ module.exports = {
 
         const groupMetadata = await getCachedMetadata(sock, chat);
         const participants = groupMetadata?.participants || [];
+
+        const senderVal = (m.sender || m.key.participant || m.participant || chat).replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+        if (!isAdmin(participants, senderVal)) {
+            return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar este comando.', [m.sender], { quoted: m });
+        }
 
         if (participants.length === 0) return professionalResponse(sock, chat, '❌ No pude obtener la lista del grupo.', [m.sender], { quoted: m });
 
