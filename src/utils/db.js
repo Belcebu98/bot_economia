@@ -307,16 +307,16 @@ async function saveJidMap(lid, pn) {
 async function harvestIdentities(participants) {
     if (!participants || !Array.isArray(participants)) return;
     for (const p of participants) {
-        const id = p.id || p.jid;
-        const lid = p.lid || (p.id?.endsWith('@lid') ? p.id : null);
+        // En metadata de WhatsApp:
+        // - p.id suele ser el LID (xxx@lid)
+        // - p.jid es el número de teléfono (xxx@s.whatsapp.net)
+        // - p.lid es un respaldo al LID
+        const lid = p.lid || p.id;
+        const pn = p.jid; // El número de teléfono está aquí
 
-        if (id && lid && id !== lid) {
-            // Guardar el mapeo si ambos son distintos (LID <-> PN)
-            if (id.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
-                saveJidMap(lid, id);
-            } else if (lid.endsWith('@s.whatsapp.net') && id.endsWith('@lid')) {
-                saveJidMap(id, lid);
-            }
+        // Solo guardar si tenemos ambos y son distintos
+        if (lid && pn && lid !== pn && lid.endsWith('@lid') && pn.endsWith('@s.whatsapp.net')) {
+            saveJidMap(lid, pn);
         }
     }
 }
