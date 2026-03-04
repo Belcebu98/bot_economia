@@ -105,7 +105,7 @@ module.exports = async (sock, m) => {
             await sock.sendMessage(chat, { delete: m.key }).catch((e) => {
                 logger.error(`[MUTE] Falla al borrar msg de ${realNum}: ${e.message}`);
             });
-            return true;
+            return true; // IMPORTANTE: Retornamos aquí para que no entre en la lógica de multimedia posterior
         }
 
         const globalConf = getGlobalConfig();
