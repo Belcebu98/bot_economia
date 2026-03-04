@@ -6,27 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../../config/index');
 
-/**
- * Extrae el número real (@s.whatsapp.net) de un participante, resolviendo LIDs si es necesario.
- */
-function getParticipantPN(p) {
-    if (p.id && p.id.endsWith('@s.whatsapp.net')) return p.id;
 
-    if (p.phoneNumber) {
-        const clean = p.phoneNumber.replace(/[^0-9]/g, '');
-        if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
-    }
-
-    if (p.id && p.id.endsWith('@lid')) {
-        const resolved = resolveJid(p.id);
-        if (resolved && resolved.endsWith('@s.whatsapp.net')) return resolved;
-    }
-
-    const digits = (p.id || '').split('@')[0].replace(/[^0-9]/g, '');
-    if (digits.length >= 7 && digits.length <= 15) return `${digits}@s.whatsapp.net`;
-
-    return null;
-}
 
 module.exports = {
     name: 'top',
@@ -57,9 +37,10 @@ module.exports = {
         let list = '';
 
         top10.forEach((p, i) => {
-            const pn = getParticipantPN(p);
             const dn = getDisplayNumber(p, participants);
-            if (pn) mentions.push(pn);
+            // dn siempre devolverá @numero (PN) gracias al fix en group.js
+            const pn = (p.id || p.jid || "").includes('@') ? (p.id || p.jid) : (p.id || p.jid) + '@s.whatsapp.net';
+            mentions.push(pn);
             list += `┃ ${medals[i]} ${dn}\n`;
         });
 

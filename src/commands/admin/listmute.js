@@ -33,7 +33,7 @@ module.exports = {
         if (usersToDisplay.length === 0) {
             content = 'No hay usuarios silenciados en este grupo.';
         } else {
-            // Generar contenido con los números resueltos
+            // Generar contenido con los números resueltos a PN (@numero)
             content = usersToDisplay
                 .map(num => `• ${getDisplayNumber(num + '@s.whatsapp.net', participants)}`)
                 .sort()

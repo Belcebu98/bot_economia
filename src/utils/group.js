@@ -401,21 +401,24 @@ const getDisplayNumber = (jid, participants = []) => {
     const { resolveJid } = require('./db');
     const jidStr = typeof jid === 'object' ? (jid.id || jid.lid || jid.jid || '') : jid.toString();
 
-    // 1. Intentar resolver vía DB (Identidad persistente)
+    // 1. Intentar resolver vía DB (Identidad PN persistente)
     let resolved = resolveJid(jidStr);
 
-    // 2. Si sigue siendo LID, intentar buscar en los participantes actuales del grupo (Caché vivo)
-    if (resolved.endsWith('@lid') && participants.length > 0) {
-        const found = participants.find(p => (p.id === jidStr || p.lid === jidStr) && (p.id?.endsWith('@s.whatsapp.net') || !p.id?.endsWith('@lid')));
+    // 2. Si sigue siendo LID o no tiene @s.whatsapp.net, buscar PN en participantes vivos
+    if (!resolved.endsWith('@s.whatsapp.net') && participants.length > 0) {
+        const found = participants.find(p =>
+            (p.id === jidStr || p.lid === jidStr) &&
+            p.id?.endsWith('@s.whatsapp.net')
+        );
         if (found) resolved = found.id;
     }
 
+    // 3. Extraer solo los dígitos del PN (o del LID si no hubo otra opción)
     const cleanNum = resolved.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
-    // 3. Devolver @número (ya sea PN o los dígitos del LID)
+    // 4. Devolver @número (PN forzado)
     if (cleanNum.length >= 7) return `@${cleanNum}`;
 
-    // fallback final si no hay nada
     return `@${cleanNum || 'Duda'}`;
 }
 
@@ -444,28 +447,21 @@ const professionalResponse = async (sock, chat, text, mentions = [], options = {
             jid = jid.length >= 15 ? `${jid}@lid` : `${jid}@s.whatsapp.net`;
         }
 
+        // 🛡️ PN ENFORCEMENT: Resolver siempre a número de teléfono real
         let pn = resolveJid(jid);
 
         if (pn?.endsWith('@lid')) {
             const num = pn.split('@')[0].replace(/\D/g, '');
             if (num.length > 5) pn = num + '@s.whatsapp.net';
         }
+
         if (pn && pn.includes(':')) pn = pn.split(':')[0] + '@' + pn.split('@')[1];
 
+        // Solo añadimos PNs a la lista de menciones de WhatsApp
+        // Eliminada la inyección de LIDs para evitar que WhatsApp oculte el número
         if (pn?.endsWith('@s.whatsapp.net')) {
             resolvedMentions.add(pn);
-            // Doble Mención: Si conocemos su LID, lo añadimos también para que WhatsApp muestre el nombre real
-            const lid = Object.keys(jidMap).find(k => jidMap[k] === pn && k.endsWith('@lid'));
-            if (lid) resolvedMentions.add(lid);
-        } else if (pn?.endsWith('@lid')) {
-            resolvedMentions.add(pn);
-            // Doble Mención: Si conocemos su PN, lo añadimos también
-            const targetPN = jidMap[pn];
-            if (targetPN) resolvedMentions.add(targetPN);
         }
-
-        // Añadir el original como backup
-        resolvedMentions.add(jid);
     }
 
     // Inyectar invisibles y procesar texto
