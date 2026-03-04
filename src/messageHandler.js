@@ -105,7 +105,7 @@ async function processSingleMessage(sock, m, type, commands) {
                     return { id, jid };
                 });
 
-            m.isAdmin = isAdmin(m.participants, realSender);
+            m.isAdmin = isAdmin(meta.participants, realSender);
 
             // --- 💾 Guardar participantes en la BD para nombres y resoluciones futuras ---
             for (const p of meta.participants || []) {
