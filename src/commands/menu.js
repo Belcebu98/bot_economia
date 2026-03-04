@@ -141,6 +141,8 @@ module.exports = {
             }
         }
 
+        // Debug: log thumbnail presence/size to help diagnose missing thumbnail
+        try { console.log(`[MENU] thumbnail size: ${thumb ? thumb.length : 0}`); } catch (e) { }
         await professionalResponse(sock, chat, text, [sender], {
             quoted: m,
             contextInfo: {
