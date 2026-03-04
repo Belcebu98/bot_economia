@@ -20,12 +20,15 @@ const style = {
         let text = `╔═ 「 *${title.toUpperCase()}* 」\n`;
         text += `╟ ${style.line}\n`;
 
-        // Formatear detalles sin bordes laterales
-        text += details + `\n`;
+        // Formatear detalles con borde lateral ║
+        const lines = details.split('\n');
+        lines.forEach(line => {
+            text += `║ ${line}\n`;
+        });
 
         text += `╟ ${style.line}\n`;
-        if (footerNote) {
-            text += `╚═ _${footerNote}_\n`;
+        if (footerNote || contextFooter) {
+            text += `╚═ _${footerNote || contextFooter}_\n`;
         } else {
             text += `╚═══════════════════╝\n`;
         }
