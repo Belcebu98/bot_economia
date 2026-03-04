@@ -20,12 +20,12 @@ module.exports = {
         }
 
         const mentions = meta.participants.map(p => p.id || p.lid);
-        const lines = meta.participants
-            .map(p => `• @${(p.id || p.lid).split('@')[0]}`)
-            .join('\n');
 
-        const message = `📢 *MENSAJE:* ${customText}\n\n👥 *LISTA:*\n${lines}`;
-        const text = style.createCard('Notificación Grupal', message, 'Atención Colectiva');
+        let text = `${customText}\n\n`;
+        text += `╔\n`;
+        text += `╟\n`;
+        text += meta.participants.map(p => `@${(p.id || p.lid).split('@')[0]}`).join(' ');
+        text += `\n╚`;
 
         await professionalResponse(sock, chat, text, mentions, { quoted: m });
     }
