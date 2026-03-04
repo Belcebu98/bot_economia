@@ -61,6 +61,16 @@ module.exports = {
 
         // Ejecutar
         try {
+            // Asegurarnos de tener un JID bien formado (resolver LID -> PN si es necesario)
+            try {
+                const { resolveJid: _resolve } = require('../../utils/db');
+                if (realVictim && typeof realVictim === 'string') {
+                    realVictim = _resolve(realVictim) || realVictim;
+                }
+            } catch (errResolve) {
+                // no fatal, continuamos con el valor original
+            }
+
             const response = await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
 
             // Normalizar respuesta (puede ser array u objeto)
@@ -86,8 +96,11 @@ module.exports = {
                 await professionalResponse(sock, chat, `❌ No pude expulsarlo (Status ${status || 'desconocido'}).`, [sender], { quoted: m });
             }
         } catch (e) {
-            logger.error(`[KICK FAIL] JID=${realVictim}: ${e.message}`);
-            await professionalResponse(sock, chat, `❌ Error al expulsar: ${e.message}`, [sender], { quoted: m });
+            // Mejor logging para depuración en caso de Internal Server Error
+            logger.error(`[KICK FAIL] JID=${realVictim} Chat=${chat} Error=${e && e.message ? e.message : String(e)}`);
+            try { logger.error('Full error:', e); } catch (ee) { /* ignore */ }
+            const errMsg = (e && e.message) ? e.message : 'internal-server-error';
+            await professionalResponse(sock, chat, `❌ Error al expulsar: ${errMsg}`, [sender], { quoted: m });
         }
     }
 };
