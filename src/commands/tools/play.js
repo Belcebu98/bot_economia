@@ -8,7 +8,7 @@ module.exports = {
     description: 'Busca y descarga el audio de un video de YouTube (.mp3).',
     async execute(sock, m, args) {
         if (!args.length) {
-            return m.reply('⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *!play My Universe Coldplay*');
+            return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*', [m.sender], { quoted: m });
         }
 
         const wantsAudio = args[0].toLowerCase() === 'audio';
@@ -17,7 +17,7 @@ module.exports = {
         const cleanArgs = wantsAudio ? args.slice(1) : args;
 
         if (!cleanArgs.length) {
-            return m.reply('⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *!play My Universe Coldplay*\nPara descargar: *!play audio My Universe*');
+            return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*\nPara descargar: *.play audio My Universe*', [m.sender], { quoted: m });
         }
 
         const query = cleanArgs.join(' ');
@@ -82,7 +82,7 @@ module.exports = {
         } catch (error) {
             console.error("[Play Command Error]:", error);
             await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-            await m.reply(`❌ *Error:*\n${error.message || "No se pudo descargar la canción."}`);
+            await professionalResponse(sock, m.key.remoteJid, `❌ *Error:*\n${error.message || "No se pudo descargar la canción."}`, [m.sender], { quoted: m });
         }
     }
 };
