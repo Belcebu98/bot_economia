@@ -137,18 +137,20 @@ module.exports = {
             }
         }
 
-        const options = {
-            quoted: m,
-            contextInfo: {
+        const options = { quoted: m, contextInfo: {} };
+
+        if (thumb) {
+            options.attachment = { image: thumb };
+        } else {
+            // Fallback: Si no hay imagen grande, intentar al menos un texto limpio o un adReply vacio
+            options.contextInfo = {
                 externalAdReply: {
                     title: 'Menu de Bot - Jaime',
                     body: `Activo: ${time}`,
-                    thumbnail: thumb,
-                    mediaType: 1,
-                    renderLargerThumbnail: true
+                    mediaType: 1
                 }
-            }
-        };
+            };
+        }
 
         if (thumb) {
             options.attachment = { image: thumb };
