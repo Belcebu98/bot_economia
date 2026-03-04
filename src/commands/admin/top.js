@@ -1,5 +1,6 @@
 const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber, isAdmin } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
+const { safeGet } = require('../../utils/http');
 const style = require('../../utils/style');
 const fs = require('fs');
 const path = require('path');
@@ -78,13 +79,16 @@ module.exports = {
         text += list;
         text += `${DECO_BOT}`;
 
-        // Cargar imagen de top si existe
+        // Cargar imagen de top (Local -> Imgur)
         let thumb = null;
         try {
-            // Usamos path.resolve(process.cwd()) para ser independientes del directorio del archivo
             const imgPath = path.resolve(process.cwd(), 'assets', 'top.png');
             if (fs.existsSync(imgPath)) {
                 thumb = fs.readFileSync(imgPath);
+            } else {
+                // Fallback URL proporcionada por el usuario
+                const res = await safeGet('https://i.imgur.com/pfZurJA.png', { responseType: 'arraybuffer' });
+                thumb = Buffer.from(res.data);
             }
         } catch (e) { }
 
