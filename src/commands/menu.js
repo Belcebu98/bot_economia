@@ -119,7 +119,7 @@ module.exports = {
 
         let thumb = cachedThumb;
         if (!thumb) {
-            const candidates = ['menu.png', 'menu.jpg', 'menu_small.jpg', 'menu.jpeg'];
+            const candidates = ['menu_thumb.jpg', 'menu_small.jpg', 'menu.jpg', 'menu.png', 'menu.jpeg'];
             let imgPath = null;
             for (const c of candidates) {
                 const p = path.join(__dirname, '../../assets', c);
