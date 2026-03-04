@@ -15,7 +15,7 @@ module.exports = {
         const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        const victim = getTarget(m);
+        const victim = getTarget(m, args);
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para silenciar.', [m.sender || m.key.participant], { quoted: m });
 
         let realVictim = resolveJid(victim);
@@ -31,7 +31,15 @@ module.exports = {
         const dbConfig = getGroupConfig(chat);
         const mutedUsers = dbConfig.mutedUsers || [];
 
-        if (mutedUsers.some(u => u === realVictim || u === num)) return professionalResponse(sock, chat, '⚠️ Este usuario ya está silenciado.', [m.sender || m.key.participant], { quoted: m });
+        const targetClean = getCleanNumber(realVictim);
+        const isAlreadyMuted = mutedUsers.some(u => {
+            const uClean = getCleanNumber(u);
+            const uJid = resolveJid(u);
+            const uCleanResolved = getCleanNumber(uJid);
+            return u === victim || u === realVictim || uClean === targetClean || uCleanResolved === targetClean || uJid === realVictim;
+        });
+
+        if (isAlreadyMuted) return professionalResponse(sock, chat, '⚠️ Este usuario ya está silenciado.', [m.sender || m.key.participant], { quoted: m });
 
         mutedUsers.push(realVictim);
         await updateGroupConfig(chat, 'mutedUsers', mutedUsers);

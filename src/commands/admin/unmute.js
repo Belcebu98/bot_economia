@@ -13,7 +13,7 @@ module.exports = {
         const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        const victim = getTarget(m);
+        const victim = getTarget(m, args);
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desilenciar.', [m.sender || m.key.participant], { quoted: m });
 
         let realVictim = resolveJid(victim);
@@ -25,7 +25,21 @@ module.exports = {
 
         const dbConfig = getGroupConfig(chat);
         const before = dbConfig.mutedUsers || [];
-        const after = before.filter(u => u !== realVictim && u !== num && u !== victim);
+
+        const targetClean = getCleanNumber(realVictim);
+
+        const after = before.filter(u => {
+            const uClean = getCleanNumber(u);
+            const uJid = resolveJid(u);
+            const uCleanResolved = getCleanNumber(uJid);
+
+            // No filtrar (mantener) si no coincide con nada de la víctima
+            return u !== victim &&
+                u !== realVictim &&
+                uClean !== targetClean &&
+                uCleanResolved !== targetClean &&
+                uJid !== realVictim;
+        });
 
         if (before.length === after.length) return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant], { quoted: m });
 
