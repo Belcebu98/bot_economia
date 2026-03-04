@@ -36,6 +36,7 @@ class CommandLoader {
 
             cmdList.forEach(cmd => {
                 if (cmd.name) {
+                    cmd.filepath = fullPath; // Guardamos la ruta para inspección
                     this.commands.set(cmd.name, cmd);
                     if (cmd.aliases) {
                         cmd.aliases.forEach(a => this.commands.set(a, cmd));
