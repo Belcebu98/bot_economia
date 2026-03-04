@@ -9,52 +9,58 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-
-        // 1. Validar Destinatario
-        const victim = getTarget(m);
-        if (!victim || victim === chat || victim === sender) {
-            return professionalResponse(sock, chat, '⚠️ Menciona o responde a un usuario para pagarle.', [sender], { quoted: m });
-        }
-
-        // 2. Validar Cantidad
-        if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *.pay [cantidad | all] @usuario*', [sender], { quoted: m });
-        }
-
         const senderNum = getCleanNumber(sender);
+
+        // 1. Identificar Objetivo y Monto de forma flexible
+        // getTarget(m, args) ya maneja menciones, respuestas y números manuales
+        const victim = getTarget(m, args);
+
+        if (!victim || victim === chat) {
+            return await professionalResponse(sock, chat, '⚠️ Menciona o responde a un usuario para pagarle.', [sender], { quoted: m });
+        }
+
+        const victimNum = getCleanNumber(victim);
+        if (victimNum === senderNum) {
+            return await professionalResponse(sock, chat, '⚠️ No puedes enviarte dinero a ti mismo.', [sender], { quoted: m });
+        }
+
+        // Buscar el monto en los argumentos (el primer argumento que sea número o "all")
+        let amountArg = args.find(arg => !isNaN(parseInt(arg)) || arg.toLowerCase() === 'all');
+
+        if (!amountArg) {
+            return await professionalResponse(sock, chat, '⚠️ Especifica una cantidad.\nEj: *.pay 100 @usuario*', [sender], { quoted: m });
+        }
+
+        // 2. Validar Saldo del Emisor
         const senderProfile = getUser(senderNum);
-        if (!senderProfile || !senderProfile.economy) return;
+        if (!senderProfile || !senderProfile.economy) {
+            senderProfile.economy = { wallet: 0, bank: 0, gems: 0 };
+        }
 
         const wallet = senderProfile.economy.wallet;
-        if (wallet <= 0) {
-            return professionalResponse(sock, chat, '❌ No tienes monedas en tu billetera para pagar.', [sender], { quoted: m });
-        }
-
-        let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
+        let amount = amountArg.toLowerCase() === 'all' ? wallet : parseInt(amountArg);
 
         if (isNaN(amount) || amount <= 0) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida. Debe ser un número positivo.', [sender], { quoted: m });
+            return await professionalResponse(sock, chat, '❌ Cantidad inválida. Debe ser un número positivo.', [sender], { quoted: m });
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} 🪙`, [sender], { quoted: m });
+            return await professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} 🪙`, [sender], { quoted: m });
         }
 
         // 3. Procesar Transacción
-        const targetNum = getCleanNumber(victim);
-        const targetProfile = getUser(targetNum);
-
-        // El usuario puede no existir en DB aún, getUser retorna un perfil por defecto
+        const targetProfile = getUser(victimNum);
+        // Garantizar objeto economy
         if (!targetProfile.economy) targetProfile.economy = { wallet: 0, bank: 0, gems: 0 };
 
         senderProfile.economy.wallet -= amount;
         targetProfile.economy.wallet += amount;
 
-        // Persistencia (global.db ya está actualizado vía las referencias de getUser)
+        // Persitencia explícita
         global.db.users[senderNum] = senderProfile;
-        global.db.users[targetNum] = targetProfile;
+        global.db.users[victimNum] = targetProfile;
 
-        // 4. Feedback Visual
+        // 4. Informe de Éxito
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
         const senderName = getDisplayNumber(sender, participants);
@@ -64,11 +70,12 @@ module.exports = {
             `👤 **Emisor:** ${senderName}\n` +
             `👤 **Receptor:** ${targetName}\n` +
             `💰 **Monto:** ${amount.toLocaleString()} 🪙\n\n` +
-            `💳 Tu nueva billetera: ${senderProfile.economy.wallet.toLocaleString()} 🪙`;
+            `💳 Mi Billetera: ${senderProfile.economy.wallet.toLocaleString()} 🪙`;
 
         const contextStr = `[ 💸 Pago realizado por: ${senderName} ]`;
         const card = style.createCard('SISTEMA DE PAGOS', content, 'Transferencia Instantánea', contextStr);
 
-        professionalResponse(sock, chat, card, [sender, victim], { quoted: m }).catch(() => { });
+        await professionalResponse(sock, chat, card, [sender, victim], { quoted: m });
+        await sock.sendMessage(chat, { react: { text: '💸', key: m.key } });
     }
 };
