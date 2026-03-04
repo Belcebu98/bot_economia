@@ -6,7 +6,7 @@ const config = require('../config/index');
 
 module.exports = {
     name: 'menu',
-    aliases: ['help', 'ayuda' , 'comandos'],
+    aliases: ['help', 'ayuda', 'comandos'],
     execute: async (sock, m, args) => {
         const chat = m.key.remoteJid;
         const isGroup = chat.endsWith('@g.us');
@@ -115,8 +115,45 @@ module.exports = {
         // Footer
         text += `${DECO_BOT}`;
 
-        await professionalResponse(sock, chat, text, [sender], {
-            quoted: m
-        });
+        let thumb = null;
+        if (!thumb) {
+            const candidates = ['menu_thumb.png', 'menu_small.jpg', 'menu.jpg', 'menu.png', 'menu.jpeg'];
+            let imgPath = null;
+            for (const c of candidates) {
+                const p = path.join(__dirname, '../../assets', c);
+                if (fs.existsSync(p)) { imgPath = p; break; }
+            }
+            if (imgPath) {
+                try {
+                    thumb = fs.readFileSync(imgPath);
+                } catch (e) {
+                    thumb = null;
+                }
+            } else {
+                try {
+                    const res = await safeGet('https://i.imgur.com/x1NnLxg.jpeg', { responseType: 'arraybuffer' });
+                    thumb = Buffer.from(res.data);
+                } catch (e) { thumb = null; }
+            }
+        }
+
+        const options = {
+            quoted: m,
+            contextInfo: {
+                externalAdReply: {
+                    title: 'Menu de Bot - Jaime',
+                    body: `Activo: ${time}`,
+                    thumbnail: thumb,
+                    mediaType: 1,
+                    renderLargerThumbnail: true
+                }
+            }
+        };
+
+        if (thumb) {
+            options.attachment = { image: thumb };
+        }
+
+        await professionalResponse(sock, chat, text, [sender], options);
     }
 };
