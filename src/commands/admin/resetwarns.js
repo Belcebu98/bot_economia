@@ -1,4 +1,4 @@
-const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
 const config = require('../../config/index');
 

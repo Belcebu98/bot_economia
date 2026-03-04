@@ -209,14 +209,27 @@ async function processSingleMessage(sock, m, type, commands) {
 
             if (command) {
                 if (command.ownerOnly && !owner) return;
+
                 // Permitir admins y owners en grupo; rechazar solo a usuarios normales
-                if (command.adminOnly && isGroup && !m.isAdmin && !owner) return;
+                if (command.adminOnly && isGroup && !m.isAdmin && !owner) {
+                    const { professionalResponse } = require('./utils/group');
+                    return await professionalResponse(sock, chat, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
+                }
 
                 const userStats = getUser(getCleanNumber(realSender));
                 if (userStats.ban && !owner) return;
 
                 logger.debug(`[EXEC] ${name} por ${getCleanNumber(realSender)}`);
-                await command.execute(sock, m, args);
+                try {
+                    await command.execute(sock, m, args);
+                } catch (e) {
+                    logger.error(`[EXEC ERROR] Comando "${name}" falló: ${e.message}`);
+                    console.error(e);
+                    const { professionalResponse } = require('./utils/group');
+                    await professionalResponse(sock, chat, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
+                }
+            } else {
+                logger.debug(`[SKIP] Comando no encontrado: ${name}`);
             }
         }
     } catch (err) {
