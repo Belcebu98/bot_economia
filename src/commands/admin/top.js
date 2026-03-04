@@ -82,7 +82,8 @@ module.exports = {
         // Cargar imagen de top (Local -> Imgur)
         let thumb = null;
         try {
-            const imgPath = path.resolve(process.cwd(), 'assets', 'top.png');
+            // Usamos __dirname para que sea robusto independientemente de donde se inicie el bot
+            const imgPath = path.join(__dirname, '../../../assets/top.png');
             if (fs.existsSync(imgPath)) {
                 thumb = fs.readFileSync(imgPath);
             } else {
@@ -99,6 +100,7 @@ module.exports = {
                     title: title,
                     body: `Bot activo : ${up}`,
                     thumbnail: thumb,
+                    thumbnailUrl: 'https://i.imgur.com/pfZurJA.png',
                     mediaType: 1,
                     renderLargerThumbnail: true
                 }
