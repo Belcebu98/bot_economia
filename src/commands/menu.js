@@ -119,10 +119,19 @@ module.exports = {
 
         let thumb = cachedThumb;
         if (!thumb) {
-            const imgPath = path.join(__dirname, '../../assets/menu.png');
-            if (fs.existsSync(imgPath)) {
-                thumb = fs.readFileSync(imgPath);
-                cachedThumb = thumb;
+            const candidates = ['menu.png', 'menu.jpg', 'menu_small.jpg', 'menu.jpeg'];
+            let imgPath = null;
+            for (const c of candidates) {
+                const p = path.join(__dirname, '../../assets', c);
+                if (fs.existsSync(p)) { imgPath = p; break; }
+            }
+            if (imgPath) {
+                try {
+                    thumb = fs.readFileSync(imgPath);
+                    cachedThumb = thumb;
+                } catch (e) {
+                    thumb = null;
+                }
             } else {
                 try {
                     const res = await safeGet('https://i.imgur.com/qZPvcwN.png', { responseType: 'arraybuffer' });
