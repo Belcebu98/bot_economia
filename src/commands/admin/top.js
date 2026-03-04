@@ -79,19 +79,22 @@ module.exports = {
         text += list;
         text += `${DECO_BOT}`;
 
-        // Cargar imagen de top (Local -> Imgur)
-        let thumb = null;
-        try {
-            // Usamos __dirname para que sea robusto independientemente de donde se inicie el bot
-            const imgPath = path.join(__dirname, '../../../assets/top.png');
-            if (fs.existsSync(imgPath)) {
-                thumb = fs.readFileSync(imgPath);
-            } else {
-                // Fallback URL proporcionada por el usuario
-                const res = await safeGet('https://i.imgur.com/pfZurJA.png', { responseType: 'arraybuffer' });
-                thumb = Buffer.from(res.data);
+        // Cargar imagen de top con Caching Galáctico
+        let thumb = global.topThumbCache || null;
+        if (!thumb) {
+            try {
+                const imgPath = path.join(__dirname, '../../../assets/top.png');
+                if (fs.existsSync(imgPath)) {
+                    thumb = fs.readFileSync(imgPath);
+                } else {
+                    const res = await safeGet('https://i.imgur.com/pfZurJA.png', { responseType: 'arraybuffer' });
+                    thumb = Buffer.from(res.data);
+                }
+                global.topThumbCache = thumb; // Guardar en RAM para siempre
+            } catch (e) {
+                console.error('[TOP THUMB ERROR]:', e.message);
             }
-        } catch (e) { }
+        }
 
         const options = {
             quoted: m,
