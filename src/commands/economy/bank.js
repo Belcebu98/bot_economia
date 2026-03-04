@@ -27,7 +27,6 @@ module.exports = {
         let text = `💳 *BILLETERA:* ${economy.wallet.toLocaleString()} 🪙\n`;
         text += `🏦 *BANCO:* ${economy.bank.toLocaleString()} 🪙\n`;
         text += `💎 *GEMAS:* ${economy.gems.toLocaleString()} 💎\n`;
-        text += `──────────────────\n`;
 
         const contextStr = `[ 💳 Solicitado por: ${getDisplayNumber(sender, participants)} ]`;
         const card = style.createCard(`🏦 Cuenta de ${displayName}`, text, 'Sistema Financiero V1', contextStr);
