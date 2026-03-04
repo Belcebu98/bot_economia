@@ -18,15 +18,39 @@ const middlewares = {
     }
 };
 
+// --- 🕒 COLA DE MENSAJES PARA EVITAR BLOQUEOS SQLite/SOCKET ---
+const messageQueue = [];
+let isProcessingQueue = false;
+
+async function processMessageQueue() {
+    if (isProcessingQueue) return;
+    isProcessingQueue = true;
+
+    while (messageQueue.length > 0) {
+        const { sock, m, type, commands } = messageQueue.shift();
+        try {
+            await processSingleMessage(sock, m, type, commands);
+        } catch (err) {
+            logger.error(`Mensaje Panic (Queue): ${err.message}`);
+        }
+        // Micro-descanso para no saturar el socket de baileys
+        await new Promise(r => setTimeout(r, 100));
+    }
+
+    isProcessingQueue = false;
+}
+
 async function handleMessages(sock, { messages, type }, commands) {
     if (type !== 'notify' || !messages || !Array.isArray(messages)) return;
 
     for (const m of messages) {
         if (!m.message) continue;
-        processSingleMessage(sock, m, type, commands).catch(err => {
-            logger.error(`Mensaje Concurrente Panic: ${err.message}`);
-        });
+
+        messageQueue.push({ sock, m, type, commands });
     }
+
+    // Disparar procesamiento de la cola sin esperar (fire-and-forget)
+    processMessageQueue().catch(e => logger.error(`Error en Cola Mensajes: ${e.message}`));
 }
 
 async function processSingleMessage(sock, m, type, commands) {

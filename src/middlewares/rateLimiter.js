@@ -5,7 +5,7 @@ const logger = require('../utils/logger');
 // Cooldown por usuario: último comando y conteo de violations
 const cooldowns = new Map();
 
-const COOLDOWN_MS = 2000; // 2s entre comandos (antes 3s)
+const COOLDOWN_MS = 500; // 0.5s entre comandos (para procesar rápidos sin dropearlos)
 const WARN_AT = 3;    // Avisar al usuario en la 3ª violación
 const SILENCE_AT = 6;    // Silenciar al usuario (no banear) en la 6ª
 const RESET_AFTER_MS = 15000; // Resetear contador tras 15s sin spam
