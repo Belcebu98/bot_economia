@@ -27,27 +27,28 @@ module.exports = {
             const fs = require('fs');
             const result = await playYouTube(query, wantsAudio);
 
-            // Calcular Uptime
+            const sectionTitle = 'YOUTUBE MUSIC';
+            const downloadNotice = result.downloadError ? `\n\n${result.downloadError}` : '';
+            const footerText = wantsAudio && result.tmpFilePath ? `✅ Archivo MP3 Enviado` : `💡 Bajar MP3: *.play audio ${query}*`;
+
+            const caption = style.section(
+                sectionTitle,
+                `📝 *Título:* ${result.title}\n` +
+                `🕒 *Publicado:* ${result.published || 'Desconocido'}\n` +
+                `👁️ *Vistas:* ${result.views}\n` +
+                `⏱️ *Duración:* ${result.duration}\n` +
+                `🔗 *Enlace:* ${result.url}` +
+                `${downloadNotice}\n\n` +
+                `${footerText}`
+            );
+
+            // Uptime para el contextInfo
             const upMs = Date.now() - (global.startTime || Date.now());
             const s = Math.floor((upMs / 1000) % 60);
             const mn = Math.floor((upMs / (1000 * 60)) % 60);
             const h = Math.floor((upMs / (1000 * 60 * 60)) % 24);
             const up = `${h > 0 ? `${h}h ` : ''}${mn}m ${s}s`;
 
-            const sectionTitle = wantsAudio ? 'AUDIO DOWNLOADER' : 'YOUTUBE MUSIC';
-            const footerText = wantsAudio ? `✅ Archivo MP3 Enviado` : `💡 Bajar MP3: *.play audio ${query}*`;
-
-            const caption = style.section(
-                sectionTitle,
-                `📝 *Título:* ${result.title}\n` +
-                `� *Publicado:* ${result.published || 'Desconocido'}\n` +
-                `👁️ *Vistas:* ${result.views}\n` +
-                `⏱️ *Duración:* ${result.duration}\n` +
-                `🔗 *Enlace:* ${result.url}\n\n` +
-                `${footerText}`
-            );
-
-            // Opciones Premium con externalAdReply (Igual que .menu y .top)
             const options = {
                 quoted: m,
                 instant: true,
@@ -62,10 +63,10 @@ module.exports = {
                 }
             };
 
-            // Enviar respuesta profesional
+            // Enviar respuesta profesional (Información + Link)
             await professionalResponse(sock, m.key.remoteJid, caption, [m.sender], options);
 
-            // Solo enviamos y borramos si el usuario pidió descagar el audio físicamente
+            // Si se descargó con éxito, enviar el audio
             if (wantsAudio && result.tmpFilePath) {
                 const audioBuffer = fs.readFileSync(result.tmpFilePath);
                 fs.unlinkSync(result.tmpFilePath);
@@ -82,7 +83,7 @@ module.exports = {
         } catch (error) {
             console.error("[Play Command Error]:", error);
             await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-            await professionalResponse(sock, m.key.remoteJid, `❌ *Error:*\n${error.message || "No se pudo descargar la canción."}`, [m.sender], { quoted: m });
+            await professionalResponse(sock, m.key.remoteJid, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [m.sender], { quoted: m });
         }
     }
 };
