@@ -2,10 +2,10 @@ const { getDisplayNumber, getCleanNumber } = require('../utils/group');
 const style = require('../utils/style');
 
 // Envoltura universal para manejar timeouts financieros
-async function economyCommand(sock, m, chat, userObj, configKey, cooldownHours, rewardMsgGen, executeFn) {
+async function economyCommand(sock, m, chat, userObj, configKey, cooldownMinutes, rewardMsgGen, executeFn) {
     const now = Date.now();
     const lastUse = userObj.cooldowns?.[configKey] ? new Date(userObj.cooldowns[configKey]).getTime() : 0;
-    const cooldownMs = cooldownHours * 60 * 60 * 1000;
+    const cooldownMs = cooldownMinutes * 60 * 1000;
 
     if (now - lastUse < cooldownMs) {
         const remaining = cooldownMs - (now - lastUse);
@@ -15,8 +15,8 @@ async function economyCommand(sock, m, chat, userObj, configKey, cooldownHours, 
 
         let timeStr = '';
         if (hours > 0) timeStr += `${hours}h `;
-        if (mins > 0) timeStr += `${mins}m`;
-        if (!hours && !mins) timeStr += `${secs}s`;
+        if (mins > 0) timeStr += `${mins}m `;
+        if (secs > 0 || (!hours && !mins)) timeStr += `${secs}s`;
 
         return `⏳ Debes esperar *${timeStr.trim()}* para volver a usar este comando.`;
     }

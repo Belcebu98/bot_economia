@@ -1,0 +1,81 @@
+const { getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
+const { economyCommand } = require('../../middlewares/economyLimiter');
+const { getUser } = require('../../utils/db');
+const style = require('../../utils/style');
+
+const CRIMES = [
+    { text: "Hackeaste los servidores de un casino online y extrajiste {M} 🪙", min: 500, max: 1500, prob: 0.6 },
+    { text: "Robaste un cargamento de consolas de última generación y las vendiste por {M} 🪙", min: 400, max: 1200, prob: 0.55 },
+    { text: "Le quitaste el bocadillo a un niño rico y tenía {M} 🪙 dentro", min: 50, max: 200, prob: 0.8 },
+    { text: "Asaltaste un banco con una pistola de agua y conseguiste {M} 🪙", min: 1000, max: 3000, prob: 0.3 },
+    { text: "Vendiste criptomonedas falsas a un gurú de internet por {M} 🪙", min: 700, max: 2000, prob: 0.45 },
+    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa de {M} 🪙", min: 300, max: 800, prob: -0.4 } // Prob negativa = Fracaso
+];
+
+module.exports = {
+    name: 'crime',
+    aliases: ['crimen', 'robamela', 'robar'],
+    description: 'Comete un crimen para ganar (o perder) monedas cada 15 minutos.',
+    async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
+        const userNum = getCleanNumber(sender);
+        const userProfile = getUser(userNum);
+
+        if (!userProfile) return;
+
+        const finalMsg = await economyCommand(
+            sock, m, chat,
+            userProfile,
+            'lastCrime',
+            15, // 15 Minutos de cooldown
+            (result) => {
+                const { coins, frase, totalCoins, fail } = result;
+
+                let b = fail ? `🚔 ${frase.replace('{M}', coins)}\n\n` : `🦹 ${frase.replace('{M}', coins)}\n\n`;
+                b += `💳 Billetera Total: ${totalCoins} 🪙`;
+
+                let participants = [];
+                if (chat.endsWith('@g.us')) {
+                    participants = getCachedMetadataOnly(chat)?.participants || [];
+                }
+                const contextStr = `[ 🎭 Criminal: ${getDisplayNumber(sender, participants)} ]`;
+
+                return style.createCard(fail ? `F R A C A S O` : `C R I M E N`, b, `Vuelve en 15 minutos.`, contextStr);
+            },
+            async (userObj) => {
+                const randomCrime = CRIMES[Math.floor(Math.random() * CRIMES.length)];
+                const success = Math.random() < Math.abs(randomCrime.prob);
+                const isFine = randomCrime.prob < 0;
+
+                let coins = Math.floor(Math.random() * (randomCrime.max - randomCrime.min + 1)) + randomCrime.min;
+                let fail = false;
+                let frase = randomCrime.text;
+
+                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
+
+                if (isFine || !success) {
+                    // Fracaso o Multa
+                    fail = true;
+                    if (!isFine) {
+                        frase = "Intentaste un atraco pero resbalaste con una cáscara de plátano. Perdiste {M} 🪙 en la huida.";
+                        coins = Math.floor(coins / 2);
+                    }
+                    userObj.economy.wallet = Math.max(0, userObj.economy.wallet - coins);
+                } else {
+                    // Éxito
+                    userObj.economy.wallet += coins;
+                }
+
+                return {
+                    coins,
+                    frase,
+                    totalCoins: userObj.economy.wallet,
+                    fail
+                };
+            }
+        );
+
+        professionalResponse(sock, chat, finalMsg, [sender], { quoted: m }).catch(() => { });
+    }
+};

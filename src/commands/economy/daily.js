@@ -24,7 +24,7 @@ module.exports = {
             sock, m, chat,
             userProfile,
             'lastDaily',
-            24, // 24 Horas
+            1440, // 24 Horas = 1440 Minutos
             (result) => {
                 const { coins, totalCoins } = result;
 

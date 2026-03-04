@@ -17,7 +17,7 @@ module.exports = {
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
         const owners = [
-            '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.debugme', '.estado', '.eval (código)',
+            '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.estado', '.eval (código)',
             '.info @user', '.leave', '.listban', '.owner (add/remove)', '.restart', '.unban @user'
         ].sort();
 
@@ -30,11 +30,9 @@ module.exports = {
             '.setgcpp', '.setname (txt)', '.sync', '.unmute @user', '.unwarn @user', '.warn @user'
         ].sort();
 
-        const sec = [];
-
         const tools = [
-            '.ping', '.play (canción)', '.reporte (texto)',
-            '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (sticker)'
+            '.debugme', '.ping', '.play (canción)', '.reporte (texto)',
+            '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (sticker)', '.tiktok (link)'
         ].sort();
 
         const fun = [
@@ -43,12 +41,12 @@ module.exports = {
             '.disparar @user', '.divorciar @user', '.emparejar', '.fan @user', '.feliz', '.follar @user',
             '.gay @user', '.goticas @user', '.guarro @user', '.ia (pregunta)', '.llorar', '.love @user',
             '.micropene @user', '.ninfomana @user', '.pajero @user', '.patada @user', '.perfil @user',
-            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user', '.troll', '.top (texto)'
+            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user', '.top (texto)', '.troll'
         ].sort();
 
         const economy = [
-            '.bank', '.bet (cantidad)', '.coinflip (cara/cruz)', '.daily', '.deposit (cantidad)',
-            '.ruleta (color)', '.slots (cantidad)', '.top', '.weekly', '.withdraw (cantidad)', '.work'
+            '.baltop', '.bank', '.bet (cantidad)', '.coinflip (cara/cruz)', '.crime', '.daily', '.deposit (cantidad)',
+            '.ruleta (color)', '.slots (cantidad)', '.weekly', '.withdraw (cantidad)', '.work'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());
