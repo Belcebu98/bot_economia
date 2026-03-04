@@ -40,27 +40,44 @@ async function downloadTikTok(url) {
 }
 
 /**
- * Descarga y búsqueda de Spotify
- * @param {string} url - Puede ser link o término de búsqueda
+ * Descarga y búsqueda de Spotify con Resiliencia Extrema
+ * @param {string} query - Puede ser link o término de búsqueda
  */
 async function downloadSpotify(query) {
+    const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
+
+    // INTENTO 1: Delirius API
     try {
-        // Delirius API soporta tanto Links de spotify como Búsquedas por nombre de canción
-        const res = await axios.get(`${APIS.delirius}/spotify?q=${encodeURIComponent(query)}`);
-        const data = res.data;
-
-        if (!data.status || !data.data) throw new Error("No se encontró la canción en Spotify.");
-
-        return {
-            title: data.data.title,
-            artist: data.data.artist,
-            thumbnail: data.data.image,
-            downloadUrl: data.data.url, // Enlace al mp3
-        };
-    } catch (error) {
-        console.error("[Downloader - Spotify]:", error.message);
-        throw new Error("Error conectando con los servidores de Spotify.");
+        const res = await axios.get(`${APIS.delirius}/spotify?q=${encodeURIComponent(query)}`, { headers });
+        if (res.data?.status && res.data?.data?.url) {
+            return {
+                title: res.data.data.title,
+                artist: res.data.data.artist,
+                thumbnail: res.data.data.image,
+                downloadUrl: res.data.data.url
+            };
+        }
+    } catch (e) {
+        console.warn(`[Downloader - Spotify] Delirius falló. Probando Siput...`);
     }
+
+    // INTENTO 2: Siput API
+    try {
+        const res = await axios.get(`${APIS.siput}/spotify?url=${encodeURIComponent(query)}`, { headers });
+        const dl = res.data?.data?.download || res.data?.data?.url;
+        if (dl) {
+            return {
+                title: res.data?.data?.title || "Spotify Track",
+                artist: res.data?.data?.artist || "Unknown",
+                thumbnail: res.data?.data?.thumbnail || "",
+                downloadUrl: dl
+            };
+        }
+    } catch (e) {
+        console.error(`[Downloader - Spotify] Siput también falló.`);
+    }
+
+    throw new Error("No se pudo extraer la canción de Spotify desde ninguna vía.");
 }
 
 /**
@@ -100,15 +117,15 @@ async function playYouTube(query, downloadAudio = true) {
             if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
             const ffmpegPath = require('ffmpeg-static');
+            const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
 
             try {
                 // NIVEL 1: Motor Local yt-dlp (Rápido y flexible)
                 await new Promise((resolve, reject) => {
                     execFile(binPath, [
                         '--no-warnings',
-                        '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
-                        '-x',
-                        '--audio-format', 'mp3',
+                        '--user-agent', headers['User-Agent'],
+                        '-x', '--audio-format', 'mp3',
                         '--ffmpeg-location', ffmpegPath,
                         '-o', tmpFile,
                         video.url
@@ -118,28 +135,47 @@ async function playYouTube(query, downloadAudio = true) {
                     });
                 });
             } catch (localError) {
-                console.warn(`[Downloader - YT] Motor local bloqueado. Probando Vía de Emergencia 1 (YouTube API)...`);
+                console.warn(`[Downloader - YT] Motor local bloqueado. Iniciando Malla de APIs...`);
 
-                // NIVEL 2: API Externa de YouTube (Resiste bloqueos de IP del VPS)
-                try {
-                    const fallbackRes = await axios.get(`${APIS.delirius}/ytmp3?url=${encodeURIComponent(video.url)}`);
-                    const downloadUrl = fallbackRes.data?.data?.download?.url || fallbackRes.data?.data?.url;
+                let success = false;
 
-                    if (!downloadUrl) throw new Error("API YouTube falló");
-
-                    const audioRes = await axios.get(downloadUrl, { responseType: 'arraybuffer' });
-                    fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
-                } catch (fallbackError) {
-                    console.warn(`[Downloader - YT] YouTube 100% bloqueado. Activando VÍA MAESTRA: Spotify Fallback...`);
-
-                    // NIVEL 3: Spotify Fallback (Si YouTube muere, bajamos de Spotify)
+                // NIVEL 2: API Delirius YouTube
+                if (!success) {
                     try {
+                        const res = await axios.get(`${APIS.delirius}/ytmp3?url=${encodeURIComponent(video.url)}`, { headers });
+                        const dl = res.data?.data?.download?.url || res.data?.data?.url;
+                        if (dl) {
+                            const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers });
+                            fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                            success = true;
+                        }
+                    } catch (e) { console.warn(`[Downloader - YT] Vía Delirius falló.`); }
+                }
+
+                // NIVEL 3: API Siput YouTube
+                if (!success) {
+                    try {
+                        const res = await axios.get(`${APIS.siput}/youtube?url=${encodeURIComponent(video.url)}`, { headers });
+                        const dl = res.data?.data?.dl || res.data?.data?.url;
+                        if (dl) {
+                            const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers });
+                            fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                            success = true;
+                        }
+                    } catch (e) { console.warn(`[Downloader - YT] Vía Siput falló.`); }
+                }
+
+                // NIVEL 4: VÍA MAESTRA - Spotify Fallback Mesh
+                if (!success) {
+                    try {
+                        console.warn(`[Downloader - YT] YouTube muerto en este VPS. Activando Spotify Mesh...`);
                         const spotify = await downloadSpotify(query);
-                        const audioRes = await axios.get(spotify.downloadUrl, { responseType: 'arraybuffer' });
+                        const audioRes = await axios.get(spotify.downloadUrl, { responseType: 'arraybuffer', headers });
                         fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                        success = true;
                         console.log(`[Downloader - YT] Spotify Fallback exitoso.`);
-                    } catch (spotErr) {
-                        throw new Error("Protección Extrema detectada: YouTube y Spotify bloqueados en este VPS.");
+                    } catch (e) {
+                        throw new Error("Protección Extrema: Ni YouTube ni Spotify permiten descargas desde este VPS.");
                     }
                 }
             }
