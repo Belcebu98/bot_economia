@@ -24,7 +24,7 @@ module.exports = {
         ].sort();
 
         const admins = [
-            '.add (numero)', '.bot (on/off)', '.delete', '.demote @user',
+            '.bot (on/off)', '.delete', '.demote @user',
             '.fixwarns @user', '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)',
             '.infogp', '.kick @user', '.link', '.listmute', '.listwarns', '.mencionar (txt)',
             '.mute @user', '.promover @user', '.resetwarns @user', '.revoke',
