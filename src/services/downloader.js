@@ -82,16 +82,23 @@ async function playYouTube(query, downloadAudio = true) {
         let tmpFile = null;
 
         if (downloadAudio) {
-            // 2. Extraer URL pura de GoogleVideo a través de nuestro binario local
-            const binPath = path.resolve(process.cwd(), 'yt-dlp.exe');
+            // 2. Resolver binario (yt-dlp.exe en Windows, yt-dlp en Linux)
+            const isWin = process.platform === 'win32';
+            const binName = isWin ? 'yt-dlp.exe' : 'yt-dlp';
+
+            // Buscar en root (../) o en el PATH del sistema
+            let binPath = path.resolve(__dirname, '../../', binName);
 
             if (!fs.existsSync(binPath)) {
-                throw new Error("El motor base de extracción (yt-dlp.exe) no está instalado en la carpeta del bot.");
+                // Fallback: tratar de usar el del sistema si no está en root
+                binPath = binName;
             }
 
-            tmpFile = path.resolve(process.cwd(), `tmp_audio_${Date.now()}.mp3`);
+            tmpFile = path.resolve(__dirname, '../../tmp', `audio_${Date.now()}.mp3`);
+            // Asegurar que carpeta tmp existe
+            const tmpDir = path.dirname(tmpFile);
+            if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-            // El bot ya tiene ffmpeg-static instalado, usamos su ruta para que yt-dlp pueda convertir a mp3
             const ffmpegPath = require('ffmpeg-static');
 
             await new Promise((resolve, reject) => {
