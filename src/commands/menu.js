@@ -27,7 +27,7 @@ module.exports = {
             '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)', '.infogp', '.kick @user', '.link',
             '.listmute', '.listwarns', '.mencionar (txt)', '.mute @user', '.onlyadmins (on/off)',
             '.promover @user', '.resetmute', '.resetwarns @user', '.revoke', '.setdesc (txt)',
-            '.setgcpp', '.setname (txt)', '.sync', '.unmute @user', '.unwarn @user', '.warn @user'
+            '.setgcpp', '.setname (txt)', '.sync', '.top (texto)', '.unmute @user', '.unwarn @user', '.warn @user'
         ].sort();
 
         const tools = [
@@ -41,7 +41,7 @@ module.exports = {
             '.disparar @user', '.divorciar @user', '.emparejar', '.fan @user', '.feliz', '.follar @user',
             '.gay @user', '.goticas @user', '.guarro @user', '.ia (pregunta)', '.llorar', '.love @user',
             '.micropene @user', '.ninfomana @user', '.pajero @user', '.patada @user', '.perfil @user',
-            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user', '.top (texto)', '.troll'
+            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user'
         ].sort();
 
         const economy = [
