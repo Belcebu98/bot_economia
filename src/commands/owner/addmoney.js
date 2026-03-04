@@ -51,6 +51,9 @@ module.exports = {
 
         userObj.economy.wallet += amount;
 
+        // Persistencia explícita
+        global.db.users[victimNum] = userObj;
+
         // Responder
         const content = `💰 **Usuario:** ${getDisplayNumber(realVictim, participants)}\n` +
             `✨ **Añadido:** +${amount.toLocaleString()} 🪙\n` +

@@ -19,7 +19,17 @@ module.exports = {
             return await professionalResponse(sock, chat, '⚠️ Menciona o responde a un usuario para pagarle.', [sender], { quoted: m });
         }
 
-        const victimNum = getCleanNumber(victim);
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
+        let realVictim = resolveJid(victim);
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+
+        if (realVictim.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        }
+
+        const victimNum = getCleanNumber(realVictim);
         if (victimNum === senderNum) {
             return await professionalResponse(sock, chat, '⚠️ No puedes enviarte dinero a ti mismo.', [sender], { quoted: m });
         }
@@ -56,7 +66,7 @@ module.exports = {
         senderProfile.economy.wallet -= amount;
         targetProfile.economy.wallet += amount;
 
-        // Persitencia explícita
+        // Persitencia explícita (Garantiza guardado de nuevos usuarios)
         global.db.users[senderNum] = senderProfile;
         global.db.users[victimNum] = targetProfile;
 
@@ -64,7 +74,7 @@ module.exports = {
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
         const senderName = getDisplayNumber(sender, participants);
-        const targetName = getDisplayNumber(victim, participants);
+        const targetName = getDisplayNumber(realVictim, participants);
 
         const content = `✅ **¡Transferencia Exitosa!**\n\n` +
             `👤 **Emisor:** ${senderName}\n` +
@@ -75,7 +85,7 @@ module.exports = {
         const contextStr = `[ 💸 Pago realizado por: ${senderName} ]`;
         const card = style.createCard('SISTEMA DE PAGOS', content, 'Transferencia Instantánea', contextStr);
 
-        await professionalResponse(sock, chat, card, [sender, victim], { quoted: m });
+        await professionalResponse(sock, chat, card, [sender, realVictim], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '💸', key: m.key } });
     }
 };
