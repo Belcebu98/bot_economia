@@ -17,7 +17,7 @@ const style = {
      * Crea una tarjeta visualmente atractiva con un diseño moderno.
      */
     createCard: (title, details, footerNote = '', contextFooter = '') => {
-        let text = `╔═════ 「 *${title.toUpperCase()}* 」\n`;
+        let text = `╔═ 「 *${title.toUpperCase()}* 」\n`;
         text += `╟ ${style.line}\n`;
 
         // Formatear detalles sin bordes laterales
