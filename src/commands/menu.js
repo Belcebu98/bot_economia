@@ -8,7 +8,7 @@ let cachedThumb = null;
 
 module.exports = {
     name: 'menu',
-    aliases: ['help', 'ayuda'],
+    aliases: ['help', 'ayuda' , 'comandos'],
     execute: async (sock, m, args) => {
         const chat = m.key.remoteJid;
         const isGroup = chat.endsWith('@g.us');
@@ -20,22 +20,19 @@ module.exports = {
 
         const owners = [
             '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.debugme', '.estado', '.eval (código)',
-            '.info @user', '.leave', '.listban', '.owner add/remove', '.restart', '.unban @user'
+            '.info @user', '.leave', '.listban', '.owner (add/remove)', '.restart', '.unban @user'
         ].sort();
 
         const admins = [
-            '.bot (on/off)', '.delete', '.demote @user',
-            '.fixwarns @user', '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)',
-            '.infogp', '.kick @user', '.link', '.listmute', '.listwarns', '.mencionar (txt)',
-            '.mute @user', '.promover @user', '.resetwarns @user', '.revoke',
-            '.setdesc (txt)', '.setgcpp', '.setname (txt)',  '.top (texto)', '.unmute @user',
-            '.unwarn @user', '.warn @user'
+            '.antilink (on/off)', '.antigp (on/off)', '.antiviewonce (on/off)',
+            '.bot (on/off)', '.delete', '.demote @user', '.fixwarns @user', '.forceviewonce (on/off)',
+            '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)', '.infogp', '.kick @user', '.link',
+            '.listmute', '.listwarns', '.mencionar (txt)', '.mute @user', '.onlyadmins (on/off)',
+            '.promover @user', '.resetmute', '.resetwarns @user', '.revoke', '.setdesc (txt)',
+            '.setgcpp', '.setname (txt)', '.sync', '.unmute @user', '.unwarn @user', '.warn @user'
         ].sort();
 
-        const sec = [
-            '.antigp (on/off)', '.antilink (on/off)', '.antiviewonce (on/off)',
-            '.forceviewonce (on/off)'
-        ].sort();
+        const sec = [];
 
         const tools = [
             '.ping', '.play (canción)', '.reporte (texto)',
@@ -43,17 +40,12 @@ module.exports = {
         ].sort();
 
         const fun = [
-            '.aborteras @user', '.abrazo @user', '.adictos @user', '.attp (texto)', '.babosos @user',
-            '.bailar', '.banana @user', '.besar @user', '.bofeton @user', '.borrachos @user', '.cagon @user', '.carroneros @user',
-            '.casar @user', '.castrar @user', '.chocar @user', '.choni @user', '.comer', '.culo @user', '.culona @user', '.disparar @user', '.divorciar @user',
-            '.emparejar', '.fan @user', '.feliz', '.folladores @user', '.follar @user', '.friendzone @user', '.frikis @user',
-            '.gay @user', '.gordo @user', '.goticas @user', '.guarro @user', '.huevones @user', '.ia (pregunta)',
-            '.infiel @user', '.llorar', '.lloron @user', '.love @user', '.maltratadores @user', '.masturbadora @user',
-            '.mentirosas @user', '.micropene @user', '.ninfomana @user', '.otaku @user', '.pajero @user', '.patada @user',
-            '.payasos @user', '.perfil @user', '.pescanova @user', '.pickme @user', '.psicopata @user',
-            '.puta @user', '.rata @user', '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user',
-            '.toxicos @user', '.trans @user', '.vagos @user', '.virgen @user', '.yonkie @user',
-            '.zorra @user'
+            '.abrazo @user', '.attp (texto)', '.bailar', '.banana @user', '.besar @user', '.bofeton @user',
+            '.casar @user', '.chocar @user', '.choni @user', '.comer', '.culo @user', '.culona @user',
+            '.disparar @user', '.divorciar @user', '.emparejar', '.fan @user', '.feliz', '.follar @user',
+            '.gay @user', '.goticas @user', '.guarro @user', '.ia (pregunta)', '.llorar', '.love @user',
+            '.micropene @user', '.ninfomana @user', '.pajero @user', '.patada @user', '.perfil @user',
+            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user', '.troll', '.top (texto)'
         ].sort();
 
         const economy = [
@@ -103,8 +95,6 @@ module.exports = {
         let text = `${DECO_TOP}`;
         text += `┃ 👋 *¡Hola, ${displaySender}!*\n`;
         text += `┃\n`;
-        text += `┃ 💎 *B O T   P R E M I U M*\n`;
-        text += `┃\n`;
         text += `┃ ⏱️ *Uptime:* ${up}\n`;
         text += `┃ ⚡ *Ping:* ${ping} ms\n`;
         text += `┃ 📌 *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
@@ -117,7 +107,6 @@ module.exports = {
 
         if (admin || !isGroup) {
             text += formatCategory('Administración', '🛡️', admins);
-            text += formatCategory('Seguridad', '⚔️', sec);
         }
 
         // Secciones Públicas

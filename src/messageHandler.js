@@ -171,7 +171,8 @@ async function processSingleMessage(sock, m, type, commands) {
 
             if (command) {
                 if (command.ownerOnly && !owner) return;
-                if (command.adminOnly && isGroup && !m.isAdmin) return;
+                // Permitir admins y owners en grupo; rechazar solo a usuarios normales
+                if (command.adminOnly && isGroup && !m.isAdmin && !owner) return;
 
                 const userStats = getUser(getCleanNumber(realSender));
                 if (userStats.ban && !owner) return;

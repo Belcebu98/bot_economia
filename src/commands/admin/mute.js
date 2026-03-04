@@ -25,7 +25,8 @@ module.exports = {
         }
         const num = getCleanNumber(realVictim);
 
-        if (isOwner(realVictim, config.owners) || isAdmin(participants, realVictim)) return professionalResponse(sock, chat, '❌ No puedes silenciar a Admins u Owners.', [m.sender || m.key.participant], { quoted: m });
+        // Solo el owner puede silenciar a otros owners; los admins no pueden silenciar a owners
+        if (isOwner(realVictim, config.owners) && !m.isOwner) return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a Owners.', [m.sender || m.key.participant], { quoted: m });
 
         const dbConfig = getGroupConfig(chat);
         const mutedUsers = dbConfig.mutedUsers || [];
