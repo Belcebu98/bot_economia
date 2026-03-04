@@ -166,7 +166,20 @@ async function playYouTube(query, downloadAudio = true) {
                     } catch (e) { console.warn(`[Titan-Mesh] Siput falló: ${e.message}`); }
                 }
 
-                // NIVEL 4: VÍA MAESTRA - Spotify Fallback Mesh
+                // NIVEL 4: API Vany YouTube (Nuevo Refuerzo)
+                if (!success) {
+                    try {
+                        const res = await axios.get(`${APIS.vany}/youtube?url=${encodeURIComponent(video.url)}`, { headers, timeout: 15000 });
+                        const dl = res.data?.data?.url || res.data?.url;
+                        if (dl) {
+                            const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 30000 });
+                            fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                            success = true;
+                        } else throw new Error("No link in response");
+                    } catch (e) { console.warn(`[Titan-Mesh] Vany falló: ${e.message}`); }
+                }
+
+                // NIVEL 5: VÍA MAESTRA - Spotify Fallback Mesh
                 if (!success) {
                     try {
                         console.warn(`[Titan-Mesh] YouTube bloqueado. Activando Spotify Fallback Mesh...`);
