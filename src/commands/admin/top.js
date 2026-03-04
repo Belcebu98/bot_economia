@@ -1,27 +1,26 @@
 const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber, isAdmin } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
+const fs = require('fs');
+const path = require('path');
+const config = require('../../config/index');
 
 /**
  * Extrae el número real (@s.whatsapp.net) de un participante, resolviendo LIDs si es necesario.
  */
 function getParticipantPN(p) {
-    // 1. Si p.id ya es un PN normal — perfecto
     if (p.id && p.id.endsWith('@s.whatsapp.net')) return p.id;
 
-    // 2. Baileys a veces incluye phoneNumber directo en el objeto participant
     if (p.phoneNumber) {
         const clean = p.phoneNumber.replace(/[^0-9]/g, '');
         if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
     }
 
-    // 3. Intentar resolver el LID desde el mapa global (alimentado por .gay @user, metadata, etc.)
     if (p.id && p.id.endsWith('@lid')) {
         const resolved = resolveJid(p.id);
         if (resolved && resolved.endsWith('@s.whatsapp.net')) return resolved;
     }
 
-    // 4. Fallback: extraer dígitos del id (puede ser LID largo, mejor que nada para la vista)
     const digits = (p.id || '').split('@')[0].replace(/[^0-9]/g, '');
     if (digits.length >= 7 && digits.length <= 15) return `${digits}@s.whatsapp.net`;
 
@@ -49,7 +48,6 @@ module.exports = {
 
         if (participants.length === 0) return professionalResponse(sock, chat, '❌ No pude obtener la lista del grupo.', [m.sender], { quoted: m });
 
-        // Mezclar y coger hasta 10
         const shuffled = [...participants].sort(() => 0.5 - Math.random());
         const top10 = shuffled.slice(0, 10);
 
@@ -61,10 +59,40 @@ module.exports = {
             const pn = getParticipantPN(p);
             const dn = getDisplayNumber(p, participants);
             if (pn) mentions.push(pn);
-            list += `${medals[i]} ${dn}\n`;
+            list += `┃ ${medals[i]} ${dn}\n`;
         });
 
-        const text = style.section(`TOP 10: ${topic.toUpperCase()}`, list.trim());
-        await professionalResponse(sock, chat, text, mentions, { quoted: m });
+        const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';
+        const DECO_BOT = '╰━━━━━━━━━━━━━━━━━━━━━╯\n';
+
+        const title = `⭐ TOP 10: ${topic.toUpperCase()} ⭐`;
+        let text = `╔═ 「 *RANKING* 」\n`;
+        text += `${DECO_MID}`;
+        text += list;
+        text += `${DECO_BOT}`;
+
+        // Cargar imagen de top si existe
+        let thumb = null;
+        try {
+            const imgPath = path.join(__dirname, '../../../assets/top.png');
+            if (fs.existsSync(imgPath)) {
+                thumb = fs.readFileSync(imgPath);
+            }
+        } catch (e) { }
+
+        const options = {
+            quoted: m,
+            contextInfo: {
+                externalAdReply: {
+                    title: title,
+                    body: `Bot Activo : ${config.botName || 'Jaime'}`,
+                    thumbnail: thumb,
+                    mediaType: 1,
+                    renderLargerThumbnail: true
+                }
+            }
+        };
+
+        await professionalResponse(sock, chat, text, mentions, options);
     }
 };
