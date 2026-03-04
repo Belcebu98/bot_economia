@@ -102,7 +102,7 @@ async function playYouTube(query, downloadAudio = true) {
             const ffmpegPath = require('ffmpeg-static');
 
             try {
-                // PRIMER INTENTO: Motor Local yt-dlp (Más rápido y privado si no está bloqueado)
+                // NIVEL 1: Motor Local yt-dlp (Rápido y flexible)
                 await new Promise((resolve, reject) => {
                     execFile(binPath, [
                         '--no-warnings',
@@ -118,20 +118,29 @@ async function playYouTube(query, downloadAudio = true) {
                     });
                 });
             } catch (localError) {
-                console.warn(`[Downloader - YT] Motor local bloqueado. Usando Fallback de API Externa...`);
+                console.warn(`[Downloader - YT] Motor local bloqueado. Probando Vía de Emergencia 1 (YouTube API)...`);
 
-                // SEGUNDO INTENTO: API Externa (Resiste bloqueos de IP del VPS)
+                // NIVEL 2: API Externa de YouTube (Resiste bloqueos de IP del VPS)
                 try {
-                    // Intentamos con Delirius API o Siput
                     const fallbackRes = await axios.get(`${APIS.delirius}/ytmp3?url=${encodeURIComponent(video.url)}`);
                     const downloadUrl = fallbackRes.data?.data?.download?.url || fallbackRes.data?.data?.url;
 
-                    if (!downloadUrl) throw new Error("API de Fallback no retornó enlace.");
+                    if (!downloadUrl) throw new Error("API YouTube falló");
 
                     const audioRes = await axios.get(downloadUrl, { responseType: 'arraybuffer' });
                     fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
                 } catch (fallbackError) {
-                    throw new Error("Protección Anti-Bot de YouTube: Todas las vías de descarga están bloqueadas en este momento.");
+                    console.warn(`[Downloader - YT] YouTube 100% bloqueado. Activando VÍA MAESTRA: Spotify Fallback...`);
+
+                    // NIVEL 3: Spotify Fallback (Si YouTube muere, bajamos de Spotify)
+                    try {
+                        const spotify = await downloadSpotify(query);
+                        const audioRes = await axios.get(spotify.downloadUrl, { responseType: 'arraybuffer' });
+                        fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
+                        console.log(`[Downloader - YT] Spotify Fallback exitoso.`);
+                    } catch (spotErr) {
+                        throw new Error("Protección Extrema detectada: YouTube y Spotify bloqueados en este VPS.");
+                    }
                 }
             }
 
