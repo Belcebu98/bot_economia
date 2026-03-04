@@ -1,4 +1,5 @@
-const { getCachedMetadata, getDisplayNumber, professionalResponse } = require('../../utils/group');
+const { getCachedMetadata, professionalResponse } = require('../../utils/group');
+const style = require('../../utils/style');
 
 module.exports = {
     name: 'mencionar',
@@ -15,12 +16,16 @@ module.exports = {
         let customText = args.join(' ');
         if (!customText) {
             const q = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-            customText = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '¡Atención a todos!';
+            customText = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || 'El grupo esta muriendo hablar';
         }
 
         const mentions = meta.participants.map(p => p.id || p.lid);
-        const lines = meta.participants.map(p => `• ${getDisplayNumber(p.id || p.lid, meta.participants)}`).join('\n');
-        const text = `📢 *ADMIN:*\n${customText}\n\n👥 *Miembros:*\n${lines}`;
+        const lines = meta.participants
+            .map(p => `• @${(p.id || p.lid).split('@')[0]}`)
+            .join('\n');
+
+        const message = `📢 *MENSAJE:* ${customText}\n\n👥 *LISTA:*\n${lines}`;
+        const text = style.createCard('Notificación Grupal', message, 'Atención Colectiva');
 
         await professionalResponse(sock, chat, text, mentions, { quoted: m });
     }
