@@ -39,9 +39,11 @@ module.exports = {
 
         if (won) {
             userProfile.economy.wallet += amount; // Gana el doble de lo apostado (devuelve apuesta + premio)
+            global.db.users[userNum] = userProfile;
             professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🎲 Tiraste los dados y doblaste tu apuesta.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${userProfile.economy.wallet.toLocaleString()}`), [sender], { quoted: m }).catch(() => { });
         } else {
             userProfile.economy.wallet -= amount; // Pierde la apuesta
+            global.db.users[userNum] = userProfile;
             professionalResponse(sock, chat, style.createCard('PERDISTE', `🎲 Te salió un 1 en los dados tirados contra el bot.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${userProfile.economy.wallet.toLocaleString()}`), [sender], { quoted: m }).catch(() => { });
         }
     }

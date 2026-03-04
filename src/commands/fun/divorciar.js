@@ -16,15 +16,16 @@ module.exports = {
             target1 = mentions[0];
             target2 = mentions[1];
         } else if (mentions.length === 1) {
-            target1 = m.sender;
+            target1 = m.sender || m.key.participant || m.participant;
             target2 = mentions[0];
         } else {
             const target = getTarget(m);
-            if (target && target !== chat && target !== m.sender) {
-                target1 = m.sender;
+            const sender = m.sender || m.key.participant || m.participant;
+            if (target && target !== chat && target !== sender) {
+                target1 = sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a la persona de la que te quieres divorciar o a los dos implicados.', [m.sender], { quoted: m });
+                return professionalResponse(sock, chat, '⚠️ Menciona a la persona de la que te quieres divorciar o a los dos implicados.', [sender], { quoted: m });
             }
         }
 

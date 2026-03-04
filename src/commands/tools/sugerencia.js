@@ -7,10 +7,10 @@ module.exports = {
     description: 'Envía una sugerencia al creador',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const sender = m.key.participant || m.participant || m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
         const text = args.join(' ');
 
-        if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, escribe tu sugerencia.\nEj: *!sugerencia añadir comando de juegos*', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, escribe tu sugerencia.\nEj: *!sugerencia añadir comando de juegos*', [sender], { quoted: m });
 
         const ownerJid = config.owners[0] + '@s.whatsapp.net';
         const groupMetadata = await getCachedMetadata(sock, chat);
@@ -23,10 +23,10 @@ module.exports = {
 
         try {
             await sock.sendMessage(ownerJid, { text: suggestMsg, mentions: [sender] });
-            await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [sender], { quoted: m });
         } catch (e) {
             console.error('[SUGERENCIA ERROR]:', e);
-            await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [sender], { quoted: m });
         }
     }
 };

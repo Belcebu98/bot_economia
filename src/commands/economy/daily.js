@@ -47,6 +47,7 @@ module.exports = {
                 // Agregar a DB
                 if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
                 userObj.economy.wallet += coins;
+                global.db.users[userNum] = userObj;
 
                 return {
                     coins,

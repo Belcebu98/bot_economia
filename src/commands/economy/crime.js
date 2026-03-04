@@ -66,6 +66,7 @@ module.exports = {
                     // Éxito
                     userObj.economy.wallet += coins;
                 }
+                global.db.users[userNum] = userObj;
 
                 return {
                     coins,

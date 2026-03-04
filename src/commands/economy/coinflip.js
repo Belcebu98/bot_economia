@@ -45,9 +45,11 @@ module.exports = {
 
         if (won) {
             userProfile.economy.wallet += amount;
+            global.db.users[userNum] = userProfile;
             professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🪙 La moneda cayó en **${result.toUpperCase()}**.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m }).catch(() => { });
         } else {
             userProfile.economy.wallet -= amount;
+            global.db.users[userNum] = userProfile;
             professionalResponse(sock, chat, style.createCard('PERDISTE', `🪙 La moneda cayó en **${result.toUpperCase()}**.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m }).catch(() => { });
         }
     }

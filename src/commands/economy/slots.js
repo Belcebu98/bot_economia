@@ -55,10 +55,12 @@ module.exports = {
         if (won) {
             const winnings = Math.floor(amount * multiplier);
             userProfile.economy.wallet += (winnings - amount);
+            global.db.users[userNum] = userProfile;
             finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`;
             professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m }).catch(() => { });
         } else {
             userProfile.economy.wallet -= amount;
+            global.db.users[userNum] = userProfile;
             finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`;
             professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m }).catch(() => { });
         }

@@ -28,7 +28,8 @@ module.exports = {
             await sock.sendMessage(m.key.remoteJid, {
                 video: { url: result.videoUrl },
                 caption: caption,
-                mimetype: 'video/mp4'
+                mimetype: 'video/mp4',
+                mentions: [sender]
             }, { quoted: m });
 
             await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });

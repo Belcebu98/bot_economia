@@ -63,9 +63,11 @@ module.exports = {
             const winnings = amount * multiplier;
             // Quitamos la apuesta inicial y damos las ganancias completas
             userProfile.economy.wallet += (winnings - amount);
+            global.db.users[userNum] = userProfile;
             professionalResponse(sock, chat, style.createCard('¡BINGO EN LA RULETA!', `🎰 La bola cayó en **${roll} ${colorEmoji}**.\n\n📈 GANASTE: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`), [sender], { quoted: m }).catch(() => { });
         } else {
             userProfile.economy.wallet -= amount;
+            global.db.users[userNum] = userProfile;
             professionalResponse(sock, chat, style.createCard('BANCARROTA', `🎰 La bola cayó en **${roll} ${colorEmoji}**.\n\n📉 PERDISTE: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`), [sender], { quoted: m }).catch(() => { });
         }
     }

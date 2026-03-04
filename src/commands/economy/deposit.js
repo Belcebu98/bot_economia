@@ -38,6 +38,7 @@ module.exports = {
         // Transacción Atómica en memoria -> flushStats persistirá esto a MongoDB
         userProfile.economy.wallet -= amount;
         userProfile.economy.bank += amount;
+        global.db.users[userNum] = userProfile;
 
         let participants = [];
         if (chat.endsWith('@g.us')) participants = getCachedMetadataOnly(chat)?.participants || [];

@@ -37,6 +37,7 @@ module.exports = {
         // Ejecutar Transacción
         userProfile.economy.bank -= amount;
         userProfile.economy.wallet += amount;
+        global.db.users[userNum] = userProfile;
 
         const { getDisplayNumber } = require('../../utils/group');
         let participants = [];

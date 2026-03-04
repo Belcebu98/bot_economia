@@ -7,10 +7,10 @@ module.exports = {
     description: 'Envía un reporte de error al creador',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const sender = m.key.participant || m.participant || m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
         const text = args.join(' ');
 
-        if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, especifica el error o comando que falla.\nEj: *!reporte el comando sticker no carga*', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, especifica el error o comando que falla.\nEj: *!reporte el comando sticker no carga*', [sender], { quoted: m });
 
         const ownerJid = config.owners[0] + '@s.whatsapp.net';
         const groupMetadata = await getCachedMetadata(sock, chat);
@@ -23,10 +23,10 @@ module.exports = {
 
         try {
             await sock.sendMessage(ownerJid, { text: reportMsg, mentions: [sender] });
-            await professionalResponse(sock, chat, '✅ Tu reporte ha sido enviado al creador. ¡Gracias!', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, chat, '✅ Tu reporte ha sido enviado al creador. ¡Gracias!', [sender], { quoted: m });
         } catch (e) {
             console.error('[REPORTE ERROR]:', e);
-            await professionalResponse(sock, chat, '❌ No se pudo enviar el reporte en este momento.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, chat, '❌ No se pudo enviar el reporte en este momento.', [sender], { quoted: m });
         }
     }
 };
