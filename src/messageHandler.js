@@ -125,11 +125,6 @@ async function processSingleMessage(sock, m, type, commands) {
             m.participants = (meta.participants || []).map(p => {
                 const id = p.id || p.jid || p.lid;
                 let jid = resolveJid(id);
-
-                const pnDigits = jid.split('@')[0].replace(/\D/g, '');
-                const idDigits = id.split('@')[0].replace(/\D/g, '');
-                if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
-
                 return { id, jid };
             });
 
@@ -138,11 +133,6 @@ async function processSingleMessage(sock, m, type, commands) {
                 .map(p => {
                     const id = p.id || p.jid || p.lid;
                     let jid = resolveJid(id);
-
-                    const pnDigits = jid.split('@')[0].replace(/\D/g, '');
-                    const idDigits = id.split('@')[0].replace(/\D/g, '');
-                    if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
-
                     return { id, jid };
                 });
 

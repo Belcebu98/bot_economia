@@ -122,12 +122,6 @@ async function serializeMessage(sock, m) {
             m.participants = (metadata?.participants || []).map(p => {
                 const id = p.id || p.jid || p.lid;
                 let jid = resolveJid(id);
-
-                // --- 🛡️ FILTRO ANTI-GHOST (Sugerencia del amigo) ---
-                const pnDigits = (jid || '').split('@')[0].replace(/\D/g, '');
-                const idDigits = (id || '').split('@')[0].replace(/\D/g, '');
-                if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
-
                 return { id, jid };
             });
 
@@ -136,12 +130,6 @@ async function serializeMessage(sock, m) {
                 .map(p => {
                     const id = p.id || p.jid || p.lid;
                     let jid = resolveJid(id);
-
-                    // --- 🛡️ FILTRO ANTI-GHOST ---
-                    const pnDigits = (jid || '').split('@')[0].replace(/\D/g, '');
-                    const idDigits = (id || '').split('@')[0].replace(/\D/g, '');
-                    if (pnDigits === idDigits || pnDigits.length >= 15) jid = id;
-
                     return { id, jid };
                 });
 

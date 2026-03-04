@@ -312,10 +312,19 @@ function resolveJid(jid) {
  * Guarda manualmente un mapeo LID <-> PN
  */
 async function saveJidMap(lid, pn) {
-    if (!lid || !pn || !lid.endsWith('@lid')) return;
+    if (!lid || !pn) return;
+
+    // Normalizar JIDs
+    const cleanLid = lid.split(':')[0].split('@')[0] + '@lid';
     const cleanPn = pn.split(':')[0].split('@')[0] + '@s.whatsapp.net';
-    global.db.jidMap[lid] = cleanPn;
-    lidMap[cleanPn] = lid;
+
+    if (cleanLid !== cleanPn && cleanLid.endsWith('@lid') && cleanPn.endsWith('@s.whatsapp.net')) {
+        global.db.jidMap[cleanLid] = cleanPn;
+        // También guardamos el sentido inverso en el objeto volátil para búsquedas rápidas
+        if (typeof lidMap !== 'undefined') {
+            lidMap[cleanPn] = cleanLid;
+        }
+    }
 }
 
 /**
@@ -324,16 +333,14 @@ async function saveJidMap(lid, pn) {
 async function harvestIdentities(participants) {
     if (!participants || !Array.isArray(participants)) return;
     for (const p of participants) {
-        // En metadata de WhatsApp:
-        // - p.id suele ser el LID (xxx@lid)
-        // - p.jid es el número de teléfono (xxx@s.whatsapp.net)
-        // - p.lid es un respaldo al LID
-        const lid = p.lid || p.id;
-        const pn = p.jid; // El número de teléfono está aquí
+        // En metadata de WhatsApp (Baileys):
+        // - p.id suele ser el JID real (PN o LID)
+        // - p.lid es expresamente el LID
+        const id = p.id || p.jid;
+        const lid = p.lid;
 
-        // Solo guardar si tenemos ambos y son distintos
-        if (lid && pn && lid !== pn && lid.endsWith('@lid') && pn.endsWith('@s.whatsapp.net')) {
-            saveJidMap(lid, pn);
+        if (id && lid && id !== lid && lid.endsWith('@lid') && id.endsWith('@s.whatsapp.net')) {
+            saveJidMap(lid, id);
         }
     }
 }

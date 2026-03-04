@@ -401,14 +401,22 @@ const getDisplayNumber = (jid, participants = []) => {
     const { resolveJid } = require('./db');
     const jidStr = typeof jid === 'object' ? (jid.id || jid.lid || jid.jid || '') : jid.toString();
 
-    // 1. Resolver LID → PN
-    const resolved = resolveJid(jidStr);
+    // 1. Intentar resolver vía DB (Identidad persistente)
+    let resolved = resolveJid(jidStr);
+
+    // 2. Si sigue siendo LID, intentar buscar en los participantes actuales del grupo (Caché vivo)
+    if (resolved.endsWith('@lid') && participants.length > 0) {
+        const found = participants.find(p => (p.id === jidStr || p.lid === jidStr) && (p.id?.endsWith('@s.whatsapp.net') || !p.id?.endsWith('@lid')));
+        if (found) resolved = found.id;
+    }
+
     const cleanNum = resolved.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
 
-    // 2. Devolver SIEMPRE el @número limpio como solicitó el usuario, ignorando nombres
-    if (cleanNum.length >= 7) return `@${cleanNum}`;
+    // 3. Devolver @número si tenemos al menos 7 dígitos (PN real)
+    if (cleanNum.length >= 7 && cleanNum.length < 15) return `@${cleanNum}`;
 
-    return '@Desconocido';
+    // fallback si no hay forma humana de obtener el PN
+    return jidStr.endsWith('@lid') ? '@Oculto' : `@${cleanNum}`;
 }
 
 /**
