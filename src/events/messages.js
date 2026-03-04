@@ -102,11 +102,13 @@ module.exports = async (sock, m) => {
         if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted)) {
             logger.info(`[MUTE] Censurando mensaje de ${realNum} en ${chat} (Tipo: ${msgType})`);
             // Construir key correctamente para grupos (incluyendo participant)
+            // Extraer el participant de varias fuentes posibles
+            const participant = m.key.participant || m.participant || sender || realJid;
             const deleteKey = {
                 remoteJid: chat,
                 fromMe: false,
                 id: m.key.id,
-                participant: m.key.participant || sender
+                participant: participant
             };
             await sock.sendMessage(chat, { delete: deleteKey }).catch((e) => {
                 logger.error(`[MUTE] Falla al borrar msg de ${realNum}: ${e.message}`);
