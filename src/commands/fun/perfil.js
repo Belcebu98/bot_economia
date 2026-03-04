@@ -22,7 +22,7 @@ module.exports = {
         const formattedNum = formatPhoneNumber(victimJid);
 
         let res = `👤 *USUARIO:* ${displayName}\n`;
-        if (displayName !== formattedNum && displayName !== `@${victimClean}`) {
+        if (displayName !== formattedNum && displayName !== getDisplayNumber(victimJid)) {
             res += `📱 *NÚMERO:* ${formattedNum}\n`;
         }
         res += `\n`;

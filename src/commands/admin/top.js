@@ -22,7 +22,7 @@ module.exports = {
         const groupMetadata = await getCachedMetadata(sock, chat);
         const participants = groupMetadata?.participants || [];
 
-        const senderVal = (m.sender || m.key.participant || m.participant || chat).replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+        const senderVal = getCleanNumber(sender) + '@s.whatsapp.net';
         if (!isAdmin(participants, senderVal)) {
             return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar este comando.', [m.sender], { quoted: m });
         }
@@ -39,7 +39,7 @@ module.exports = {
         top10.forEach((p, i) => {
             const dn = getDisplayNumber(p, participants);
             // dn siempre devolverá @numero (PN) gracias al fix en group.js
-            const pn = (p.id || p.jid || "").includes('@') ? (p.id || p.jid) : (p.id || p.jid) + '@s.whatsapp.net';
+            const pn = (p.id || p.jid || "").includes('@') ? (p.id || p.jid) : getCleanNumber(p.id || p.jid) + '@s.whatsapp.net';
             mentions.push(pn);
             list += `┃ ${medals[i]} ${dn}\n`;
         });
