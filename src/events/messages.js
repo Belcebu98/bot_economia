@@ -98,14 +98,23 @@ module.exports = async (sock, m) => {
             admin = isAdmin(participants, realJid);
         }
 
-        // --- 🛡️ ENFORCEMENT (SOLO MUTE borra mensajes; BAN se bloquea en messageHandler) ---
-        if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted)) {
-            logger.info(`[MUTE] Censurando mensaje de ${realNum} en ${chat} (Tipo: ${msgType})`);
-            // Usar m.key directamente para que Baileys entienda correctamente
-            await sock.sendMessage(chat, { delete: m.key }).catch((e) => {
-                logger.error(`[MUTE] Falla al borrar msg de ${realNum}: ${e.message}`);
+        // --- 🛡️ ENFORCEMENT (MUTE / ANTI-SPAM) ---
+        // Verificación de botAdmin para evitar logs de error innecesarios
+        const { botAdmin } = require('../utils/group');
+        const isBotAdmin = await botAdmin(sock, chat);
+
+        if (isBotAdmin && !owner && (isMuted || userGlobal.isGlobalMuted)) {
+            // Si el usuario es admin, el bot normalmente NO puede borrar sus mensajes.
+            // Pero permitimos que lo intente si el usuario está en la lista de muteados (el admin lo puso ahí a sabiendas).
+            if (admin && !isMuted) return false; // El Global Mute no afecta a admins normales del grupo por seguridad
+
+            logger.info(`[MUTE] Borrando mensaje de ${realNum || senderClean} en ${chat} (Admin: ${admin})`);
+
+            // Acción rápida: Borrar mensaje sin esperar
+            sock.sendMessage(chat, { delete: m.key }).catch((e) => {
+                logger.warn(`[MUTE] No se pudo borrar de ${realNum}: ${e.message}`);
             });
-            return true; // IMPORTANTE: Retornamos aquí para que no entre en la lógica de multimedia posterior
+            return true;
         }
 
         const globalConf = getGlobalConfig();

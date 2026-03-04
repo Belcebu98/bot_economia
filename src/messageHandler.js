@@ -33,8 +33,8 @@ async function processMessageQueue() {
         } catch (err) {
             logger.error(`Mensaje Panic (Queue): ${err.message}`);
         }
-        // Micro-descanso para no saturar el socket de baileys
-        await new Promise(r => setTimeout(r, 100));
+        // Micro-descanso mínimo para no saturar el socket pero ser casi instantáneo
+        await new Promise(r => setTimeout(r, 25));
     }
 
     isProcessingQueue = false;
