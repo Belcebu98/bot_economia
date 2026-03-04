@@ -101,16 +101,8 @@ module.exports = async (sock, m) => {
         // --- 🛡️ ENFORCEMENT (SOLO MUTE borra mensajes; BAN se bloquea en messageHandler) ---
         if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted)) {
             logger.info(`[MUTE] Censurando mensaje de ${realNum} en ${chat} (Tipo: ${msgType})`);
-            // Construir key correctamente para grupos (incluyendo participant)
-            // Extraer el participant de varias fuentes posibles
-            const participant = m.key.participant || m.participant || sender || realJid;
-            const deleteKey = {
-                remoteJid: chat,
-                fromMe: false,
-                id: m.key.id,
-                participant: participant
-            };
-            await sock.sendMessage(chat, { delete: deleteKey }).catch((e) => {
+            // Usar m.key directamente para que Baileys entienda correctamente
+            await sock.sendMessage(chat, { delete: m.key }).catch((e) => {
                 logger.error(`[MUTE] Falla al borrar msg de ${realNum}: ${e.message}`);
             });
             return true;
@@ -127,7 +119,28 @@ module.exports = async (sock, m) => {
         const isMedia = msgType === 'imageMessage' || (msgType === 'videoMessage' && !msgContent?.gifPlayback);
 
         if (!cmd && isMedia && !isViewOnce && dbConf.forceviewonce) {
-            await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
+            // Descargar, borrar original y reenviar como viewOnce
+            if (activeTasks < 10) {
+                activeTasks++;
+                mediaQueue.push(async () => {
+                    try {
+                        const mediaContent = msgContent;
+                        const stream = await downloadContentFromMessage(mediaContent, msgType === 'imageMessage' ? 'image' : 'video');
+                        let buffer = Buffer.from([]);
+                        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+                        await sock.sendMessage(chat, { delete: m.key }).catch(() => { });
+                        await sock.sendMessage(chat, {
+                            [msgType === 'imageMessage' ? 'image' : 'video']: buffer,
+                            viewOnce: true,
+                            caption: msgContent.caption || ''
+                        }, { quoted: m });
+                    } catch (e) {
+                        logger.error(`[FORCEVIEWONCE] Error: ${e.message}`);
+                    }
+                });
+                processQueue();
+                return true;
+            }
             return true;
         }
 
