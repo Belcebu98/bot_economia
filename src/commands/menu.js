@@ -74,7 +74,7 @@ module.exports = {
         // ===================================
 
         // Líneas decorativas
-        const DECO_TOP = '╭━━━━━━━━━━━━━━━━━━━━━╮\n';
+        //        const DECO_TOP = '╭━━━━━━━━━━━━━━━━━━━━━╮\n';
         const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';
         const DECO_BOT = '╰━━━━━━━━━━━━━━━━━━━━━╯\n';
         const PARR = '┃';
@@ -90,13 +90,11 @@ module.exports = {
         };
 
         // Construcción del Encabezado
-        let text = `${DECO_TOP}`;
-        text += `┃ *¡Hola, ${displaySender}!*\n`;
-        text += `┃\n`;
-        text += `┃ ✦ *Uptime:* ${up}\n`;
-        text += `┃ ✦ *Ping:* ${ping} ms\n`;
-        text += `┃ ✦ *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
-        text += `┃ ✦ *Docs:* .reporte | .sugerencia\n`;
+        let text = `*¡Hola, ${displaySender}!*\n\n`;
+        text += `✦ *Uptime:* ${up}\n`;
+        text += `✦ *Ping:* ${ping} ms\n`;
+        text += `✦ *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
+        text += `✦ *Docs:* .reporte | .sugerencia\n\n`;
 
         // Secciones Condicionales
         if (owner) {
