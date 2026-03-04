@@ -137,24 +137,18 @@ module.exports = {
             }
         }
 
-        const options = { quoted: m, contextInfo: {} };
-
-        if (thumb) {
-            options.attachment = { image: thumb };
-        } else {
-            // Fallback: Si no hay imagen grande, intentar al menos un texto limpio o un adReply vacio
-            options.contextInfo = {
+        const options = {
+            quoted: m,
+            contextInfo: {
                 externalAdReply: {
                     title: 'Menu de Bot - Jaime',
                     body: `Activo: ${time}`,
-                    mediaType: 1
+                    thumbnail: thumb,
+                    mediaType: 1,
+                    renderLargerThumbnail: true
                 }
-            };
-        }
-
-        if (thumb) {
-            options.attachment = { image: thumb };
-        }
+            }
+        };
 
         await professionalResponse(sock, chat, text, [sender], options);
     }
