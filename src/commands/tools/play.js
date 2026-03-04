@@ -32,7 +32,7 @@ module.exports = {
 
             const caption = style.section(
                 'Music Downloader',
-                `🎧 *Encontrado:* ${result.title}\n👤 *Canal:* ${result.channel}\n⏱️ *Duración:* ${result.duration}\n👁️ *Vistas:* ${result.views}\n\n${footerText}`
+                `🎧 *Encontrado:* ${result.title}\n👤 *Canal:* ${result.channel}\n⏱️ *Duración:* ${result.duration}\n👁️ *Vistas:* ${result.views}\n🔗 *Link:* ${result.url}\n\n${footerText}`
             );
 
             // Enviar miniatura como aviso de texto

@@ -120,6 +120,7 @@ async function playYouTube(query, downloadAudio = true) {
             thumbnail: video.thumbnail,
             views: video.views,
             duration: video.timestamp,
+            url: video.url,
             tmpFilePath: tmpFile, // Ruta local real absoluta (nulo si downloadAudio es false)
         };
 
