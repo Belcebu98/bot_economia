@@ -112,14 +112,41 @@ const group = {
         const queue = require('./queue');
         const resolvedMentions = [];
 
+        const normalizeMentionText = (rawText) => {
+            if (!rawText || typeof rawText !== 'string') return '';
+            return rawText
+                .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
+                .replace(/@?(\d{7,20})@lid/gi, '@$1');
+        };
+
+        const extractJidsFromText = (rawText) => {
+            if (!rawText || typeof rawText !== 'string') return [];
+            const found = [];
+            const jidRegex = /@?(\d{7,20})@(s\.whatsapp\.net|lid)/gi;
+            let match;
+            while ((match = jidRegex.exec(rawText)) !== null) {
+                const number = match[1];
+                const domain = match[2];
+                found.push(`${number}@${domain}`);
+            }
+            return found;
+        };
+
         for (const m of (Array.isArray(mentions) ? mentions : [mentions])) {
             if (!m) continue;
             const resolved = resolveJid(m);
             if (resolved.endsWith('@s.whatsapp.net')) resolvedMentions.push(resolved);
         }
 
+        for (const jidInText of extractJidsFromText(text)) {
+            const resolved = resolveJid(jidInText);
+            if (resolved && resolved.endsWith('@s.whatsapp.net')) resolvedMentions.push(resolved);
+        }
+
+        const normalizedText = normalizeMentionText(text);
+
         const content = {
-            text: text + '\u200B',
+            text: normalizedText + '\u200B',
             mentions: [...new Set(resolvedMentions)],
             contextInfo: options.contextInfo || {}
         };
