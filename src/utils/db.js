@@ -3,301 +3,149 @@ const path = require('path');
 const fs = require('fs');
 const logger = require('./logger');
 
-// --- 📂 CONFIGURACIÓN DE RUTAS ---
+// Modelos (Tablas Estructurales)
+const User = require('../database/models/User');
+const Group = require('../database/models/Group');
+
+// --- 📂 CONFIGURACIÓN ---
 const basePath = path.join(process.cwd(), 'src', 'database');
+if (!fs.existsSync(basePath)) fs.mkdirSync(basePath, { recursive: true });
+
+const dbPath = path.join(basePath, 'database.db');
+const db = new Database(dbPath);
 
 /**
- * Motor de Base de Datos SQLite (JSON Store)
- * Siguiendo la estructura ultra-limpia sugerida por el usuario.
+ * Motor de Base de Datos Profesional (SQLite con Esquema Estructural)
  */
 class LowDatabase {
-    constructor(folderPath = basePath) {
-        this.folder = path.resolve(folderPath);
-        this.dbPath = path.join(this.folder, 'database.db');
-        this.sections = ['users', 'groups', 'settings', 'jidMap'];
-        this.db = null;
-
-        this.ensureFolder();
+    constructor() {
         this.initDatabase();
-    }
-
-    ensureFolder() {
-        if (!fs.existsSync(this.folder)) {
-            fs.mkdirSync(this.folder, { recursive: true });
-        }
     }
 
     initDatabase() {
         try {
-            this.db = new Database(this.dbPath);
-            this.db.exec(`
-                CREATE TABLE IF NOT EXISTS data (
-                    section TEXT PRIMARY KEY,
-                    content TEXT NOT NULL
-                )
-            `);
-            this.stmts = {
-                get: this.db.prepare('SELECT content FROM data WHERE section = ?'),
-                set: this.db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)')
-            };
+            User.init();
+            Group.init();
+            // Tabla legacy para migración desde JSON
+            db.exec(`CREATE TABLE IF NOT EXISTS data (section TEXT PRIMARY KEY, content TEXT NOT NULL)`);
         } catch (e) {
             logger.error('Error inicializando SQLite:', e.message);
         }
     }
 
-    read() {
-        const cache = {};
-        for (const section of this.sections) {
-            try {
-                const row = this.stmts.get.get(section);
-                cache[section] = row ? JSON.parse(row.content) : {};
-            } catch (error) {
-                logger.error(`Error leyendo sección "${section}":`, error);
-                cache[section] = {};
-            }
-        }
-        return cache;
-    }
-
-    write(data) {
-        if (!this.db) return;
-
-        let hasChanges = false;
-
-        const transaction = this.db.transaction((currentData) => {
-            for (const section of this.sections) {
-                const content = currentData[section] || {};
-                const stringified = JSON.stringify(content);
-
-                // Solo escribir si el contenido cambió (Ahorra MUCHÍSIMOS recursos de disco)
-                if (this._lastWrites[section] !== stringified) {
-                    this.stmts.set.run(section, stringified);
-                    this._lastWrites[section] = stringified;
-                    hasChanges = true;
-                }
-            }
-        });
-
-        try {
-            transaction(data);
-            if (hasChanges) {
-                // logger.debug('[DB] Guardado en disco realizado (hubo cambios).');
-            }
-        } catch (error) {
-            logger.error(`Error escribiendo en SQLite: ${error?.stack || error?.message || error}`);
-        }
-    }
-
     start() {
-        this._lastWrites = {}; // Cache de los últimos strings guardados
+        global.db = { settings: {}, jidMap: {} };
 
-        // Inicializar estructura básica inmediatamente para evitar race conditions
-        global.db = global.db || {};
-        for (const section of this.sections) {
-            if (!global.db[section]) global.db[section] = {};
-        }
+        // Cargar jidMap y settings (persistencia mínima)
+        const rowMap = db.prepare('SELECT content FROM data WHERE section = "jidMap"').get();
+        if (rowMap) global.db.jidMap = JSON.parse(rowMap.content);
 
-        const content = this.read();
-        for (const section of this.sections) {
-            global.db[section] = { ...global.db[section], ...content[section] };
-            this._lastWrites[section] = JSON.stringify(global.db[section]);
-        }
+        const rowSett = db.prepare('SELECT content FROM data WHERE section = "settings"').get();
+        if (rowSett) global.db.settings = JSON.parse(rowSett.content);
 
-        // --- 🔄 MIGRACIÓN ÚNICA (database.json -> SQLite) ---
-        const oldJsonPath = path.join(process.cwd(), 'database.json');
-        if (fs.existsSync(oldJsonPath) && Object.keys(global.db.users).length === 0) {
-            logger.info('📦 Detectada DB antigua (JSON). MIGRANDO A SQLITE...');
+        // --- 🔄 MIGRACIÓN ÚNICA (JSON -> SQL PRO) ---
+        const userCount = db.prepare("SELECT count(*) as count FROM users_v2").get().count;
+        if (userCount === 0) {
+            logger.info('📦 Ejecutando MIGRACIÓN V2 a Tablas Estructurales...');
             try {
-                const oldData = JSON.parse(fs.readFileSync(oldJsonPath, 'utf-8'));
-                global.db.users = oldData.users || {};
-                global.db.groups = oldData.groups || {};
-                global.db.settings = oldData.globalConfig || {};
-                global.db.jidMap = oldData.jidMap || {};
-                this.write(global.db);
-                fs.renameSync(oldJsonPath, oldJsonPath + '.bak');
-                logger.info('✅ Migración SQLite completada. database.json guardado como .bak');
+                const rowUsers = db.prepare("SELECT content FROM data WHERE section = 'users'").get();
+                if (rowUsers) {
+                    const allUsers = JSON.parse(rowUsers.content);
+                    const jidMap = global.db.jidMap || {};
+                    const { getCleanNumber } = require('./group');
+
+                    for (const [key, u] of Object.entries(allUsers)) {
+
+                        let finalPn, finalLid, finalJid;
+
+                        if (u.lid) {
+                            // CASO 1: objeto tiene 'lid' → resolver teléfono REAL desde jidMap primero
+                            finalLid = u.lid.includes('@lid') ? u.lid : `${u.lid}@lid`;
+                            const jidFromLid = jidMap[finalLid];
+                            finalPn = jidFromLid ? getCleanNumber(jidFromLid) : getCleanNumber(key);
+                            finalJid = jidFromLid || `${finalPn}@s.whatsapp.net`;
+                        } else {
+                            // CASO 2: sin 'lid' → intentar resolver la clave como LID en jidMap
+                            const lidFull = key.includes('@lid') ? key : `${key}@lid`;
+                            const jidFromMap = jidMap[lidFull];
+                            if (jidFromMap) {
+                                finalPn = getCleanNumber(jidFromMap);
+                                finalLid = lidFull;
+                                finalJid = jidFromMap;
+                            } else {
+                                finalPn = getCleanNumber(key);
+                                finalLid = null;
+                                finalJid = `${finalPn}@s.whatsapp.net`;
+                            }
+                        }
+
+                        // Fusionar duplicados: si ya existe, conservar el mayor valor de economía
+                        const existing = User.get(finalPn);
+                        User.upsert({
+                            id: finalPn,
+                            lid: finalLid,
+                            jid: finalJid,
+                            name: u.name || 'Usuario',
+                            ban: Boolean(u.ban),
+                            warn: u.warn || 0,
+                            limit: u.limit || 100,
+                            countMsg: Math.max(u.countMsg || 0, existing?.countMsg || 0),
+                            economy: {
+                                wallet: Math.max(u.economy?.wallet || 0, existing?.economy?.wallet || 0),
+                                bank: Math.max(u.economy?.bank || 0, existing?.economy?.bank || 0),
+                                gems: Math.max(u.economy?.gems || 0, existing?.economy?.gems || 0)
+                            },
+                            cooldowns: u.cooldowns || existing?.cooldowns || {},
+                            lastMsg: Math.max(u.lastMsg || 0, existing?.lastMsg || 0)
+                        });
+                    }
+                }
+                logger.info('✅ MIGRACIÓN COMPLETADA CON ÉXITO.');
             } catch (e) {
-                logger.error('Error en migración:', e.message);
+                logger.error(`Error en migración: ${e.message}`);
+                process.exit(1); // Detenemos el bot si la migración falla para evitar pérdida de datos
             }
         }
 
-        // Limpieza de campos obsoletos en esquema de grupos (Migración a Clean Schema)
-        for (const jid in global.db.groups) {
-            const g = global.db.groups[jid];
-            delete g.bannedUsers;
-            delete g.bienvenida;
-            delete g.welcomeMsg;
-            delete g.autosticker;
-            delete g.inviteCode;
-            delete g.lastSync;
-        }
-
-        // Guardado automático cada 30 segundos (antes 10) para aliviar más la carga. 
-        // Como ahora verifica si hay cambios, es seguro subir el tiempo garantizando rendimiento.
-        this.interval = setInterval(() => this.write(global.db), 30000);
-        logger.info('✨ Motor de Base de Datos SQLite Optimizado Activo.');
+        // Auto-save de metadatos volátiles cada 30s
+        setInterval(() => {
+            try {
+                db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('jidMap', JSON.stringify(global.db.jidMap));
+                db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('settings', JSON.stringify(global.db.settings));
+            } catch (e) {
+                logger.error('Error guardando metadatos:', e.message);
+            }
+        }, 30000);
     }
 }
 
-// Inicializar base de datos global
-const lowDb = new LowDatabase();
-lowDb.start();
+// Iniciar Motor
+const motor = new LowDatabase();
+motor.start();
 
-// --- 🧠 MAPEO DE IDENTIDADES AUXILIAR (Volátil) ---
-let lidMap = {};
-function rebuildLidMap() {
-    lidMap = {};
-    for (const [lid, pn] of Object.entries(global.db.jidMap)) {
-        if (lid.endsWith('@lid') && typeof pn === 'string' && pn.endsWith('@s.whatsapp.net')) {
-            lidMap[pn] = lid;
-        }
-    }
-}
-rebuildLidMap();
+// --- 🛠️ API DE COMPATIBILIDAD ---
 
-// --- 🛠️ API DE COMPATIBILIDAD (Para que el resto del bot no sufra) ---
+const { getCleanNumber } = require('./group');
 
-/**
- * Inicializa la DB (Legacy support)
- */
-async function initDB() {
-    return global.db;
+function resolveJid(jid) {
+    if (!jid) return null;
+    const s = jid.toString().split(':')[0];
+    const full = s.includes('@') ? s : (s + (s.length >= 15 ? '@lid' : '@s.whatsapp.net'));
+    if (full.endsWith('@lid')) return global.db.jidMap[full] || full;
+    return full;
 }
 
-/**
- * Obtiene la configuración de un grupo.
- */
-function getGroupConfig(jid) {
-    if (!jid) return {};
-    if (!global.db.groups[jid]) {
-        global.db.groups[jid] = {
-            id: jid,
-            name: 'Grupo',
-            description: '',
-            antigp: false,
-            antilink: false,
-            antiviewonce: false,
-            forceviewonce: false,
-            botEnabled: true,
-            onlyAdmins: false,
-            mutedUsers: [],
-            warns: {},
-            maxWarns: 3
-        };
-    }
-    return global.db.groups[jid];
-}
-
-async function updateGroupConfig(jid, key, value) {
-    const config = getGroupConfig(jid);
-    config[key] = value;
-    return config;
-}
-
-/**
- * Obtiene la configuración global.
- */
-function getGlobalConfig() {
-    if (!global.db.settings.id) {
-        global.db.settings = { id: 'global', prefixes: ['.'], botName: 'JaimeV2', extraOwners: [] };
-    }
-    return global.db.settings;
-}
-
-async function updateGlobalConfig(key, value) {
-    global.db.settings[key] = value;
-    return global.db.settings;
-}
-
-/**
- * --- 💰 API DE ECONOMÍA SEGURA ---
- * Estas funciones garantizan que los cambios en dinero sean coherentes.
- */
-function addUserEconomy(userId, { wallet = 0, bank = 0, gems = 0 }) {
-    const u = getUser(userId);
-    if (!u.id) return null;
-
-    if (!u.economy) u.economy = { wallet: 0, bank: 0, gems: 0 };
-
-    u.economy.wallet = (u.economy.wallet || 0) + wallet;
-    u.economy.bank = (u.economy.bank || 0) + bank;
-    u.economy.gems = (u.economy.gems || 0) + gems;
-
-    return u.economy;
-}
-
-function setUserEconomy(userId, { wallet, bank, gems }) {
-    const u = getUser(userId);
-    if (!u.id) return null;
-
-    if (!u.economy) u.economy = { wallet: 0, bank: 0, gems: 0 };
-
-    if (wallet !== undefined) u.economy.wallet = wallet;
-    if (bank !== undefined) u.economy.bank = bank;
-    if (gems !== undefined) u.economy.gems = gems;
-
-    return u.economy;
-}
-
-/**
- * Obtiene un usuario (Limpiando IDs y resolviendo LIDs)
- */
 function getUser(userId) {
-    if (!userId) return { exists: false };
-
-    // Auto-inicialización de emergencia
-    if (!global.db) global.db = {};
-    if (!global.db.users) global.db.users = {};
-    if (!global.db.jidMap) global.db.jidMap = {};
-
-    const { getCleanNumber, resolveJid } = require('./resolver');
-    let target = getCleanNumber(resolveJid(userId));
-
-    if (!global.db.users[target]) {
-        return {
-            id: target,
-            exists: false,
-            name: 'Usuario',
-            ban: false,
-            warn: 0,
-            limit: 100,
-            countMsg: 0,
-            economy: { wallet: 0, bank: 0, gems: 0 },
-            cooldowns: { lastDaily: null, lastWeekly: null, lastWork: null }
-        };
-    }
-    return global.db.users[target];
-}
-
-/**
- * Actualiza estadísticas y datos de usuario (Auto-Learn)
- */
-async function updateUserStats(userId, isCommand = false, name = null, lid = null, chatId = null) {
-    if (!global.db) global.db = {};
-    if (!global.db.users) global.db.users = {};
-    if (!global.db.jidMap) global.db.jidMap = {};
-
-    const { getCleanNumber, resolveJid } = require('./resolver');
+    if (!userId) return null;
     const resolvedJid = resolveJid(userId);
-    const cleanId = getCleanNumber(resolvedJid);
+    let user = User.get(resolvedJid);
 
-    // --- 🧬 LÓGICA DE MIGRACIÓN LID -> PN ---
-    if (lid && lid.endsWith('@lid')) {
-        const cleanLid = getCleanNumber(lid);
-        if (cleanLid !== cleanId && global.db.users[cleanLid]) {
-            const oldData = global.db.users[cleanLid];
-            if (!global.db.users[cleanId] || (oldData.countMsg > (global.db.users[cleanId].countMsg || 0))) {
-                logger.debug(`[DB Migration] Migrando datos de LID(${cleanLid}) a PN(${cleanId})`);
-                global.db.users[cleanId] = { ...global.db.users[cleanId], ...oldData, id: cleanId };
-                delete global.db.users[cleanLid];
-            }
-        }
-    }
-
-    if (!global.db.users[cleanId]) {
-        global.db.users[cleanId] = {
-            id: cleanId,
-            name: name || 'Usuario',
+    if (!user) {
+        user = {
+            id: getCleanNumber(resolvedJid),
+            jid: resolvedJid.includes('@s.whatsapp.net') ? resolvedJid : null,
+            lid: userId.includes('@lid') ? userId : null,
+            name: 'Usuario',
             ban: false,
             warn: 0,
             limit: 100,
@@ -307,96 +155,49 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
             lastMsg: Date.now()
         };
     }
+    return user;
+}
 
-    const u = global.db.users[cleanId];
-    u.countMsg++;
-    u.lastMsg = Date.now();
+async function updateUserStats(userId, isCommand = false, name = null, lid = null) {
+    const user = getUser(userId);
+    if (!user) return;
 
-    if (name && !['Usuario', 'null', 'undefined'].includes(name)) u.name = name;
+    user.countMsg++;
+    user.lastMsg = Date.now();
+    if (name && !['Usuario', 'null', 'undefined'].includes(name)) user.name = name;
+    if (lid) user.lid = lid;
 
+    User.upsert(user);
+
+    // Actualizar mapeo persistente
     if (lid && lid.endsWith('@lid')) {
-        u.lid = lid;
-        const pn = cleanId + '@s.whatsapp.net';
-        if (global.db.jidMap[lid] !== pn) {
-            global.db.jidMap[lid] = pn;
-            // No es necesario rebuildLidMap aquí, se puede hacer bajo demanda o por periodicidad
-        }
+        const fullPn = user.id + '@s.whatsapp.net';
+        global.db.jidMap[lid] = fullPn;
     }
 }
 
-/**
- * Resuelve un JID (LID -> PN) - Ahora delegado a resolver.js
- */
-function resolveJid(jid) {
-    const { resolveJid: r } = require('./resolver');
-    return r(jid);
+function addUserEconomy(userId, field, amount) {
+    const resolvedJid = resolveJid(userId);
+    const cleanId = getCleanNumber(resolvedJid);
+    return User.add(cleanId, field, amount);
 }
 
-/**
- * Guarda manualmente un mapeo LID <-> PN
- */
-async function saveJidMap(lid, pn) {
-    if (!lid || !pn) return;
-
-    // Normalizar JIDs
-    const cleanLid = lid.split(':')[0].split('@')[0] + '@lid';
-    const cleanPn = pn.split(':')[0].split('@')[0] + '@s.whatsapp.net';
-
-    if (cleanLid !== cleanPn && cleanLid.endsWith('@lid') && cleanPn.endsWith('@s.whatsapp.net')) {
-        global.db.jidMap[cleanLid] = cleanPn;
-        // También guardamos el sentido inverso en el objeto volátil para búsquedas rápidas
-        if (typeof lidMap !== 'undefined') {
-            lidMap[cleanPn] = cleanLid;
-        }
+function getGroupConfig(jid) {
+    if (!jid) return {};
+    let config = Group.get(jid);
+    if (!config) {
+        config = { id: jid, name: 'Grupo', antigp: false, antilink: false, botEnabled: true };
+        Group.upsert(config);
     }
+    return config;
 }
 
-/**
- * Sincronización masiva de identidades (Cosecha)
- */
-async function harvestIdentities(participants) {
-    if (!participants || !Array.isArray(participants)) return;
-    for (const p of participants) {
-        // En metadata de WhatsApp (Baileys):
-        // - p.id suele ser el JID real (PN o LID)
-        // - p.lid es expresamente el LID
-        const id = p.id || p.jid;
-        const lid = p.lid;
-
-        if (id && lid && id !== lid && lid.endsWith('@lid') && id.endsWith('@s.whatsapp.net')) {
-            saveJidMap(lid, id);
-        }
-    }
-}
-
-async function autoSyncGroup(sock, chat) {
-    if (!chat || !chat.endsWith('@g.us')) return;
-    try {
-        const { getCachedMetadata } = require('./group');
-        const metadata = await getCachedMetadata(sock, chat);
-        if (metadata && metadata.participants) {
-            await harvestIdentities(metadata.participants);
-        }
-    } catch (e) {
-        logger.debug(`[AutoSync] Error: ${e.message}`);
-    }
-}
-
-// --- EXPORTS ---
 module.exports = {
-    initDB,
-    getGroupConfig,
-    updateGroupConfig,
-    getGlobalConfig,
-    updateGlobalConfig,
-    addUserEconomy,
-    setUserEconomy,
     getUser,
     updateUserStats,
+    getGroupConfig,
     resolveJid,
-    saveJidMap,
-    harvestIdentities,
-    autoSyncGroup,
-    deleteGroupProfile: async (jid) => { delete global.db.groups[jid]; },
-    deleteUserProfile: async (id) => { delete global.db.users[id]; }
+    addUserEconomy,
+    saveJidMap: (lid, pn) => { global.db.jidMap[lid] = pn; },
+    initDB: async () => global.db
 };
