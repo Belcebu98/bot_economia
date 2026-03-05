@@ -1,6 +1,6 @@
 const { getCachedMetadata, getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
 const { economyCommand, addXP } = require('../../middlewares/economyLimiter');
-const { getUser } = require('../../utils/db');
+const { getUser, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -11,7 +11,8 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        const userNum = getCleanNumber(sender);
+        const realSender = resolveJid(sender);
+        const userNum = getCleanNumber(realSender);
 
         const userProfile = getUser(userNum);
         if (!userProfile) return; // Fallback hardcoded por si acaso

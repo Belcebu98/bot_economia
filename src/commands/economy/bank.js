@@ -1,5 +1,5 @@
 const { getCachedMetadata, getDisplayNumber, professionalResponse, getCleanNumber, getTarget } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
+const { getUser, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -38,8 +38,6 @@ module.exports = {
 
         const economy = userProfile.economy || { wallet: 0, bank: 0, gems: 0 };
 
-        const metadata = await getCachedMetadata(sock, chat);
-        const participants = metadata?.participants || [];
         const displayName = getDisplayNumber(realVictim, participants);
 
         let text = `💳 *BILLETERA:* ${economy.wallet.toLocaleString()} 🪙\n`;
