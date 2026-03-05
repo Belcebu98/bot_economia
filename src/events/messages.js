@@ -80,7 +80,7 @@ module.exports = async (sock, m) => {
         }
 
         const realNum = getCleanNumber(realJid);
-        const owner = isOwner(realJid, config.owners);
+        owner = isOwner(realJid, config.owners);
         let admin = isAdmin(participants, realJid);
 
         const senderClean = getCleanNumber(sender);
