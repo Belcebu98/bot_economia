@@ -173,9 +173,25 @@ class LowDatabase {
             logger.error(`Error migrando grupos: ${e.message}`);
         }
 
-        // Auto-save de metadatos volátiles cada 30s
+        const flushUsersCache = () => {
+            try {
+                const users = Object.values(global.db.users || {}).filter(Boolean);
+                if (users.length === 0) return;
+
+                const tx = db.transaction((rows) => {
+                    for (const user of rows) User.upsert(user);
+                });
+
+                tx(users);
+            } catch (e) {
+                logger.error(`Error persistiendo cache users: ${e.message}`);
+            }
+        };
+
+        // Auto-save de metadatos y cache legacy cada 30s
         setInterval(() => {
             try {
+                flushUsersCache();
                 db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('jidMap', JSON.stringify(global.db.jidMap));
                 db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('settings', JSON.stringify(global.db.settings));
             } catch (e) {
