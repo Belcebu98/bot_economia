@@ -56,7 +56,7 @@ module.exports = {
                     try {
                         const m_sender = m.sender;
                         const g_db = global.db;
-                        const { resolveJid } = require('../../utils/db');
+                        const { resolveJid, getUser, getGroupConfig, getGlobalConfig } = require('../../utils/db');
                         const { getTarget } = require('../../utils/group');
                         const victim = getTarget(m);
                         const jid = victim ? resolveJid(victim) : null;
