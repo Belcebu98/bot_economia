@@ -1,4 +1,4 @@
-const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
+const { getGroupConfig, updateGroupConfig, resolveJid, getUser } = require('../../utils/db');
 const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
@@ -21,7 +21,8 @@ module.exports = {
         if (!user.ban) return professionalResponse(sock, chat, '❌ Este usuario no está vetado.', [sender], { quoted: m });
 
         user.ban = false;
-        global.db.users[num] = user;
+        const cacheKey = user.lid || user.jid;
+        global.db.users[cacheKey] = user;
 
         const metadata = await getCachedMetadata(sock, chat);
         const text = style.createCard('Veto Levantado', `✅ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot globalmente.`, '');

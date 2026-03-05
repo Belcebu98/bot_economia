@@ -89,8 +89,10 @@ module.exports = {
         
         // Actualizar también en el hot cache global.db.users
         if (global.db?.users) {
-            global.db.users[senderNum] = senderProfile;
-            global.db.users[victimNum] = targetProfile;
+            const senderCacheKey = senderProfile.lid || senderProfile.jid;
+            const targetCacheKey = targetProfile.lid || targetProfile.jid;
+            global.db.users[senderCacheKey] = senderProfile;
+            global.db.users[targetCacheKey] = targetProfile;
         }
 
         // 4. Informe de Éxito

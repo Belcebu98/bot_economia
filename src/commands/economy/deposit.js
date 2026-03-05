@@ -46,7 +46,8 @@ module.exports = {
 
         // Aseguramos que el perfil en cache tenga el valor actualizado para respuestas
         userProfile.economy = newEconomy;
-        global.db.users[userNum] = userProfile;
+        const cacheKey = userProfile.lid || userProfile.jid;
+        global.db.users[cacheKey] = userProfile;
 
         let participants = [];
         if (chat.endsWith('@g.us')) participants = getCachedMetadataOnly(chat)?.participants || [];
