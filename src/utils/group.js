@@ -199,14 +199,34 @@ const group = {
                 return false;
             }
 
+            // En comunidades, los participantes están en @lid
+            // Intentar mapear el PN del bot a LID
+            const isComm = chat.includes('120363'); // Formato de comunidad
+            let botLid = null;
+            
+            if (isComm && global.db?.jidMap) {
+                // Buscar inverso: si existe un LID que mapea a este PN
+                for (const [lid, pn] of Object.entries(global.db.jidMap)) {
+                    if (pn === botJid) {
+                        botLid = lid;
+                        logger.debug(`[botAdmin] Bot PN ${botJid} mapeado a LID ${botLid}`);
+                        break;
+                    }
+                }
+            }
+
             // Buscar bot con máxima flexibilidad
             const bot = participants.find(p => {
                 const pId = (p.id || p.jid || '').toString();
                 if (!pId) return false;
 
-                // Comparaciones múltiples
+                // Intentar PN directo
                 if (pId === botJid) return true;
                 if (pId.split(':')[0] === botJid.split(':')[0]) return true;
+                
+                // Intentar LID si lo tenemos
+                if (botLid && pId === botLid) return true;
+                if (botLid && pId.split(':')[0] === botLid.split(':')[0]) return true;
                 
                 // Comparar números limpios (sin @, sin sufijos)
                 const pIdClean = pId.split('@')[0].split(':')[0];
@@ -217,7 +237,7 @@ const group = {
             });
 
             if (!bot) {
-                logger.warn(`[botAdmin] Bot ${botJid} no encontrado. Participantes: ${participants.length}. IDs: ${participants.map(p => p.id).join(', ').substring(0, 100)}`);
+                logger.warn(`[botAdmin] Bot ${botJid}${botLid ? ` (LID: ${botLid})` : ''} no encontrado. Comunidad: ${isComm}. Participantes: ${participants.length}. IDs: ${participants.map(p => p.id).join(', ').substring(0, 150)}`);
                 return false;
             }
 
@@ -230,7 +250,7 @@ const group = {
                 bot.isAdmin === true
             );
 
-            logger.info(`[botAdmin] Bot ${botJid} -> ${isAdmin ? 'ADMIN ✅' : 'NOT ADMIN ❌'} (field: ${bot.admin})`);
+            logger.info(`[botAdmin] Bot ${botJid}${botLid ? ` (${botLid})` : ''} -> ${isAdmin ? 'ADMIN ✅' : 'NOT ADMIN ❌'} (field: ${bot.admin})`);
             return isAdmin;
         } catch (e) {
             logger.error(`[botAdmin] Error: ${e.message}`);
