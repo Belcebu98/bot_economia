@@ -65,30 +65,25 @@ module.exports = {
 
         const displaySender = getDisplayNumber(sender, participants);
 
-        // ===================================
-        // 🎮 DISEÑO NEON/GAMING 🎮
-        // ===================================
-
         const formatCategory = (icon, title, list) => {
-            let catText = `\n║ ${icon} *${title}*\n`;
-            list.forEach(cmd => {
-                catText += `║ ├─ ${cmd}\n`;
+            let catText = `\n┃ ${icon} *${title}* (${list.length})\n`;
+            list.forEach((cmd, i) => {
+                const edge = i === list.length - 1 ? '┗' : '┣';
+                catText += `┃ ${edge} ${cmd}\n`;
             });
-            catText += `║\n`;
             return catText;
         };
 
-        // Construcción del Menú Neon
-        let text = `╔═══════════════════════════════╗\n`;
-        text += `║  ⚡ PANEL DE CONTROL JAIME ⚡  ║\n`;
-        text += `╠═══════════════════════════════╣\n`;
-        text += `║ 👤 Usuario: ${displaySender}\n`;
-        text += `║ ⏱️  Uptime: ${up}\n`;
-        text += `║ 📡 Ping: ${ping} ms\n`;
-        text += `║ 🔧 Prefijo: [ ${config.prefix.join(' ')} ]\n`;
-        text += `║ ⏰ Hora: ${time}\n`;
-        text += `╠═══════════════════════════════╣\n`;
-        text += `║\n`;
+        // Construcción del Menú (estilo moderno compacto)
+        let text = `┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓\n`;
+        text += `┃ ✦ *JAIME BOT - MENÚ* ✦\n`;
+        text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
+        text += `┃ 👤 Usuario: ${displaySender}\n`;
+        text += `┃ ⏱ Uptime: ${up}\n`;
+        text += `┃ 📶 Ping: ${ping} ms\n`;
+        text += `┃ ⚙ Prefijos: ${config.prefix.join(' ')}\n`;
+        text += `┃ 🕒 Hora: ${time}\n`;
+        text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫`;
 
         // Secciones Condicionales
         if (owner) {
@@ -110,8 +105,9 @@ module.exports = {
         text += formatCategory('💰', 'ECONOMÍA', economy);
 
         // Footer
-        text += `║ 📚 .reporte | .sugerencia\n`;
-        text += `╚═══════════════════════════════╝`;
+        text += `\n┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
+        text += `┃ 💡 Soporte: .reporte | .sugerencia\n`;
+        text += `┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛`;
 
         let thumb = global.menuThumbCache || null;
         if (!thumb) {
@@ -138,7 +134,7 @@ module.exports = {
             quoted: m,
             contextInfo: {
                 externalAdReply: {
-                    title: 'Menu de Bot - Jaime',
+                    title: 'JAIME BOT • Panel de Comandos',
                     body: `Activo: ${time}`,
                     thumbnail: thumb,
                     mediaType: 1,
