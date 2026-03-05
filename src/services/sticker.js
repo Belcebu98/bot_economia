@@ -62,7 +62,7 @@ async function buildSticker(inputPath, type, packname = "Jaime Premium", author 
             qualityFlags = "-lossless 0 -q:v 85";
         }
 
-        const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "${filter}" ${qualityFlags} -loop 0 -preset 6 -an -fps_mode passthrough "${outputPath}"`;
+        const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "${filter}" ${qualityFlags} -loop 0 -preset 5 -an -fps_mode passthrough "${outputPath}"`;
 
         exec(cmd, async (err) => {
             if (fs.existsSync(inputPath)) fs.unlinkSync(inputPath); // Siempre limpiar src
