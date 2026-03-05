@@ -7,11 +7,8 @@ module.exports = {
     name: 'info',
     aliases: ['whois', 'userinfo', 'infouser'],
     description: 'Muestra información en tiempo real de un usuario (Solo Owner)',
+    ownerOnly: true,
     async execute(sock, m, args) {
-        // 1. Verificación de permisos (Solo tú)
-        const sender = m.sender || m.key.participant || m.participant;
-        if (!isOwner(sender, config.owners)) return;
-
         const chat = m.key.remoteJid;
 
         // 2. Identificar al objetivo

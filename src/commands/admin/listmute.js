@@ -35,7 +35,7 @@ module.exports = {
         } else {
             // Generar contenido con los números resueltos a PN (@numero)
             content = usersToDisplay
-                .map(num => `• ${getDisplayNumber(num + '@s.whatsapp.net', participants)}`)
+                .map(num => `${getDisplayNumber(num + '@s.whatsapp.net', participants)}`)
                 .sort()
                 .join('\n');
 

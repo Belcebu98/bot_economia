@@ -7,13 +7,10 @@ module.exports = {
     name: 'addmoney',
     aliases: ['añadirdinero', 'givemoney', 'darplata'],
     description: 'Añade dinero al monedero de un usuario (Solo OWNER)',
+    ownerOnly: true,
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-
-        if (!isOwner(sender, config.owners)) {
-            return professionalResponse(sock, chat, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [sender], { quoted: m });
-        }
 
         const victim = getTarget(m);
         if (!victim || victim === chat) {

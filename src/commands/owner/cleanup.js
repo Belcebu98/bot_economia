@@ -7,10 +7,8 @@ module.exports = {
     name: 'cleanup',
     aliases: ['sanitizar', 'limpiardb'],
     description: 'Limpia y optimiza la base de datos (Solo Owner)',
+    ownerOnly: true,
     async execute(sock, m, args) {
-        const sender = m.sender || m.key.participant || m.participant;
-        if (!isOwner(sender, config.owners)) return;
-
         const chat = m.key.remoteJid;
         await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
 

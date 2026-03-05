@@ -1,5 +1,5 @@
-const { getGroupConfig, updateGroupConfig, resolveJid, getUser } = require('../../utils/db');
-const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
+const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
+const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -14,14 +14,11 @@ module.exports = {
         const victim = getTarget(m);
         if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
 
-        let realVictim = victim;
-        let metadata = await getCachedMetadata(sock, chat);
-        const participants = metadata?.participants || [];
-        const found = findParticipant(participants, victim);
-        if (found) {
-            realVictim = found.id;
-        } else {
-            realVictim = resolveJid(victim);
+        let realVictim = resolveJid(victim);
+        if (realVictim.endsWith('@lid')) {
+            const metadata = await getCachedMetadata(sock, chat);
+            const p = metadata?.participants?.find(p => p.lid === victim || p.lid === realVictim);
+            if (p?.id) realVictim = p.id;
         }
         const num = getCleanNumber(realVictim);
 
@@ -33,7 +30,7 @@ module.exports = {
         user.ban = true;
         global.db.users[num] = user;
 
-        metadata = await getCachedMetadata(sock, chat);
+        const metadata = await getCachedMetadata(sock, chat);
         const text = style.createCard('Usuario Vetado (Global)', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot de forma global.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }

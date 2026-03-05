@@ -8,8 +8,8 @@ module.exports = {
     name: 'estado',
     aliases: ['debug', 'status', 'health'],
     description: 'Muestra el estado de salud y recursos del bot',
+    ownerOnly: true,
     async execute(sock, m, args) {
-        if (!m.key.fromMe && !args.includes('--force')) return; // Solo owner por defecto
 
         const ramUsed = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2);
         const ramTotal = (os.totalmem() / 1024 / 1024 / 1024).toFixed(2);

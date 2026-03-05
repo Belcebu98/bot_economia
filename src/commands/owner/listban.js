@@ -7,10 +7,8 @@ module.exports = {
     name: 'listban',
     aliases: ['baneados', 'banlist'],
     description: 'Lista los usuarios baneados (Solo Owner)',
+    ownerOnly: true,
     async execute(sock, m, args) {
-        const sender = m.sender || m.key.participant || m.participant;
-        if (!isOwner(sender, config.owners)) return;
-
         const chat = m.key.remoteJid;
         const isGlobal = args[0] === 'all' || args[0] === 'global';
 

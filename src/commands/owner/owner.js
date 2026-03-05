@@ -22,16 +22,16 @@ module.exports = {
             const envOwners = (process.env.OWNER_NUMBER || "").split(',').filter(o => o.trim());
 
             let text = `👑 *Lista de Owners*\n\n`;
-            text += `⭐ *Supremo:* ${getDisplayNumber(envOwners[0] + '@s.whatsapp.net')}\n`;
+            text += `⭐ *Supremo:* @${getCleanNumber(envOwners[0] || "")}\n`;
 
             if (envOwners.length > 1) {
                 text += `📝 *Configuración (.env):*\n`;
-                envOwners.slice(1).forEach(o => text += `- ${getDisplayNumber(o + '@s.whatsapp.net')}\n`);
+                envOwners.slice(1).forEach(o => text += `- @${getCleanNumber(o)}\n`);
             }
 
             if (extras.length > 0) {
                 text += `\n💾 *Base de Datos (Comandos):*\n`;
-                extras.forEach(o => text += `- ${getDisplayNumber(o.includes('@') ? o : o + '@s.whatsapp.net')}\n`);
+                extras.forEach(o => text += `- @${getCleanNumber(o)}\n`);
             }
 
             return professionalResponse(sock, chat, text, [...envOwners, ...extras].map(o => getCleanNumber(o) + '@s.whatsapp.net'), { quoted: m });
@@ -54,11 +54,11 @@ module.exports = {
 
         if (action === 'add') {
             if (extras.includes(fullTargetJid) || extras.includes(targetPN)) {
-                return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(fullTargetJid)} ya es Owner extra.`, [m.sender, fullTargetJid], { quoted: m });
+                return professionalResponse(sock, chat, `⚠️ @${targetPN} ya es Owner extra.`, [m.sender, fullTargetJid], { quoted: m });
             }
             extras.push(fullTargetJid);
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, chat, `✅ ${getDisplayNumber(fullTargetJid)} ha sido nombrado **Owner** del bot.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, chat, `✅ @${targetPN} ha sido nombrado **Owner** del bot.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         if (action === 'remove' || action === 'del') {
@@ -70,11 +70,11 @@ module.exports = {
             extras = extras.filter(o => o !== fullTargetJid && o !== targetPN);
 
             if (extras.length === initialLen) {
-                return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(fullTargetJid)} no está en la lista de Owners extras.`, [m.sender], { quoted: m });
+                return professionalResponse(sock, chat, `⚠️ @${targetPN} no está en la lista de Owners extras.`, [m.sender], { quoted: m });
             }
 
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, chat, `🚮 ${getDisplayNumber(fullTargetJid)} ya no es Owner del bot.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, chat, `🚮 @${targetPN} ya no es Owner del bot.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         return professionalResponse(sock, chat, `⚠️ Acción no reconocida. Usa add, remove o list.`, [m.sender], { quoted: m });

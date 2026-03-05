@@ -5,12 +5,10 @@ module.exports = {
     name: 'restart',
     aliases: ['reiniciar'],
     description: 'Reinicia el proceso del bot (Solo Owner)',
+    ownerOnly: true,
     async execute(sock, m, args) {
-        const sender = m.sender || m.key.participant || m.participant;
-        if (!isOwner(sender, config.owners)) return;
-
         const chat = m.key.remoteJid;
-        await professionalResponse(sock, chat, '🔄 Reiniciando el bot...', [m.sender || m.key.participant || m.participant], {quoted: m});
+        await professionalResponse(sock, chat, '🔄 Reiniciando el bot...', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // Pequeño delay para que el mensaje se envíe antes de cerrar
         setTimeout(() => {

@@ -5,6 +5,7 @@ module.exports = {
     name: 'leave',
     aliases: ['salir', 'chau'],
     description: 'Hace que el bot abandone el grupo (Solo OWNER)',
+    ownerOnly: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 

@@ -39,10 +39,13 @@ module.exports = {
             const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `\`${index + 1}\``;
 
             // Resolver Nombre
-            // getDisplayNumber ya se encarga de resolver PN y formatear como @numero
-            const pn = user.id.includes('@') ? user.id : `${user.id}@s.whatsapp.net`;
-            const displayName = getDisplayNumber(pn, participants);
-            mentionsList.push(pn);
+            let displayName = user.name || 'Usuario';
+            // Intentar matchearlo con getDisplayNumber si tenemos el PN
+            if (user.id) {
+                const pn = user.id.includes('@') ? user.id : `${user.id}@s.whatsapp.net`;
+                displayName = getDisplayNumber(pn, participants) || displayName;
+                mentionsList.push(pn);
+            }
 
             text += `${medal} ${displayName}  ➞  *${displayVal}*\n`;
         });
