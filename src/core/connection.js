@@ -208,6 +208,7 @@ async function startBot() {
                     reconnectTimer = setTimeout(() => startBot(), delay);
                 }
             } else if (connection === 'open') {
+                global.startTime = global.startTime || Date.now();
                 connectionRetries = 0;
                 botStarting = false;
                 startHealthCheck(sock);

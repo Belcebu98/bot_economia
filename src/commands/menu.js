@@ -13,7 +13,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
         const num = getCleanNumber(sender);
         const owner = checkOwner(sender, config.owners);
-        const ping = Math.abs(Math.floor(Date.now() / 1000) - m.messageTimestamp);
+        const ping = Math.abs(Date.now() - (m.messageTimestamp * 1000));
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
         const owners = [
