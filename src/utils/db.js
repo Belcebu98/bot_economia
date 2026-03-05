@@ -17,7 +17,6 @@ const db = new Database(dbPath);
 
 // --- 🧠 RAM CACHE (FAST-ACCESS) ---
 const groupCache = new Map();
-const jidMap = new Map();
 const statsBuffer = new Map(); // Para batch updates de countMsg
 
 /**
@@ -43,11 +42,11 @@ class LowDatabase {
         global.db = { settings: {}, users: {} };
 
         // 1. Cargar jidMap (RAM initialization)
+        global.db.jidMap = {};
         const rowMap = db.prepare('SELECT content FROM data WHERE section = ?').get('jidMap');
         if (rowMap) {
             try {
-                const parsedMap = JSON.parse(rowMap.content);
-                for (const [k, v] of Object.entries(parsedMap)) jidMap.set(k, v);
+                global.db.jidMap = JSON.parse(rowMap.content);
             } catch (e) { logger.warn('Error parseando jidMap:', e.message); }
         }
 
@@ -166,7 +165,7 @@ function resolveJid(jid) {
     if (!jid) return null;
     const s = jid.toString().split(':')[0];
     const full = s.includes('@') ? s : (s + (s.length >= 15 ? '@lid' : '@s.whatsapp.net'));
-    if (full.endsWith('@lid')) return jidMap.get(full) || full;
+    if (full.endsWith('@lid')) return global.db.jidMap?.[full] || full;
     return full;
 }
 
@@ -211,7 +210,8 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
 
     // Mapeo LID inmediato en RAM
     if (lid && lid.endsWith('@lid')) {
-        jidMap.set(lid, cleanId + '@s.whatsapp.net');
+        if (!global.db.jidMap) global.db.jidMap = {};
+        global.db.jidMap[lid] = cleanId + '@s.whatsapp.net';
     }
 
     // Si está en el "hot cache", actualizarlo ahí también para lecturas coherentes
@@ -273,11 +273,12 @@ function deleteGroupProfile(jid) {
 }
 
 async function harvestIdentities(participants = []) {
+    if (!global.db.jidMap) global.db.jidMap = {};
     for (const p of participants) {
         const id = p.id || p.jid;
         const lid = p.lid;
         if (id && lid && id.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
-            jidMap.set(lid, id);
+            global.db.jidMap[lid] = id;
         }
     }
 }
@@ -344,6 +345,9 @@ module.exports = {
     getGlobalConfig,
     updateGlobalConfig,
     getCleanNumber,
-    saveJidMap: (lid, pn) => { jidMap.set(lid, pn); },
+    saveJidMap: (lid, pn) => {
+        if (!global.db.jidMap) global.db.jidMap = {};
+        global.db.jidMap[lid] = pn;
+    },
     initDB: async () => global.db
 };
