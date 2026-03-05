@@ -29,6 +29,18 @@ try {
     // 1. Análisis inicial
     console.log('\n📊 ANÁLISIS INICIAL:\n');
 
+    const sinJid = db.prepare(`
+        SELECT COUNT(*) as count 
+        FROM users_v2 
+        WHERE jid IS NULL OR jid = ''
+    `).get();
+
+    const jidInvalido = db.prepare(`
+        SELECT COUNT(*) as count 
+        FROM users_v2 
+        WHERE jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net'
+    `).get();
+
     const lidIgualJid = db.prepare(`
         SELECT COUNT(*) as count 
         FROM users_v2 
@@ -37,14 +49,20 @@ try {
         AND lid = jid
     `).get();
 
-    const sinJid = db.prepare(`
-        SELECT COUNT(*) as count 
-        FROM users_v2 
-        WHERE jid IS NULL OR jid = ''
-    `).get();
-
-    const problemCount = Math.max(lidIgualJid.count, sinJid.count);
-    const problemType = lidIgualJid.count > 0 ? 'LID === JID' : 'Sin JID';
+    // Determinar qué problema resolver primero
+    let problemCount = 0;
+    let problemType = '';
+    
+    if (sinJid.count > 0) {
+        problemCount = sinJid.count;
+        problemType = 'Sin JID';
+    } else if (jidInvalido.count > 0) {
+        problemCount = jidInvalido.count;
+        problemType = 'JID inválido';
+    } else if (lidIgualJid.count > 0) {
+        problemCount = lidIgualJid.count;
+        problemType = 'LID === JID';
+    }
 
     console.log(`⚠️  Usuarios con ${problemType}: ${problemCount}`);
 
@@ -56,9 +74,10 @@ try {
 
     const distribution = db.prepare(`
         SELECT 
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND (lid IS NULL OR lid != jid) THEN 1 ELSE 0 END) as con_jid_valido,
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid,
+            SUM(CASE WHEN jid LIKE '%@s.whatsapp.net' THEN 1 ELSE 0 END) as con_jid_valido,
             SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net' THEN 1 ELSE 0 END) as jid_invalido,
+            SUM(CASE WHEN lid IS NOT NULL AND jid IS NOT NULL AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid,
             COUNT(*) as total
         FROM users_v2
     `).get();
@@ -66,12 +85,31 @@ try {
     console.log(`\n📈 Distribución:
    • Total usuarios: ${distribution.total}
    • Con JID válido: ${distribution.con_jid_valido}
-   • LID === JID: ${distribution.lid_igual_jid}
-   • Sin JID: ${distribution.sin_jid}\n`);
+   • Sin JID: ${distribution.sin_jid}
+   • JID inválido: ${distribution.jid_invalido}
+   • LID === JID: ${distribution.lid_igual_jid}\n`);
 
     // 2. Mostrar ejemplos
     let examples;
-    if (lidIgualJid.count > 0) {
+    if (sinJid.count > 0) {
+        examples = db.prepare(`
+            SELECT id, lid, jid, name, countMsg
+            FROM users_v2 
+            WHERE jid IS NULL OR jid = ''
+            ORDER BY countMsg DESC
+            LIMIT 10
+        `).all();
+        console.log(`📋 Primeros 10 usuarios sin JID:\n`);
+    } else if (jidInvalido.count > 0) {
+        examples = db.prepare(`
+            SELECT id, lid, jid, name, countMsg
+            FROM users_v2 
+            WHERE jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net'
+            ORDER BY countMsg DESC
+            LIMIT 10
+        `).all();
+        console.log(`📋 Primeros 10 usuarios con JID inválido:\n`);
+    } else {
         examples = db.prepare(`
             SELECT id, lid, jid, name, countMsg
             FROM users_v2 
@@ -82,23 +120,10 @@ try {
             LIMIT 10
         `).all();
         console.log(`📋 Primeros 10 usuarios con LID === JID:\n`);
-    } else {
-        examples = db.prepare(`
-            SELECT id, lid, jid, name, countMsg
-            FROM users_v2 
-            WHERE jid IS NULL OR jid = ''
-            ORDER BY countMsg DESC
-            LIMIT 10
-        `).all();
-        console.log(`📋 Primeros 10 usuarios sin JID:\n`);
     }
 
     examples.forEach((u, i) => {
-        if (lidIgualJid.count > 0) {
-            console.log(`${i + 1}. ${u.name || '(sin nombre)'} | LID/JID: ${u.lid}`);
-        } else {
-            console.log(`${i + 1}. ${u.name || '(sin nombre)'} | ID: ${u.id} | LID: ${u.lid || 'N/A'}`);
-        }
+        console.log(`${i + 1}. ${u.name || '(sin nombre)'} | JID: ${u.jid || 'N/A'} | LID: ${u.lid || 'N/A'} (${u.countMsg} msgs)`);
     });
 
     // 3. Mapear
@@ -108,19 +133,25 @@ try {
 
     // Obtener usuarios a resolver
     let toFix;
-    if (lidIgualJid.count > 0) {
+    if (sinJid.count > 0) {
+        toFix = db.prepare(`
+            SELECT id, lid, jid, name 
+            FROM users_v2 
+            WHERE jid IS NULL OR jid = ''
+        `).all();
+    } else if (jidInvalido.count > 0) {
+        toFix = db.prepare(`
+            SELECT id, lid, jid, name 
+            FROM users_v2 
+            WHERE jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net'
+        `).all();
+    } else {
         toFix = db.prepare(`
             SELECT id, lid, jid, name 
             FROM users_v2 
             WHERE lid IS NOT NULL 
             AND jid IS NOT NULL 
             AND lid = jid
-        `).all();
-    } else {
-        toFix = db.prepare(`
-            SELECT id, lid, jid, name 
-            FROM users_v2 
-            WHERE jid IS NULL OR jid = ''
         `).all();
     }
 
@@ -165,33 +196,30 @@ try {
     // 4. Verificar resultado
     const after = db.prepare(`
         SELECT 
-            SUM(CASE WHEN lid IS NOT NULL AND jid IS NOT NULL AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid,
+            SUM(CASE WHEN jid LIKE '%@s.whatsapp.net' THEN 1 ELSE 0 END) as con_jid,
             SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid,
-            COUNT(*) as total
-        FROM users_v2
-    `).get();
-
-    const finalDist = db.prepare(`
-        SELECT 
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net' THEN 1 ELSE 0 END) as jid_invalido,
+            SUM(CASE WHEN lid IS NOT NULL AND jid IS NOT NULL AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid,
             COUNT(*) as total
         FROM users_v2
     `).get();
 
     console.log('📈 Resultado final:');
-    console.log(`   • Total: ${finalDist.total}`);
-    console.log(`   • Con JID: ${finalDist.con_jid}/${finalDist.total}`);
-    if (after.lid_igual_jid > 0) {
-        console.log(`   • LID === JID: ${after.lid_igual_jid}`);
-    }
+    console.log(`   • Total: ${after.total}`);
+    console.log(`   • Con JID válido: ${after.con_jid}/${after.total}`);
     if (after.sin_jid > 0) {
         console.log(`   • Sin JID: ${after.sin_jid}`);
     }
-    console.log(`   • Progreso: ${Math.round((finalDist.con_jid / finalDist.total) * 100)}%\n`);
+    if (after.jid_invalido > 0) {
+        console.log(`   • JID inválido: ${after.jid_invalido}`);
+    }
+    if (after.lid_igual_jid > 0) {
+        console.log(`   • LID === JID: ${after.lid_igual_jid}`);
+    }
+    console.log(`   • Progreso: ${Math.round((after.con_jid / after.total) * 100)}%\n`);
 
     console.log('═'.repeat(60));
-    const allFixed = after.lid_igual_jid === 0 && after.sin_jid === 0;
+    const allFixed = after.sin_jid === 0 && after.jid_invalido === 0 && after.lid_igual_jid === 0;
     console.log(`✨ ${allFixed ? '✅ TODOS LOS USUARIOS CORRECTAMENTE MAPEADOS' : '⚠️  Algunos usuarios aún requieren mapeo'}\n`);
 
 } catch (error) {
