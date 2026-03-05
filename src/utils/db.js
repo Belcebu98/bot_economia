@@ -37,10 +37,10 @@ class LowDatabase {
         global.db = { settings: {}, jidMap: {} };
 
         // Cargar jidMap y settings (persistencia mínima)
-        const rowMap = db.prepare('SELECT content FROM data WHERE section = "jidMap"').get();
+        const rowMap = db.prepare('SELECT content FROM data WHERE section = ?').get('jidMap');
         if (rowMap) global.db.jidMap = JSON.parse(rowMap.content);
 
-        const rowSett = db.prepare('SELECT content FROM data WHERE section = "settings"').get();
+        const rowSett = db.prepare('SELECT content FROM data WHERE section = ?').get('settings');
         if (rowSett) global.db.settings = JSON.parse(rowSett.content);
 
         // --- 🔄 MIGRACIÓN ÚNICA (JSON -> SQL PRO) ---
