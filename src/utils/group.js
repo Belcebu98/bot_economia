@@ -106,8 +106,30 @@ const group = {
     },
 
     /**
+     * Obtiene el JID válido para menciones (@s.whatsapp.net)
+     */
+    getMentionJid: (jid) => {
+        const resolved = resolveJid(jid);
+        if (!resolved) return null;
+        
+        // Si ya es un JID válido, devolverlo
+        if (resolved.endsWith('@s.whatsapp.net')) return resolved;
+        if (resolved.endsWith('@lid')) {
+            // Intentar resolver LID a PN
+            const clean = getCleanNumber(resolved);
+            if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
+        }
+        
+        // Si es un número limpio, formarlo como JID
+        const clean = getCleanNumber(resolved);
+        if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
+        
+        return null;
+    },
+
+    /**
      * Genera la representación visual de un usuario (nombre o número).
-     * Busca en la BD el nombre del usuario y lo muestra, si no encontrado muestra @número
+     * SOLO PARA MOSTRAR EN TEXTO. Para menciones, usa getMentionJid()
      */
     getDisplayNumber: (jid, participants = []) => {
         const { getUser } = require('./db');
@@ -141,6 +163,7 @@ const group = {
     professionalResponse: async (sock, chat, text, mentions = [], options = {}) => {
         const queue = require('./queue');
         const resolvedMentions = [];
+        const { getMentionJid } = group;
 
         const normalizeMentionText = (rawText) => {
             if (!rawText || typeof rawText !== 'string') return '';
@@ -162,12 +185,23 @@ const group = {
             return found;
         };
 
+        // Procesar mentions: usar getMentionJid para convertir a JID válido
         for (const m of (Array.isArray(mentions) ? mentions : [mentions])) {
             if (!m) continue;
-            const resolved = resolveJid(m);
-            if (resolved.endsWith('@s.whatsapp.net')) resolvedMentions.push(resolved);
+            
+            // Intentar obtener JID válido
+            let jid = getMentionJid(m);
+            if (!jid) {
+                // Fallback: resolver directamente
+                jid = resolveJid(m);
+            }
+            
+            if (jid && jid.endsWith('@s.whatsapp.net')) {
+                resolvedMentions.push(jid);
+            }
         }
 
+        // También extraer JIDs del texto
         for (const jidInText of extractJidsFromText(text)) {
             const resolved = resolveJid(jidInText);
             if (resolved && resolved.endsWith('@s.whatsapp.net')) resolvedMentions.push(resolved);
@@ -285,6 +319,7 @@ module.exports = {
     getCleanNumber,
     resolveJid,
     formatPhoneNumber,
+    getMentionJid: group.getMentionJid,
     isSupremeOwner: (jid) => {
         if (!jid) return false;
         const envOwners = (process.env.OWNER_NUMBER || '').split(',').map(n => n.trim()).filter(Boolean);
