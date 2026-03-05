@@ -16,6 +16,111 @@ module.exports = {
         const ping = Math.abs(Date.now() - (m.messageTimestamp * 1000));
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
+        // Descripciones de comandos
+        const cmdDescriptions = {
+            'addmoney': 'Añadir dinero a usuario',
+            'ban': 'Banear usuario del bot',
+            'cleanup': 'Limpiar caché del bot',
+            'estado': 'Ver estado del bot',
+            'eval': 'Ejecutar código JavaScript',
+            'info': 'Ver información de usuario',
+            'inspect': 'Inspeccionar usuario',
+            'leave': 'Salir de grupo',
+            'listban': 'Ver lista de baneados',
+            'owner': 'Gestionar owners',
+            'removemoney': 'Quitar dinero a usuario',
+            'restart': 'Reiniciar el bot',
+            'unban': 'Desbanear usuario',
+            'antilink': 'Bloquear enlaces',
+            'antigp': 'Bloquear invites de grupos',
+            'antiviewonce': 'Bloquear audios efímeros',
+            'bot': 'Activar/desactivar bot',
+            'delete': 'Eliminar mensaje',
+            'demote': 'Degradar admin',
+            'fixwarns': 'Reparar advertencias',
+            'forceviewonce': 'Forzar audios efímeros',
+            'grupo': 'Abrir/cerrar grupo',
+            'hide': 'Ocultar texto',
+            'hidetag': 'Ocultar mención',
+            'infogp': 'Info del grupo',
+            'kick': 'Expulsar usuario',
+            'link': 'Obtener link del grupo',
+            'listmute': 'Ver silenciados',
+            'listwarns': 'Ver advertencias',
+            'mencionar': 'Mencionar a todos',
+            'mute': 'Silenciar usuario',
+            'onlyadmins': 'Solo admins',
+            'promover': 'Promover admin',
+            'resetmute': 'Limpiar silenciados',
+            'resetwarns': 'Limpiar advertencias',
+            'revoke': 'Revocar link',
+            'setdesc': 'Cambiar descripción',
+            'setgcpp': 'Cambiar foto grupo',
+            'setname': 'Cambiar nombre grupo',
+            'sync': 'Sincronizar grupo',
+            'top': 'Top mensajes',
+            'unmute': 'Dessilenciar usuario',
+            'unwarn': 'Quitar advertencia',
+            'warn': 'Advertir usuario',
+            'ping': 'Medir latencia',
+            'ia': 'Preguntar a IA',
+            'play': 'Descargar canción',
+            'reporte': 'Reportar problema',
+            'sticker': 'Crear sticker',
+            'sugerencia': 'Enviar sugerencia',
+            'toimg': 'Convertir sticker a foto',
+            'tiktok': 'Descargar TikTok',
+            'debugme': 'Depurar usuario',
+            'misfav': 'Mis favoritos',
+            'abrazo': 'Dar abrazo',
+            'attp': 'Texto artístico',
+            'bailar': 'Bailar',
+            'banana': 'Burlarse',
+            'besar': 'Besar usuario',
+            'bofeton': 'Dar bofetón',
+            'casar': 'Casar usuarios',
+            'chocar': 'Chocar manos',
+            'choni': 'Reacción choni',
+            'comer': 'Comer',
+            'culo': 'Acción culo',
+            'culona': 'Acción culona',
+            'disparar': 'Disparar a usuario',
+            'divorciar': 'Divorciar usuarios',
+            'emparejar': 'Emparejar usuarios',
+            'fan': 'Ser fan',
+            'feliz': 'Estar feliz',
+            'follar': 'Acción follar',
+            'gay': 'Acción gay',
+            'goticas': 'Chicas góticas',
+            'guarro': 'Acción guarra',
+            'llorar': 'Llorar',
+            'love': 'Amor',
+            'micropene': 'Acción micropene',
+            'ninfomana': 'Acción ninfómana',
+            'pajero': 'Acción pajero',
+            'patada': 'Dar patada',
+            'perfil': 'Ver perfil',
+            'rexetona': 'Acción rexetona',
+            'saludar': 'Saludar',
+            'tetas': 'Acción tetas',
+            'tetona': 'Acción tetona',
+            'tonto': 'Llamar tonto',
+            'troll': 'Ser troll',
+            'baltop': 'Top de dinero',
+            'bank': 'Ver banco',
+            'bet': 'Apostar dinero',
+            'coinflip': 'Cara o cruz',
+            'crime': 'Cometer crimen',
+            'daily': 'Dinero diario',
+            'deposit': 'Depositar dinero',
+            'pay': 'Enviar dinero',
+            'ruleta': 'Jugar ruleta',
+            'slots': 'Jugar slots',
+            'weekly': 'Dinero semanal',
+            'withdraw': 'Retirar dinero',
+            'work': 'Trabajar'
+        };
+
         const owners = [
             'addmoney @user (cantidad)', 'ban @user', 'cleanup', 'estado', 'eval (código)',
             'info @user', 'inspect @user', 'leave', 'listban', 'owner', 'removemoney @user', 'restart', 'unban @user'
@@ -66,23 +171,24 @@ module.exports = {
         const mentionSender = `@${num}`;
 
         const formatCategory = (icon, title, list) => {
-            let catText = `\n┣━ ${icon} *${title}*\n`;
+            let catText = `┣━ ${icon} *${title}*\n`;
             list.forEach((cmd, i) => {
-                const edge = i === list.length - 1 ? '┃ ✦' : '┃ ✦';
-                catText += `${edge} \`${cmd}\`\n`;
+                const cmdName = cmd.split(' ')[0];
+                const desc = cmdDescriptions[cmdName] || 'Sin descripción';
+                catText += `┃  ✧ *${cmd}*\n┃  * \`${desc}\`\n`;
             });
             return catText;
         };
 
         // Construcción del Menú (estilo moderno compacto)
-        let text = `┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓\n`;
-            text += `┃ ✦ *Bienvenido:* ${mentionSender} ✦\n`;
-            text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
-            text += `┃ ✦ *Uptime:* ${up}\n`;
-            text += `┃ ✦ *Ping:* ${ping} ms\n`;
-            text += `┃ ✦ *Prefijos:* ${config.prefix.join(' ')}\n`;
-            text += `┃ ✦ *Hora:* ${time}\n`;
-            text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫`;
+        let text = `╔═══════════════════════════════╗\n`;
+            text += `║ ✦ *Bienvenido* ${mentionSender}  \n`;
+            text += `╠═══════════════════════════════╣\n`;
+            text += `║ ✦ *Uptime:* ${up}\n`;
+            text += `║ ✦ *Ping:* ${ping} ms\n`;
+            text += `║ ✦ *Prefijos:* ${config.prefix.join(' ')}\n`;
+            text += `║ ✦ *Hora:* ${time}\n`;
+            text += `╠═══════════════════════════════╣`;
 
         // Secciones Condicionales
         if (owner) {
@@ -104,9 +210,9 @@ module.exports = {
         text += formatCategory('💰', 'ECONOMÍA', economy);
 
         // Footer
-            text += `\n┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
-            text += `┃ 💡 Soporte: reporte | sugerencia\n`;
-            text += `┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛`;
+            text += `\n╠═══════════════════════════════╣\n`;
+            text += `║  💡 *Soporte:* reporte | sugerencia\n`;
+            text += `╚═══════════════════════════════╝`;
 
         let thumb = global.menuThumbCache || null;
         if (!thumb) {
