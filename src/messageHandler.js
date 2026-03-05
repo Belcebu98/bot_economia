@@ -175,7 +175,7 @@ async function processSingleMessage(sock, m, type, commands) {
 
         if (isGroup) {
             const groupConfig = getGroupConfig(chat);
-            const lowerBody = body.toLowerCase();
+            const lowerBody = (m.body || '').toLowerCase();
             const argsTemp = lowerBody.slice(prefix ? prefix.length : 0).trim().split(/ +/);
             const cmdName = argsTemp[0];
 
@@ -194,7 +194,7 @@ async function processSingleMessage(sock, m, type, commands) {
 
         // --- 🚀 EJECUCIÓN ---
         if (prefix) {
-            const args = body.slice(prefix.length).trim().split(/ +/);
+            const args = m.body.slice(prefix.length).trim().split(/ +/);
             const name = args.shift().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             const command = commands.get(name);
 
@@ -203,7 +203,6 @@ async function processSingleMessage(sock, m, type, commands) {
 
                 // Permitir admins y owners en grupo; rechazar solo a usuarios normales
                 if (command.adminOnly && isGroup && !m.isAdmin && !owner) {
-                    const { professionalResponse } = require('./utils/group');
                     return await professionalResponse(sock, chat, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
                 }
 
@@ -216,7 +215,6 @@ async function processSingleMessage(sock, m, type, commands) {
                 } catch (e) {
                     logger.error(`[EXEC ERROR] Comando "${name}" falló: ${e.message}`);
                     console.error(e);
-                    const { professionalResponse } = require('./utils/group');
                     await professionalResponse(sock, chat, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
                 }
             } else {
