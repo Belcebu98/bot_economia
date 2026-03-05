@@ -49,11 +49,8 @@ module.exports = {
                 const coins = 1500 + Math.floor(Math.random() * 1000);
                 const gems = 1 + Math.floor(Math.random() * 3);
 
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
-
-                userObj.economy.wallet += coins;
-                userObj.economy.gems += gems;
-                global.db.users[userNum] = userObj;
+                const { updateUser } = require('../../utils/db');
+                updateUser(userNum, { economy: userObj.economy });
 
                 return {
                     coins,

@@ -79,7 +79,8 @@ module.exports = {
                     // Éxito
                     userObj.economy.wallet += coins;
                 }
-                global.db.users[userNum] = userObj;
+                const { updateUser } = require('../../utils/db');
+                updateUser(userNum, { economy: userObj.economy });
 
                 return {
                     coins,
