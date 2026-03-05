@@ -66,16 +66,16 @@ module.exports = {
         const displaySender = getDisplayNumber(sender, participants);
 
         const formatCategory = (icon, title, list) => {
-            let catText = `\n┃ ${icon} *${title}* (${list.length})\n`;
+            let catText = `\n ${icon} *${title}* (${list.length})\n`;
             list.forEach((cmd, i) => {
                 const edge = i === list.length - 1 ? '┗' : '┣';
-                catText += `┃ ${edge} ${cmd}\n`;
+                catText += `${edge} ${cmd}\n`;
             });
             return catText;
         };
 
         // Construcción del Menú (estilo moderno compacto)
-        let text = `┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓\n`;
+        let text = `┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓\n`;
         text += `┃ ✦ *JAIME BOT - MENÚ* ✦\n`;
         text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
         text += `┃ 👤 Usuario: ${displaySender}\n`;
@@ -83,7 +83,7 @@ module.exports = {
         text += `┃ 📶 Ping: ${ping} ms\n`;
         text += `┃ ⚙ Prefijos: ${config.prefix.join(' ')}\n`;
         text += `┃ 🕒 Hora: ${time}\n`;
-        text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫`;
+        text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫`;
 
         // Secciones Condicionales
         if (owner) {
@@ -105,9 +105,9 @@ module.exports = {
         text += formatCategory('💰', 'ECONOMÍA', economy);
 
         // Footer
-        text += `\n┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
+        text += `\n┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
         text += `┃ 💡 Soporte: .reporte | .sugerencia\n`;
-        text += `┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛`;
+        text += `┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛`;
 
         let thumb = global.menuThumbCache || null;
         if (!thumb) {
