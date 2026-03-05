@@ -1,5 +1,5 @@
 const { isAdmin, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { downloadMediaMessage } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -16,14 +16,14 @@ module.exports = {
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
-        const quoted = m.message.extendedTextMessage?.contextInfo?.quotedMessage || m.message.imageMessage;
-        if (!quoted) return professionalResponse(sock, chat, '⚠️ Responde a una imagen para cambiar la foto.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        const quotedMsg = m.message?.extendedTextMessage?.contextInfo?.quotedMessage || null;
+        const imageMessage = quotedMsg?.imageMessage || m.message?.imageMessage || null;
+        if (!imageMessage) return professionalResponse(sock, chat, '⚠️ Responde a una imagen para cambiar la foto.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         try {
-            const buffer = await downloadMediaMessage(m, 'buffer', {}, {
-                logger: null,
-                reuploadRequest: sock.updateMediaMessage
-            });
+            const stream = await downloadContentFromMessage(imageMessage, 'image');
+            let buffer = Buffer.from([]);
+            for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
 
             await sock.updateProfilePicture(chat, buffer);
             const text = style.createCard('Avatar Actualizado', `✅ La foto del grupo ha sido renovada con éxito.`, 'Estética del Grupo');

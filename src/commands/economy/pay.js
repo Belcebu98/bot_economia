@@ -11,11 +11,16 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
         const senderNum = getCleanNumber(sender);
 
+        const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
+        const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
+        const hasNumericTargetInArgs = args.some(a => /\d{7,20}/.test(a || ''));
+        const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
+
         // 1. Identificar Objetivo y Monto de forma flexible
         // getTarget(m, args) ya maneja menciones, respuestas y números manuales
         const victim = getTarget(m, args);
 
-        if (!victim || victim === chat) {
+        if (!hasExplicitTarget || !victim || victim === chat) {
             return await professionalResponse(sock, chat, '⚠️ Menciona o responde a un usuario para pagarle.', [sender], { quoted: m });
         }
 
@@ -34,8 +39,15 @@ module.exports = {
             return await professionalResponse(sock, chat, '⚠️ No puedes enviarte dinero a ti mismo.', [sender], { quoted: m });
         }
 
-        // Buscar el monto en los argumentos (el primer argumento que sea número o "all")
-        let amountArg = args.find(arg => !isNaN(parseInt(arg)) || arg.toLowerCase() === 'all');
+        // Buscar el monto en los argumentos evitando confundir menciones/jids con cantidades
+        const amountArg = args.find(arg => {
+            const token = (arg || '').trim().toLowerCase();
+            if (!token) return false;
+            if (token === 'all') return true;
+            if (token.includes('@')) return false;
+            if (/^\+?\d{7,20}$/.test(token)) return false; // probable número de teléfono/target
+            return /^\d+$/.test(token);
+        });
 
         if (!amountArg) {
             return await professionalResponse(sock, chat, '⚠️ Especifica una cantidad.\nEj: *.pay 100 @usuario*', [sender], { quoted: m });
@@ -48,7 +60,7 @@ module.exports = {
         }
 
         const wallet = senderProfile.economy.wallet;
-        let amount = amountArg.toLowerCase() === 'all' ? wallet : parseInt(amountArg);
+        let amount = amountArg.toLowerCase() === 'all' ? wallet : parseInt(amountArg, 10);
 
         if (isNaN(amount) || amount <= 0) {
             return await professionalResponse(sock, chat, '❌ Cantidad inválida. Debe ser un número positivo.', [sender], { quoted: m });

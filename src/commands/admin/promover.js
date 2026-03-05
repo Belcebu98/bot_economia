@@ -18,8 +18,13 @@ module.exports = {
         const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        let victim = getTarget(m);
-        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
+        const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
+        const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
+        const hasNumericTargetInArgs = args.some(a => /\d{7,20}/.test(a || ''));
+        const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
+
+        let victim = getTarget(m, args);
+        if (!hasExplicitTarget || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // Protección: no promoverte a ti mismo
         if (getCleanNumber(victim) === getCleanNumber(sender) && !m.isOwner) {

@@ -1,4 +1,5 @@
 const { professionalResponse, getCachedMetadata, getDisplayNumber, getCleanNumber } = require('../../utils/group');
+const { getUser, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -15,7 +16,6 @@ module.exports = {
         let metadata = null;
         let pClean = new Set();
         if (isGroup) {
-            const { resolveJid } = require('../../utils/db');
             metadata = await getCachedMetadata(sock, chat);
             (metadata?.participants || []).forEach(p => {
                 const id = p.id || p.jid || p.lid;
@@ -26,13 +26,23 @@ module.exports = {
             });
         }
 
-        // 2. Consultar y Filtrar Usuarios
-        const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
-        let topUsers = Object.values(usersMap).filter(Boolean);
-
+        // 2. Construir universo de usuarios
+        let topUsers = [];
         if (isGroup && !isGlobal) {
-            // Filtrar solo los que están en este grupo
-            topUsers = topUsers.filter(u => pClean.has(u.id));
+            // Incluir a TODOS los miembros del grupo (aunque tengan 0 monedas)
+            topUsers = Array.from(pClean)
+                .filter(Boolean)
+                .map(num => getUser(num))
+                .filter(u => u && typeof u.id === 'string' && u.id.length > 0);
+
+            // Fallback si no hay metadata disponible
+            if (topUsers.length === 0) {
+                const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
+                topUsers = Object.values(usersMap).filter(u => u && typeof u.id === 'string' && u.id.length > 0);
+            }
+        } else {
+            const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
+            topUsers = Object.values(usersMap).filter(u => u && typeof u.id === 'string' && u.id.length > 0);
         }
 
         // 3. Ordenar por riqueza total
@@ -53,15 +63,16 @@ module.exports = {
         let b = `💰 *${titleText}*\n\n`;
 
         const mentionsList = [m.sender || m.key.participant || m.participant];
-        const { resolveJid } = require('../../utils/db');
 
         topUsers.forEach((user, index) => {
             const totalWealth = (user.economy?.wallet || 0) + (user.economy?.bank || 0);
             const displayVal = `${totalWealth.toLocaleString()} 🪙`;
-            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `\`${index + 1}\``;
+            const pos = `${index + 1}.`;
 
             // Forzar resolución de PN para mención
-            const jid = user.id.length > 15 ? `${user.id}@lid` : `${user.id}@s.whatsapp.net`;
+            const jid = user.id.includes('@')
+                ? user.id
+                : (user.id.length > 15 ? `${user.id}@lid` : `${user.id}@s.whatsapp.net`);
             const realJid = resolveJid(jid); // Intentar obtener el PN real
             const display = getDisplayNumber(realJid, metadata?.participants || []);
 
@@ -71,7 +82,7 @@ module.exports = {
                 if (!isGlobal) mentionsList.push(realJid);
             }
 
-            b += `${medal} ${displayName} ➞ *${displayVal}*\n`;
+            b += `${pos} ${displayName} ➞ *${displayVal}*\n`;
         });
 
         if (!isGlobal && isGroup) {

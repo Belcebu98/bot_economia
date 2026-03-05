@@ -20,7 +20,7 @@ module.exports = {
 
             // --- 🧠 Guardar en DB ---
             const { updateGroupConfig } = require('../../utils/db');
-            await updateGroupConfig(chat, 'name', newName);
+            await updateGroupConfig(chat, { name: newName });
 
             const text = style.createCard('Nombre Actualizado', `✅ El grupo ahora se llama:\n*${newName}*`, 'Identidad del Grupo');
             await professionalResponse(sock, chat, text);

@@ -20,7 +20,7 @@ module.exports = {
 
             // --- 🧠 Guardar en DB ---
             const { updateGroupConfig } = require('../../utils/db');
-            await updateGroupConfig(chat, 'description', newDesc);
+            await updateGroupConfig(chat, { description: newDesc });
 
             const text = style.createCard('Descripción Actualizada', `✅ La descripción ha sido cambiada correctamente.`, 'Información del Grupo');
             await professionalResponse(sock, chat, text);

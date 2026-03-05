@@ -1,10 +1,8 @@
 const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber, isAdmin } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
 const { safeGet } = require('../../utils/http');
-const style = require('../../utils/style');
 const fs = require('fs');
 const path = require('path');
-const config = require('../../config/index');
 
 
 
@@ -32,15 +30,15 @@ module.exports = {
         const shuffled = [...participants].sort(() => 0.5 - Math.random());
         const top10 = shuffled.slice(0, 10);
 
-        const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
         const mentions = [];
         let list = '';
 
         top10.forEach((p, i) => {
             const jid = p.id || p.jid || p.lid || "";
-            const pn = jid.includes('@') ? jid : getCleanNumber(jid) + '@s.whatsapp.net';
-            mentions.push(pn);
-            list += `┃ ${medals[i]} ${pn}\n`;
+            const candidate = jid.includes('@') ? jid : getCleanNumber(jid) + '@s.whatsapp.net';
+            const pn = resolveJid(candidate);
+            if (pn.endsWith('@s.whatsapp.net')) mentions.push(pn);
+            list += `┃ ${i + 1}. ${getDisplayNumber(pn, participants)}\n`;
         });
 
         const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';

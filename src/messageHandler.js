@@ -1,5 +1,5 @@
 const { resolveJid, saveJidMap, updateUserStats, getGroupConfig, getGlobalConfig, getUser } = require('./utils/db');
-const { isOwner, isAdmin, getCleanNumber, getCachedMetadataOnly, getCachedMetadata, professionalResponse } = require('./utils/group');
+const { isOwner, isAdmin, getCleanNumber, getCachedMetadataOnly, getCachedMetadata, professionalResponse, botAdmin } = require('./utils/group');
 const logger = require('./utils/logger');
 const checkSecurity = require('./events/messages');
 const config = require('./config/index');
@@ -204,6 +204,13 @@ async function processSingleMessage(sock, m, type, commands) {
                 // Permitir admins y owners en grupo; rechazar solo a usuarios normales
                 if (command.adminOnly && isGroup && !m.isAdmin && !owner) {
                     return await professionalResponse(sock, chat, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
+                }
+
+                if (command.botAdminRequired && isGroup && !owner) {
+                    const hasBotAdmin = await botAdmin(sock, chat);
+                    if (!hasBotAdmin) {
+                        return await professionalResponse(sock, chat, '❌ *Permiso faltante:*\nNecesito ser *administrador del grupo* para ejecutar este comando.', [realSender], { quoted: m });
+                    }
                 }
 
                 const userStats = getUser(getCleanNumber(realSender));

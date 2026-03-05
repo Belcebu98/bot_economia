@@ -13,8 +13,13 @@ module.exports = {
         const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
+        const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
+        const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
+        const hasNumericTargetInArgs = args.some(a => /\d{7,20}/.test(a || ''));
+        const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
+
         const victim = getTarget(m, args);
-        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desilenciar.', [m.sender || m.key.participant], { quoted: m });
+        if (!hasExplicitTarget || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desilenciar.', [m.sender || m.key.participant], { quoted: m });
 
         let realVictim = victim;
         const found = findParticipant(participants, victim);

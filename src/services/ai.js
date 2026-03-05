@@ -1,5 +1,18 @@
-const { GoogleGenAI } = require("@google/genai");
 const fs = require('fs');
+
+let GoogleGenAI = null;
+try {
+    ({ GoogleGenAI } = require('@google/genai'));
+} catch {
+    GoogleGenAI = null;
+}
+
+let GoogleGenerativeAI = null;
+try {
+    ({ GoogleGenerativeAI } = require('@google/generative-ai'));
+} catch {
+    GoogleGenerativeAI = null;
+}
 
 /**
  * Inicializar el nuevo SDK de Google GenAI (v1)
@@ -10,6 +23,11 @@ const getAIClient = () => {
     if (!apiKey) {
         throw new Error('API_KEY: La clave GEMINI_KEY no está configurada.');
     }
+
+    if (!GoogleGenAI) {
+        throw new Error('SDK_MISSING: Falta instalar @google/genai (npm install @google/genai).');
+    }
+
     return new GoogleGenAI({
         apiKey,
         httpOptions: { apiVersion: "v1alpha" }
@@ -24,16 +42,29 @@ const IMAGE_GEN_MODEL = "gemini-3.1-flash-image-preview";
  */
 async function generateTextResponse(prompt) {
     try {
-        const ai = getAIClient();
-        const response = await ai.models.generateContent({
-            model: DEFAULT_MODEL,
-            contents: prompt
-        });
-        return response.text;
+        if (GoogleGenAI) {
+            const ai = getAIClient();
+            const response = await ai.models.generateContent({
+                model: DEFAULT_MODEL,
+                contents: prompt
+            });
+            return response.text;
+        }
+
+        if (GoogleGenerativeAI) {
+            const apiKey = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || global.GEMINI_API_KEY;
+            if (!apiKey) throw new Error('API_KEY: La clave GEMINI_KEY no está configurada.');
+            const genAI = new GoogleGenerativeAI(apiKey);
+            const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+            const result = await model.generateContent(prompt);
+            return result?.response?.text?.() || 'Sin respuesta de la IA.';
+        }
+
+        throw new Error('SDK_MISSING: No hay SDK de Gemini instalado (@google/genai o @google/generative-ai).');
     } catch (error) {
         console.error('[AI Error - Text]:', error);
         // Fallback dinámico si el modelo no está disponible
-        if (error.message?.includes('not found') || error.message?.includes('404')) {
+        if (GoogleGenAI && (error.message?.includes('not found') || error.message?.includes('404'))) {
             const ai = getAIClient();
             const res = await ai.models.generateContent({ model: "gemini-1.5-flash", contents: prompt });
             return res.text;

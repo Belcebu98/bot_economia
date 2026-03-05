@@ -20,8 +20,8 @@ module.exports = {
             // --- 🧠 Sincronización con DB (Evitar Desfase) ---
             const { updateGroupConfig } = require('../../utils/db');
             const newCode = await sock.groupInviteCode(chat); // Una sola petición para actualizar cache
-            await updateGroupConfig(chat, 'inviteCode', newCode);
-            await updateGroupConfig(chat, 'inviteLinkFetchedAt', new Date());
+            await updateGroupConfig(chat, { inviteCode: newCode });
+            await updateGroupConfig(chat, { inviteLinkFetchedAt: new Date().toISOString() });
 
             const text = style.createCard('Enlace Revocado', `✅ El enlace anterior ha sido invalidado.\n\n🔗 *Nuevo enlace guardado:* \nhttps://chat.whatsapp.com/${newCode}`, 'Privacidad de Enlace');
             await professionalResponse(sock, chat, text);

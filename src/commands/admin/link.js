@@ -26,8 +26,8 @@ module.exports = {
             try {
                 code = await sock.groupInviteCode(chat);
                 // Guardamos en DB para la próxima vez
-                await updateGroupConfig(chat, 'inviteCode', code);
-                await updateGroupConfig(chat, 'inviteLinkFetchedAt', new Date());
+                await updateGroupConfig(chat, { inviteCode: code });
+                await updateGroupConfig(chat, { inviteLinkFetchedAt: new Date().toISOString() });
             } catch (e) {
                 return professionalResponse(sock, chat, '❌ Error: No pude obtener el enlace. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
             }

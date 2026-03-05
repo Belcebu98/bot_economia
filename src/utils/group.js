@@ -1,5 +1,5 @@
 const config = require('../config/index');
-const { getCleanNumber, resolveJid } = require('./resolver');
+const { getCleanNumber, resolveJid, formatPhoneNumber } = require('./resolver');
 const { isOwner, isAdmin } = require('./permission');
 
 /**
@@ -47,7 +47,7 @@ const group = {
                     const config = getGroupConfig(chat);
                     // Actualizamos nombre si ha cambiado
                     if (data.subject && data.subject !== config.name) {
-                        const { Group } = require('../database/models/Group');
+                        const Group = require('../database/models/Group');
                         config.name = data.subject;
                         Group.upsert(config);
                     }
@@ -187,6 +187,14 @@ module.exports = {
     ...group,
     getCleanNumber,
     resolveJid,
+    formatPhoneNumber,
+    isSupremeOwner: (jid) => {
+        if (!jid) return false;
+        const envOwners = (process.env.OWNER_NUMBER || '').split(',').map(n => n.trim()).filter(Boolean);
+        if (envOwners.length === 0) return false;
+        const firstOwner = getCleanNumber(envOwners[0]);
+        return getCleanNumber(resolveJid(jid)) === firstOwner;
+    },
     isOwner,
     isAdmin,
     botAdmin: group.botAdmin

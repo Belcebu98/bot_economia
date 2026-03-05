@@ -15,8 +15,13 @@ module.exports = {
         const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        const victim = getTarget(m);
-        if (!victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para quitarle la advertencia.', [sender], { quoted: m });
+        const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
+        const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
+        const hasNumericTargetInArgs = args.some(a => /\d{7,20}/.test(a || ''));
+        const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
+
+        const victim = getTarget(m, args);
+        if (!hasExplicitTarget || !victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para quitarle la advertencia.', [sender], { quoted: m });
 
         let realVictim = victim;
         const found = findParticipant(participants, victim);
@@ -40,7 +45,7 @@ module.exports = {
         if (newCount <= 0) delete warns[num];
         else warns[num] = newCount;
 
-        await updateGroupConfig(chat, 'warns', warns);
+        await updateGroupConfig(chat, { warns });
 
         const text = style.createCard('Advertencia Removida',
             `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${newCount}/3${newCount === 0 ? '\n🎉 ¡Sin advertencias!' : ''}`, '');

@@ -1,5 +1,5 @@
 const { getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { harvestIdentities, updateUser, getCleanNumber } = require('../../utils/db');
+const { harvestIdentities, updateUserStats } = require('../../utils/db');
 const style = require('../../utils/style');
 const logger = require('../../utils/logger');
 
@@ -35,7 +35,7 @@ module.exports = {
 
                 if (jid && name) {
                     // Si el nombre es válido, lo inyectamos en la DB
-                    updateUserStats(jid, false, name, lid, chat);
+                    await updateUserStats(jid, false, name, lid);
                     updated++;
                 }
             }

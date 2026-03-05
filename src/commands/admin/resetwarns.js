@@ -12,7 +12,15 @@ module.exports = {
 
         const chat = m.key.remoteJid;
 
-        const victim = getTarget(m);
+        const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
+        const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
+        const hasNumericTargetInArgs = args.some(a => /\d{7,20}/.test(a || ''));
+        const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
+
+        const victim = getTarget(m, args);
+        if (!hasExplicitTarget || !victim) {
+            return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        }
 
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
@@ -48,7 +56,7 @@ module.exports = {
         delete warns[num];
         delete warns[victimJid];
         delete warns[realVictim];
-        await updateGroupConfig(chat, 'warns', warns);
+        await updateGroupConfig(chat, { warns });
 
         await professionalResponse(sock, chat, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(victimJid, participants)}.`, [victimJid], { quoted: m });
     }

@@ -19,6 +19,9 @@ module.exports = {
         const dbConfig = getGroupConfig(chat);
         const rawWarns = dbConfig.warns || {};
         const sanitized = {};
+        const participantNums = new Set((participants || [])
+            .map(p => getCleanNumber(p.id || p.jid || p.lid))
+            .filter(Boolean));
 
         let initialCount = Object.keys(rawWarns).length;
         let fixed = 0;
@@ -30,13 +33,14 @@ module.exports = {
 
             const cleanNum = getCleanNumber(key);
             if (!cleanNum || cleanNum.length < 7 || key.includes('@g.us')) { removed++; continue; }
+            if (participantNums.size > 0 && !participantNums.has(cleanNum)) { removed++; continue; }
 
             // Si ya existe este número limpio en el proceso, nos quedamos con el máximo de avisos
             sanitized[cleanNum] = Math.max(sanitized[cleanNum] || 0, count);
             fixed++;
         }
 
-        await updateGroupConfig(chat, 'warns', sanitized);
+        await updateGroupConfig(chat, { warns: sanitized });
 
         const content = `🛠️ *SANEAMIENTO COMPLETADO*\n\n` +
             `📊 *Antes:* ${initialCount} registros\n` +

@@ -117,7 +117,9 @@ class LowDatabase {
     flushToDisk() {
         try {
             // Persistir jidMap
-            const jidObj = Object.fromEntries(jidMap);
+            const jidObj = (global.db && global.db.jidMap && typeof global.db.jidMap === 'object')
+                ? global.db.jidMap
+                : {};
             db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('jidMap', JSON.stringify(jidObj));
 
             // Persistir settings
@@ -326,8 +328,14 @@ function getGlobalConfig() {
     return global.db.settings || {};
 }
 
-function updateGlobalConfig(newConf) {
-    global.db.settings = { ...global.db.settings, ...newConf };
+function updateGlobalConfig(newConf, value) {
+    let patch = {};
+    if (typeof newConf === 'string') {
+        patch[newConf] = value;
+    } else if (newConf && typeof newConf === 'object') {
+        patch = newConf;
+    }
+    global.db.settings = { ...global.db.settings, ...patch };
     db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('settings', JSON.stringify(global.db.settings));
 }
 

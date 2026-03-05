@@ -17,8 +17,13 @@ module.exports = {
         const metadata = m.groupMetadata || await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        const victim = getTarget(m);
-        if (!victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para advertir.', [sender], { quoted: m });
+        const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
+        const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
+        const hasNumericTargetInArgs = args.some(a => /\d{7,20}/.test(a || ''));
+        const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
+
+        const victim = getTarget(m, args);
+        if (!hasExplicitTarget || !victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para advertir.', [sender], { quoted: m });
 
         // --- 🔎 IDENTIDAD EXACTA DEL GRUPO (Sea LID o PN) ---
         let realVictim = victim;
@@ -42,15 +47,15 @@ module.exports = {
             try {
                 await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
                 delete warns[num];
-                await updateGroupConfig(chat, 'warns', warns);
+                await updateGroupConfig(chat, { warns });
                 invalidateMetadataCache(chat);
                 professionalResponse(sock, chat, style.createCard('Expulsado por Warns', `🔥 ${getDisplayNumber(realVictim, participants)} fue expulsado (3/3 advertencias).`, ''), [victim, realVictim, sender]).catch(() => { });
             } catch (e) {
-                await updateGroupConfig(chat, 'warns', warns);
+                await updateGroupConfig(chat, { warns });
                 professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} llegó a 3/3 advertencias pero no pude expulsarlo: ${e.message}`).catch(() => { });
             }
         } else {
-            await updateGroupConfig(chat, 'warns', warns);
+            await updateGroupConfig(chat, { warns });
             const text = style.createCard('Advertencia', `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${count}/3`, '¡Cumple las reglas!');
             professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
         }
