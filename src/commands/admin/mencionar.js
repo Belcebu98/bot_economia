@@ -19,7 +19,7 @@ module.exports = {
             customText = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '𝗘𝗟 𝗚𝗥𝗨𝗣𝗢 𝗘𝗦𝗧𝗔 𝗠𝗨𝗥𝗜𝗘𝗡𝗗𝗢 𝗛𝗔𝗕𝗟𝗔𝗥';
         }
 
-        const mentions = meta.participants.map(p => p.id).filter(id => id && !id.endsWith('@lid'));
+        const mentions = meta.participants.map(p => p.id).filter(id => id);
 
         let text = `*${customText}*\n\n`;
         text += `╔ Bot - Invencibles\n`;

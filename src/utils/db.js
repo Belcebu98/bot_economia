@@ -259,6 +259,20 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
     const resolvedJid = resolveJid(userId);
     const cleanId = getCleanNumber(resolvedJid);
 
+    // --- 🧬 LÓGICA DE MIGRACIÓN LID -> PN ---
+    // Si resolveJid nos devolvió un PN pero antes teníamos datos guardados bajo el LID (dígitos largos), migramos.
+    if (lid && lid.endsWith('@lid')) {
+        const cleanLid = getCleanNumber(lid);
+        if (cleanLid !== cleanId && global.db.users[cleanLid]) {
+            const oldData = global.db.users[cleanLid];
+            if (!global.db.users[cleanId] || (oldData.countMsg > (global.db.users[cleanId].countMsg || 0))) {
+                logger.debug(`[DB Migration] Migrando datos de LID(${cleanLid}) a PN(${cleanId})`);
+                global.db.users[cleanId] = { ...global.db.users[cleanId], ...oldData, id: cleanId };
+                delete global.db.users[cleanLid];
+            }
+        }
+    }
+
     if (!global.db.users[cleanId]) {
         global.db.users[cleanId] = {
             id: cleanId,
@@ -284,7 +298,7 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
         const pn = cleanId + '@s.whatsapp.net';
         if (global.db.jidMap[lid] !== pn) {
             global.db.jidMap[lid] = pn;
-            lidMap[pn] = lid;
+            if (typeof lidMap !== 'undefined') lidMap[pn] = lid;
         }
     }
 }

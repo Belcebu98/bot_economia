@@ -1,15 +1,18 @@
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
-const { generateTextResponse, generateVisionResponse } = require('../../services/ai');
+const { generateTextResponse, generateVisionResponse, generateImage } = require('../../services/ai');
 const { professionalResponse } = require("../../utils/group");
 const style = require("../../utils/style");
 const { iaQueue } = require("../../utils/queue");
 
 module.exports = {
     name: 'ia',
-    aliases: ['gemini', 'chat', 'pregunta'],
-    description: 'Habla con la Inteligencia Artificial (Soporta imágenes)',
+    aliases: ['gemini', 'chat', 'pregunta', 'dibuja', 'imagine'],
+    description: 'Habla con la IA o genera imágenes. Ej: !ia dibuja un gato',
     async execute(sock, m, args) {
         return iaQueue.push(async () => {
+            const chat = m.key.remoteJid;
+            const sender = m.sender || m.key.participant || m.participant;
+
             try {
                 // 1. Detección de imagen (enviada directamente o respondida)
                 let imageMsg = m.message?.imageMessage;
@@ -20,44 +23,49 @@ module.exports = {
                 const prompt = args.join(' ') || (imageMsg ? "Describe esta imagen en detalle." : "");
 
                 if (!prompt && !imageMsg) {
-                    return professionalResponse(sock, m.key.remoteJid, '🤖 *¿En qué puedo ayudarte?*\nEscribe un texto o responde a una imagen. Ej: *!ia Hola*', [m.sender || m.key.participant], { quoted: m });
+                    return professionalResponse(sock, chat, '🤖 *¿En qué puedo ayudarte?*\nEscribe un texto o pide una imagen. Ej: *!ia dibuja un gato*', [sender], { quoted: m });
                 }
 
-                await sock.sendMessage(m.key.remoteJid, { react: { text: '🧠', key: m.key } });
+                await sock.sendMessage(chat, { react: { text: '🧠', key: m.key } });
 
                 let iaResponse = "";
 
-                // 2. Procesamiento Multimodal (Visión) vs Texto
+                // 2. Lógica de generación de IMAGEN (TTI)
+                const isImageRequest = /dibuja|genera|imagen|imagine|crea.*imagen/i.test(prompt);
+
+                if (isImageRequest && !imageMsg) {
+                    const buffer = await generateImage(prompt);
+                    await professionalResponse(sock, chat, `✨ *Imagen generada con Gemini 3.1*`, [sender], {
+                        attachment: { image: buffer },
+                        quoted: m
+                    });
+                    return await sock.sendMessage(chat, { react: { text: '🎨', key: m.key } });
+                }
+
+                // 3. Procesamiento Multimodal (Visión) vs Texto
                 if (imageMsg) {
-                    // Descargar buffer de la imagen desde WhatsApp
                     const stream = await downloadContentFromMessage(imageMsg, 'image');
                     let buffer = Buffer.from([]);
                     for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-
                     iaResponse = await generateVisionResponse(prompt, buffer, "image/jpeg");
                 } else {
                     iaResponse = await generateTextResponse(prompt);
                 }
 
-                // 3. Renderizado y envío
+                // 4. Renderizado y envío
                 const text = style.section('Asistente Virtual', iaResponse);
-
-                await professionalResponse(sock, m.key.remoteJid, text, [m.sender || m.key.participant], { quoted: m });
-                await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
+                await professionalResponse(sock, chat, text, [sender], { quoted: m });
+                await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
             } catch (error) {
                 console.error("[IA Command Error]:", error);
-                await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
+                await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
 
-                if (error.message && error.message.includes("SAFETY")) {
-                    return professionalResponse(sock, m.key.remoteJid, '🚫 *Bloqueo de Seguridad:* Mi filtro ético no me permite generar una respuesta para esto.', [m.sender || m.key.participant], { quoted: m });
-                }
+                let errorMsg = '❌ *Error Interno:* Los servidores de Google AI no están respondiendo.';
+                if (error.message?.includes("SAFETY")) errorMsg = '🚫 *Bloqueo de Seguridad:* Mi filtro ético no me permite generar una respuesta para esto.';
+                if (error.message?.includes("API_KEY")) errorMsg = '❌ *Error de Clave:* GEMINI_KEY no es válida.';
 
-                if (error.message && error.message.includes("API_KEY")) {
-                    return professionalResponse(sock, m.key.remoteJid, '❌ *Error de Configuración:* La clave de GEMINI_API_KEY no es válida o falta en el archivo .env', [m.sender || m.key.participant], { quoted: m });
-                }
-
-                professionalResponse(sock, m.key.remoteJid, '❌ *Error Interno:* Los servidores de Google AI no están respondiendo ahora mismo.', [m.sender || m.key.participant], { quoted: m });
+                professionalResponse(sock, chat, errorMsg, [sender], { quoted: m });
             }
         });
     }

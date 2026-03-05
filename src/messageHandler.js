@@ -106,7 +106,8 @@ async function processSingleMessage(sock, m, type, commands) {
         }
 
         let mSenderPN = realSender;
-        if (!mSenderPN.includes('@')) mSenderPN += '@s.whatsapp.net';
+        if (mSenderPN && !mSenderPN.includes('@')) mSenderPN += '@s.whatsapp.net';
+        if (!mSenderPN) mSenderPN = sender; // Fallback extremo
 
         m.sender = mSenderPN;
         m.isOwner = owner;
