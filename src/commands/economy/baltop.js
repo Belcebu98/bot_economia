@@ -15,10 +15,14 @@ module.exports = {
         let metadata = null;
         let pClean = new Set();
         if (isGroup) {
+            const { resolveJid } = require('../../utils/db');
             metadata = await getCachedMetadata(sock, chat);
             (metadata?.participants || []).forEach(p => {
-                const id = p.id || p.jid;
-                if (id) pClean.add(getCleanNumber(id));
+                const id = p.id || p.jid || p.lid;
+                if (id) {
+                    const resolved = resolveJid(id);
+                    pClean.add(getCleanNumber(resolved));
+                }
             });
         }
 
@@ -48,19 +52,22 @@ module.exports = {
         let b = `💰 *${titleText}*\n\n`;
 
         const mentionsList = [m.sender || m.key.participant || m.participant];
+        const { resolveJid } = require('../../utils/db');
+
         topUsers.forEach((user, index) => {
             const totalWealth = (user.economy?.wallet || 0) + (user.economy?.bank || 0);
             const displayVal = `${totalWealth.toLocaleString()} 🪙`;
             const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `\`${index + 1}\``;
 
-            let displayName = user.name || 'Usuario';
-            if (user.id) {
-                const pn = `${user.id}@s.whatsapp.net`;
-                const display = getDisplayNumber(pn, metadata?.participants || []);
-                if (display && display !== '@Desconocido') {
-                    displayName = display;
-                    if (!isGlobal) mentionsList.push(pn); // Menciones solo si es local para no saturar
-                }
+            // Forzar resolución de PN para mención
+            const jid = user.id.length > 15 ? `${user.id}@lid` : `${user.id}@s.whatsapp.net`;
+            const realJid = resolveJid(jid); // Intentar obtener el PN real
+            const display = getDisplayNumber(realJid, metadata?.participants || []);
+
+            let displayName = (display && display !== '@Desconocido') ? display : (user.name || 'Usuario');
+
+            if (realJid.endsWith('@s.whatsapp.net')) {
+                if (!isGlobal) mentionsList.push(realJid);
             }
 
             b += `${medal} ${displayName} ➞ *${displayVal}*\n`;
