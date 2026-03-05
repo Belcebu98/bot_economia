@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+/**
+ * Script de Validación y Backup
+ * Ejecutar ANTES de mapear: node validate_and_backup.js
+ * 
+ * Esto:
+ * 1. Hace backup de la BD
+ * 2. Valida la integridad
+ * 3. Muestra un preview de los cambios (sin ejecutarlos)
+ */
+
+const Database = require('better-sqlite3');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+// Detectar ruta de la BD
+let dbPath = path.join(process.cwd(), 'src', 'database', 'database.db');
+if (!fs.existsSync(dbPath)) {
+    dbPath = path.join(process.cwd(), 'database', 'database.db');
+}
+if (!fs.existsSync(dbPath)) {
+    console.error('❌ No se encontró la base de datos en:', dbPath);
+    process.exit(1);
+}
+
+console.log('🔍 Base de datos encontrada en:', dbPath);
+console.log('═'.repeat(70));
+
+const db = new Database(dbPath);
+
+try {
+    // 1. HACER BACKUP
+    console.log('\n📦 CREANDO BACKUP...\n');
+    
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupDir = path.join(path.dirname(dbPath), 'backups');
+    if (!fs.existsSync(backupDir)) {
+        fs.mkdirSync(backupDir, { recursive: true });
+    }
+    
+    const backupPath = path.join(backupDir, `database_backup_${timestamp}.db`);
+    
+    // Crear backup ejecutando un dump
+    const backupDb = new Database(backupPath);
+    db.prepare("VACUUM INTO ?").run(backupPath);
+    backupDb.close();
+    
+    const backupSize = (fs.statSync(backupPath).size / 1024 / 1024).toFixed(2);
+    console.log(`✅ Backup creado: ${backupPath}`);
+    console.log(`   Tamaño: ${backupSize} MB`);
+    console.log(`   Puedes restaurar con: cp ${backupPath} ${dbPath}\n`);
+
+    // 2. VALIDAR INTEGRIDAD
+    console.log('🔎 VALIDANDO INTEGRIDAD DE BASE DE DATOS...\n');
+    
+    try {
+        const integrity = db.prepare('PRAGMA integrity_check').all();
+        if (integrity[0].integrity_check === 'ok') {
+            console.log('✅ Integridad: OK\n');
+        } else {
+            console.error('❌ PROBLEMA DE INTEGRIDAD:', integrity[0].integrity_check);
+            process.exit(1);
+        }
+    } catch (e) {
+        console.error('❌ Error validando integridad:', e.message);
+        process.exit(1);
+    }
+
+    // 3. ESTADÍSTICAS ACTUALES
+    console.log('📊 ESTADO ACTUAL DE LA BASE DE DATOS:\n');
+    
+    const stats = db.prepare(`
+        SELECT 
+            COUNT(*) as total_usuarios,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid,
+            SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
+            SUM(CASE WHEN lid IS NOT NULL THEN 1 ELSE 0 END) as con_lid
+        FROM users_v2
+    `).get();
+
+    console.log(`   Total usuarios: ${stats.total_usuarios}`);
+    console.log(`   Con JID: ${stats.con_jid}`);
+    console.log(`   Sin JID: ${stats.sin_jid}`);
+    console.log(`   Con LID: ${stats.con_lid}\n`);
+
+    // 4. PREVIEW DE CAMBIOS
+    console.log('═'.repeat(70));
+    console.log('\n📋 PREVIEW DE CAMBIOS (no se aplicarán):\n');
+    
+    const toChange = db.prepare(`
+        SELECT id, lid, jid, name 
+        FROM users_v2 
+        WHERE jid IS NULL OR jid = ''
+        ORDER BY countMsg DESC
+        LIMIT 20
+    `).all();
+
+    const getCleanNumber = (jid) => {
+        if (!jid) return '';
+        const raw = jid.toString();
+        return raw.split('@')[0].split(':')[0].replace(/\D/g, '');
+    };
+
+    console.log(`Mostrando los primeros 20 de ${stats.sin_jid} usuarios que se modificarán:\n`);
+
+    let validChanges = 0;
+    toChange.forEach((u, i) => {
+        let newJid = null;
+
+        // Lógica idéntica a fix_users_mapping.js
+        if (u.id && u.id.length >= 7 && u.id.includes('@s.whatsapp.net')) {
+            newJid = u.id;
+            validChanges++;
+        } else if (u.id && u.id.replace(/\D/g, '').length >= 7) {
+            const clean = getCleanNumber(u.id);
+            newJid = `${clean}@s.whatsapp.net`;
+            validChanges++;
+        } else if (u.lid && u.lid.includes('@lid')) {
+            const clean = getCleanNumber(u.lid);
+            if (clean.length >= 7) {
+                newJid = `${clean}@s.whatsapp.net`;
+                validChanges++;
+            }
+        }
+
+        const status = newJid ? '✅' : '⚠️ ';
+        console.log(`${i + 1}. ${status} ${u.name || u.id}`);
+        if (newJid) {
+            console.log(`      ${u.jid || '(sin JID)'} → ${newJid}`);
+        } else {
+            console.log(`      ❌ No se puede resolver (ID: ${u.id}, LID: ${u.lid})`);
+        }
+        console.log('');
+    });
+
+    console.log(`📊 De ${stats.sin_jid} usuarios sin JID:`);
+    console.log(`   ✅ Se pueden mapear: ${validChanges}`);
+    console.log(`   ⚠️  Problemáticos: ${stats.sin_jid - validChanges}`);
+
+    // 5. RESULTADO ESPERADO
+    console.log('\n═'.repeat(70));
+    console.log('\n✨ RESULTADO ESPERADO DESPUÉS DE MAPEAR:\n');
+    
+    const expected = {
+        con_jid: (stats.con_jid || 0) + validChanges,
+        sin_jid: (stats.sin_jid || 0) - validChanges,
+        total: stats.total_usuarios
+    };
+
+    console.log(`   Total usuarios: ${expected.total}`);
+    console.log(`   Con JID: ${expected.con_jid} (↑ +${validChanges})`);
+    console.log(`   Sin JID: ${expected.sin_jid} (↓ -${validChanges})`);
+    console.log(`   Progreso: ${Math.round((expected.con_jid / expected.total) * 100)}%\n`);
+
+    // 6. INSTRUCCIONES
+    console.log('═'.repeat(70));
+    console.log('\n📝 PRÓXIMOS PASOS:\n');
+    console.log('Si todo se ve bien:');
+    console.log(`   1. Ejecuta: node fix_users_mapping.js`);
+    console.log('   2. Verifica el resultado');
+    console.log('   3. ¡Listo! Los usuarios estarán mapeados a JID\n');
+    
+    console.log('Si algo sale mal, puedes restaurar:');
+    console.log(`   cp ${backupPath} ${dbPath}\n`);
+
+    db.close();
+
+} catch (error) {
+    console.error('❌ Error:', error.message);
+    db.close();
+    process.exit(1);
+}
