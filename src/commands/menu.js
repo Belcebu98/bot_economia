@@ -66,9 +66,9 @@ module.exports = {
         const mentionSender = `@${num}`;
 
         const formatCategory = (icon, title, list) => {
-            let catText = `\n ┣━ ${icon} *${title}*\n`;
+            let catText = `\n┣━ ${icon} *${title}*\n`;
             list.forEach((cmd, i) => {
-                const edge = i === list.length - 1 ? '✦' : '✦';
+                const edge = i === list.length - 1 ? '┃ ✦' : '┃ ✦';
                 catText += `${edge} ${cmd}\n`;
             });
             return catText;
