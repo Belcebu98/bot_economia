@@ -43,14 +43,22 @@ class LowDatabase {
         const rowSett = db.prepare('SELECT content FROM data WHERE section = ?').get('settings');
         if (rowSett) global.db.settings = JSON.parse(rowSett.content);
 
-        // --- 🔄 MIGRACIÓN ÚNICA (JSON -> SQL PRO) ---
+        const getLegacySection = (section) => {
+            try {
+                const row = db.prepare('SELECT content FROM data WHERE section = ?').get(section);
+                return row ? JSON.parse(row.content) : null;
+            } catch {
+                return null;
+            }
+        };
+
+        // --- 🔄 MIGRACIÓN ÚNICA (JSON -> SQL PRO) - USUARIOS ---
         const userCount = db.prepare("SELECT count(*) as count FROM users_v2").get().count;
         if (userCount === 0) {
             logger.info('📦 Ejecutando MIGRACIÓN V2 a Tablas Estructurales...');
             try {
-                const rowUsers = db.prepare("SELECT content FROM data WHERE section = 'users'").get();
-                if (rowUsers) {
-                    const allUsers = JSON.parse(rowUsers.content);
+                const allUsers = getLegacySection('users');
+                if (allUsers && typeof allUsers === 'object') {
                     const jidMap = global.db.jidMap || {};
                     const { getCleanNumber } = require('./group');
 
@@ -105,6 +113,38 @@ class LowDatabase {
                 logger.error(`Error en migración: ${e.message}`);
                 process.exit(1); // Detenemos el bot si la migración falla para evitar pérdida de datos
             }
+        }
+
+        // --- 🔄 MIGRACIÓN DE GRUPOS (independiente de usuarios) ---
+        try {
+            const groupCount = db.prepare("SELECT count(*) as count FROM groups_v2").get().count;
+            if (groupCount === 0) {
+                const legacyGroups = getLegacySection('groups');
+                if (legacyGroups && typeof legacyGroups === 'object') {
+                    const tx = db.transaction(() => {
+                        for (const [id, g] of Object.entries(legacyGroups)) {
+                            Group.upsert({
+                                id: g.id || id,
+                                name: g.name || 'Grupo',
+                                description: g.description || '',
+                                antigp: Boolean(g.antigp),
+                                antilink: Boolean(g.antilink),
+                                antiviewonce: Boolean(g.antiviewonce),
+                                forceviewonce: Boolean(g.forceviewonce),
+                                botEnabled: g.botEnabled !== false,
+                                onlyAdmins: Boolean(g.onlyAdmins),
+                                maxWarns: g.maxWarns || 3,
+                                mutedUsers: g.mutedUsers || [],
+                                warns: g.warns || {}
+                            });
+                        }
+                    });
+                    tx();
+                    logger.info('✅ Migración de grupos completada.');
+                }
+            }
+        } catch (e) {
+            logger.error(`Error migrando grupos: ${e.message}`);
         }
 
         // Auto-save de metadatos volátiles cada 30s
@@ -186,10 +226,109 @@ function getGroupConfig(jid) {
     if (!jid) return {};
     let config = Group.get(jid);
     if (!config) {
-        config = { id: jid, name: 'Grupo', antigp: false, antilink: false, botEnabled: true };
+        // Fallback de recuperación desde legacy JSON si existe
+        try {
+            const rowGroups = db.prepare('SELECT content FROM data WHERE section = ?').get('groups');
+            if (rowGroups) {
+                const groupsLegacy = JSON.parse(rowGroups.content);
+                const legacy = groupsLegacy?.[jid];
+                if (legacy) {
+                    config = {
+                        id: legacy.id || jid,
+                        name: legacy.name || 'Grupo',
+                        description: legacy.description || '',
+                        antigp: Boolean(legacy.antigp),
+                        antilink: Boolean(legacy.antilink),
+                        antiviewonce: Boolean(legacy.antiviewonce),
+                        forceviewonce: Boolean(legacy.forceviewonce),
+                        botEnabled: legacy.botEnabled !== false,
+                        onlyAdmins: Boolean(legacy.onlyAdmins),
+                        maxWarns: legacy.maxWarns || 3,
+                        mutedUsers: legacy.mutedUsers || [],
+                        warns: legacy.warns || {}
+                    };
+                }
+            }
+        } catch {
+            // silencioso: si falla fallback legacy usamos defaults
+        }
+
+        if (!config) {
+            config = { id: jid, name: 'Grupo', description: '', antigp: false, antilink: false, antiviewonce: false, forceviewonce: false, botEnabled: true, onlyAdmins: false, maxWarns: 3, mutedUsers: [], warns: {} };
+        }
         Group.upsert(config);
     }
     return config;
+}
+
+function updateGroupConfig(jid, patch = {}) {
+    if (!jid) return null;
+    const current = getGroupConfig(jid);
+    const merged = { ...current, ...patch, id: jid };
+    Group.upsert(merged);
+    return merged;
+}
+
+function deleteGroupProfile(jid) {
+    if (!jid) return;
+    try {
+        db.prepare('DELETE FROM groups_v2 WHERE id = ?').run(jid);
+    } catch (e) {
+        logger.error(`Error borrando perfil de grupo: ${e.message}`);
+    }
+}
+
+async function harvestIdentities(participants = []) {
+    for (const p of participants) {
+        if (!p) continue;
+        const jid = p.id || p.jid;
+        const lid = p.lid;
+        if (jid && lid && jid.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
+            global.db.jidMap[lid] = jid;
+        }
+    }
+}
+
+function updateUser(userId, data = {}) {
+    const user = getUser(userId);
+    if (!user) return null;
+
+    if (data.name && !['Usuario', 'null', 'undefined'].includes(data.name)) user.name = data.name;
+    if (data.lid) user.lid = data.lid;
+
+    if (data.economy && typeof data.economy === 'object') {
+        user.economy = { ...user.economy, ...data.economy };
+    }
+
+    if (typeof data.warn === 'number') user.warn = data.warn;
+    if (typeof data.limit === 'number') user.limit = data.limit;
+    if (typeof data.ban === 'boolean') user.ban = data.ban;
+    if (typeof data.countMsg === 'number') user.countMsg = data.countMsg;
+    if (typeof data.lastMsg === 'number') user.lastMsg = data.lastMsg;
+    if (data.cooldowns && typeof data.cooldowns === 'object') {
+        user.cooldowns = { ...user.cooldowns, ...data.cooldowns };
+    }
+
+    User.upsert(user);
+    return user;
+}
+
+async function autoSyncGroup(sock, groupJid) {
+    if (!sock || !groupJid || !groupJid.endsWith('@g.us')) return;
+    try {
+        const { getCachedMetadata } = require('./group');
+        const metadata = await getCachedMetadata(sock, groupJid, true);
+        if (!metadata) return;
+
+        updateGroupConfig(groupJid, {
+            name: metadata.subject || 'Grupo',
+            description: metadata.desc?.toString() || ''
+        });
+
+        await harvestIdentities(metadata.participants || []);
+    } catch {
+        // no-op: la sync automática no debe romper el flujo principal
+    }
 }
 
 function getGlobalConfig() {
@@ -203,12 +342,18 @@ function updateGlobalConfig(newConf) {
 
 module.exports = {
     getUser,
+    updateUser,
     updateUserStats,
     getGroupConfig,
+    updateGroupConfig,
+    deleteGroupProfile,
+    harvestIdentities,
+    autoSyncGroup,
     resolveJid,
     addUserEconomy,
     getGlobalConfig,
     updateGlobalConfig,
+    getCleanNumber,
     saveJidMap: (lid, pn) => { global.db.jidMap[lid] = pn; },
     initDB: async () => global.db
 };
