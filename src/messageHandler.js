@@ -1,5 +1,5 @@
 const { resolveJid, saveJidMap, updateUserStats, getGroupConfig, getGlobalConfig, getUser } = require('./utils/db');
-const { isOwner, isAdmin, getCleanNumber, getCachedMetadataOnly, getCachedMetadata } = require('./utils/group');
+const { isOwner, isAdmin, getCleanNumber, getCachedMetadataOnly, getCachedMetadata, professionalResponse } = require('./utils/group');
 const logger = require('./utils/logger');
 const checkSecurity = require('./events/messages');
 const config = require('./config/index');
@@ -83,7 +83,7 @@ async function processSingleMessage(sock, m, type, commands) {
         }
 
         let realSender = (possiblePN && sender.endsWith('@lid')) ? possiblePN : resolveJid(sender);
-        const owner = isOwner(realSender, config.owners);
+        const owner = isOwner(realSender);
 
         // --- 🛡️ ESCUDO DE PRIVADOS ---
         if (!isGroup && !owner) {

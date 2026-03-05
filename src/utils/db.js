@@ -210,6 +210,36 @@ async function updateGlobalConfig(key, value) {
 }
 
 /**
+ * --- 💰 API DE ECONOMÍA SEGURA ---
+ * Estas funciones garantizan que los cambios en dinero sean coherentes.
+ */
+function addUserEconomy(userId, { wallet = 0, bank = 0, gems = 0 }) {
+    const u = getUser(userId);
+    if (!u.id) return null;
+
+    if (!u.economy) u.economy = { wallet: 0, bank: 0, gems: 0 };
+
+    u.economy.wallet = (u.economy.wallet || 0) + wallet;
+    u.economy.bank = (u.economy.bank || 0) + bank;
+    u.economy.gems = (u.economy.gems || 0) + gems;
+
+    return u.economy;
+}
+
+function setUserEconomy(userId, { wallet, bank, gems }) {
+    const u = getUser(userId);
+    if (!u.id) return null;
+
+    if (!u.economy) u.economy = { wallet: 0, bank: 0, gems: 0 };
+
+    if (wallet !== undefined) u.economy.wallet = wallet;
+    if (bank !== undefined) u.economy.bank = bank;
+    if (gems !== undefined) u.economy.gems = gems;
+
+    return u.economy;
+}
+
+/**
  * Obtiene un usuario (Limpiando IDs y resolviendo LIDs)
  */
 function getUser(userId) {
@@ -220,16 +250,8 @@ function getUser(userId) {
     if (!global.db.users) global.db.users = {};
     if (!global.db.jidMap) global.db.jidMap = {};
 
-    const { getCleanNumber } = require('./group');
-    let target = userId;
-
-    // Resolución de LID
-    if (typeof userId === 'string' && userId.includes('@lid')) {
-        const pn = global.db.jidMap[userId];
-        if (pn) target = getCleanNumber(pn);
-    } else if (typeof userId === 'string' && userId.includes('@s.whatsapp.net')) {
-        target = getCleanNumber(userId);
-    }
+    const { getCleanNumber, resolveJid } = require('./resolver');
+    let target = getCleanNumber(resolveJid(userId));
 
     if (!global.db.users[target]) {
         return {
@@ -255,12 +277,11 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
     if (!global.db.users) global.db.users = {};
     if (!global.db.jidMap) global.db.jidMap = {};
 
-    const { getCleanNumber } = require('./group');
+    const { getCleanNumber, resolveJid } = require('./resolver');
     const resolvedJid = resolveJid(userId);
     const cleanId = getCleanNumber(resolvedJid);
 
     // --- 🧬 LÓGICA DE MIGRACIÓN LID -> PN ---
-    // Si resolveJid nos devolvió un PN pero antes teníamos datos guardados bajo el LID (dígitos largos), migramos.
     if (lid && lid.endsWith('@lid')) {
         const cleanLid = getCleanNumber(lid);
         if (cleanLid !== cleanId && global.db.users[cleanLid]) {
@@ -298,28 +319,17 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
         const pn = cleanId + '@s.whatsapp.net';
         if (global.db.jidMap[lid] !== pn) {
             global.db.jidMap[lid] = pn;
-            if (typeof lidMap !== 'undefined') lidMap[pn] = lid;
+            // No es necesario rebuildLidMap aquí, se puede hacer bajo demanda o por periodicidad
         }
     }
 }
 
 /**
- * Resuelve un JID (LID -> PN)
+ * Resuelve un JID (LID -> PN) - Ahora delegado a resolver.js
  */
 function resolveJid(jid) {
-    if (!jid) return null;
-
-    // Auto-inicialización de jidMap para evitar crashes tempranos
-    if (!global.db) global.db = {};
-    if (!global.db.jidMap) global.db.jidMap = {};
-
-    const s = jid.toString().split(':')[0];
-    const full = s.includes('@') ? s : (s + (s.length >= 15 ? '@lid' : '@s.whatsapp.net'));
-
-    if (full.endsWith('@lid')) {
-        return global.db.jidMap[full] || full;
-    }
-    return full;
+    const { resolveJid: r } = require('./resolver');
+    return r(jid);
 }
 
 /**
@@ -379,6 +389,8 @@ module.exports = {
     updateGroupConfig,
     getGlobalConfig,
     updateGlobalConfig,
+    addUserEconomy,
+    setUserEconomy,
     getUser,
     updateUserStats,
     resolveJid,

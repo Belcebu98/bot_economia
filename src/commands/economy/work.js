@@ -1,6 +1,6 @@
-const { getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
+const { getCachedMetadataOnly, getDisplayNumber, professionalResponse, resolveJid, getCleanNumber } = require('../../utils/group');
 const { economyCommand } = require('../../middlewares/economyLimiter');
-const { getUser } = require('../../utils/db');
+const { getUser, addUserEconomy } = require('../../utils/db');
 const style = require('../../utils/style');
 
 const TRABAJOS = [
@@ -21,18 +21,7 @@ module.exports = {
     description: 'Trabaja cada 5 minutos para ganar monedas.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const sender = m.sender || m.key.participant || m.participant || chat;
-
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        const { resolveJid } = require('../../utils/db');
-        let realSender = resolveJid(sender);
-        const metadata = getCachedMetadataOnly(chat);
-        const participants = metadata?.participants || [];
-
-        if (realSender.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realSender || p.id === realSender);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
-        }
+        const realSender = m.sender || resolveJid(m.key.participant || m.participant || chat);
 
         const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
@@ -49,12 +38,8 @@ module.exports = {
                 let b = `👷 ${frase.replace('{M}', coins)}\n\n`;
                 b += `💳 Billetera Total: ${totalCoins} 🪙`;
 
-                let participants = [];
-                if (chat.endsWith('@g.us')) {
-                    participants = getCachedMetadataOnly(chat)?.participants || [];
-                }
-                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
-                const contextStr = `[ 💼 Empleado: ${getDisplayNumber(rSender, participants)} ]`;
+                const participants = chat.endsWith('@g.us') ? (getCachedMetadataOnly(chat)?.participants || []) : [];
+                const contextStr = `[ 💼 Empleado: ${getDisplayNumber(realSender, participants)} ]`;
 
                 return style.createCard(`T R A B A J O`, b, `Vuelve en 5 minutos.`, contextStr);
             },
@@ -62,15 +47,13 @@ module.exports = {
                 const coins = 100 + Math.floor(Math.random() * 200);
                 const fraseObj = TRABAJOS[Math.floor(Math.random() * TRABAJOS.length)];
 
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
-
-                userObj.economy.wallet += coins;
-                global.db.users[userNum] = userObj;
+                // Usar la nueva API segura para añadir dinero
+                const newEconomy = addUserEconomy(userNum, { wallet: coins });
 
                 return {
                     coins,
                     frase: fraseObj,
-                    totalCoins: userObj.economy.wallet
+                    totalCoins: newEconomy.wallet
                 };
             }
         );
