@@ -22,8 +22,8 @@ module.exports = {
         if (bannedUsers.length === 0) {
             content = 'No hay usuarios baneados globalmente.';
         } else {
-            content = bannedUsers.map(u => `• ${getDisplayNumber(u.id + '@s.whatsapp.net')}`).join('\n');
-            mentions = bannedUsers.map(u => u.id + '@s.whatsapp.net');
+            content = bannedUsers.map(u => `• ${getDisplayNumber(u.jid)}`).join('\n');
+            mentions = bannedUsers.map(u => u.jid);
         }
 
         // Limitar menciones para evitar errores de WhatsApp si son demasiados

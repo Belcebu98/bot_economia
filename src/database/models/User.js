@@ -9,9 +9,8 @@ const User = {
     init() {
         db.exec(`
             CREATE TABLE IF NOT EXISTS users_v2 (
-                id TEXT PRIMARY KEY,
+                jid TEXT PRIMARY KEY,
                 lid TEXT,
-                jid TEXT,
                 name TEXT,
                 wallet INTEGER DEFAULT 0,
                 bank INTEGER DEFAULT 0,
@@ -32,7 +31,7 @@ const User = {
                 maxStickers INTEGER DEFAULT 30,
                 isActive BOOLEAN DEFAULT 1,
                 createdAt INTEGER,
-                FOREIGN KEY (userId) REFERENCES users_v2(id) ON DELETE CASCADE
+                FOREIGN KEY (userId) REFERENCES users_v2(jid) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS sticker_favorites (
                 id TEXT PRIMARY KEY,
@@ -41,7 +40,7 @@ const User = {
                 stickerBuffer BLOB NOT NULL,
                 position INTEGER,
                 createdAt INTEGER,
-                FOREIGN KEY (userId) REFERENCES users_v2(id) ON DELETE CASCADE,
+                FOREIGN KEY (userId) REFERENCES users_v2(jid) ON DELETE CASCADE,
                 FOREIGN KEY (packId) REFERENCES sticker_packs(packId) ON DELETE CASCADE
             )
         `);
@@ -50,12 +49,11 @@ const User = {
     get(identifier) {
         if (!identifier) return null;
         try {
-            // Buscamos por ID (número), LID o JID completo
-            const row = db.prepare('SELECT * FROM users_v2 WHERE id = ? OR lid = ? OR jid = ?').get(identifier, identifier, identifier);
+            // Buscamos por JID o LID
+            const row = db.prepare('SELECT * FROM users_v2 WHERE jid = ? OR lid = ?').get(identifier, identifier);
             if (!row) return null;
 
             return {
-                id: row.id,
                 jid: row.jid,
                 lid: row.lid,
                 name: row.name,
@@ -79,14 +77,13 @@ const User = {
 
     upsert(u) {
         const stmt = db.prepare(`
-            INSERT OR REPLACE INTO users_v2 (id, lid, jid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT OR REPLACE INTO users_v2 (jid, lid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
 
         return stmt.run(
-            u.id,
+            u.jid,
             u.lid || null,
-            u.jid || null,
             u.name || 'Usuario',
             u.economy?.wallet || 0,
             u.economy?.bank || 0,
@@ -100,11 +97,11 @@ const User = {
         );
     },
 
-    add(id, field, amount) {
+    add(identifier, field, amount) {
         const allowed = ['wallet', 'bank', 'gems', 'countMsg', 'warn', 'limit'];
         if (!allowed.includes(field)) return null;
-        const stmt = db.prepare(`UPDATE users_v2 SET ${field} = ${field} + ? WHERE id = ? OR lid = ?`);
-        return stmt.run(amount, id, id);
+        const stmt = db.prepare(`UPDATE users_v2 SET ${field} = ${field} + ? WHERE jid = ? OR lid = ?`);
+        return stmt.run(amount, identifier, identifier);
     },
 
     // Sistema de Paquetes de Stickers (máximo 30 por paquete)

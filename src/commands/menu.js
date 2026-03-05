@@ -66,53 +66,52 @@ module.exports = {
         const displaySender = getDisplayNumber(sender, participants);
 
         // ===================================
-        // ✨ DISEÑO PREMIUM DEL MENÚ ✨
+        // 🎮 DISEÑO NEON/GAMING 🎮
         // ===================================
 
-        // Líneas decorativas
-        //        const DECO_TOP = '╭━━━━━━━━━━━━━━━━━━━━━╮\n';
-        const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';
-        const DECO_BOT = '╰━━━━━━━━━━━━━━━━━━━━━╯\n';
-        const PARR = '┃';
-        const DOT = '✦';
-
-        // Función para formatear listas en doble columna si es posible o una sola muy limpia
-        const formatCategory = (title, icon, list) => {
-            let catText = `${DECO_MID}┃  ${icon} *${title.toUpperCase()}*\n┃\n`;
+        const formatCategory = (icon, title, list) => {
+            let catText = `\n║ ${icon} *${title}*\n`;
             list.forEach(cmd => {
-                catText += `┃ ${DOT} \`${cmd}\`\n`;
+                catText += `║ ├─ ${cmd}\n`;
             });
+            catText += `║\n`;
             return catText;
         };
 
-        // Construcción del Encabezado
-        let text = `*¡Hola, ${displaySender}!*\n\n`;
-        text += `✦ *Uptime:* ${up}\n`;
-        text += `✦ *Ping:* ${ping} ms\n`;
-        text += `✦ *Prefijo:* [ ${config.prefix.join(' ')} ]\n`;
-        text += `✦ *Docs:* .reporte | .sugerencia\n\n`;
+        // Construcción del Menú Neon
+        let text = `╔═══════════════════════════════╗\n`;
+        text += `║  ⚡ PANEL DE CONTROL JAIME ⚡  ║\n`;
+        text += `╠═══════════════════════════════╣\n`;
+        text += `║ 👤 Usuario: ${displaySender}\n`;
+        text += `║ ⏱️  Uptime: ${up}\n`;
+        text += `║ 📡 Ping: ${ping} ms\n`;
+        text += `║ 🔧 Prefijo: [ ${config.prefix.join(' ')} ]\n`;
+        text += `║ ⏰ Hora: ${time}\n`;
+        text += `╠═══════════════════════════════╣\n`;
+        text += `║\n`;
 
         // Secciones Condicionales
         if (owner) {
-            text += formatCategory('Creador', '👑', owners);
+            text += formatCategory('👑', 'CREADOR', owners);
         }
 
         // IMPORTANTE: Admins ven su sección SOLO si NO son owner (owner ya ve su propia sección)
         // O si están en un grupo y son admin
         if (!owner && (admin || !isGroup)) {
-            text += formatCategory('Administración', '🛡️', admins);
+            text += formatCategory('🛡️', 'ADMINISTRACIÓN', admins);
         } else if (owner && isGroup) {
             // Owners en grupos también ven la sección de admin (son admin por defecto)
-            text += formatCategory('Administración', '🛡️', admins);
+            text += formatCategory('🛡️', 'ADMINISTRACIÓN', admins);
         }
 
         // Secciones Públicas
-        text += formatCategory('Herramientas', '🛠️', tools);
-        text += formatCategory('Diversión', '🎮', fun);
-        text += formatCategory('Economía', '💰', economy);
+        text += formatCategory('🛠️', 'HERRAMIENTAS', tools);
+        text += formatCategory('🎮', 'DIVERSIÓN', fun);
+        text += formatCategory('💰', 'ECONOMÍA', economy);
 
         // Footer
-        text += `${DECO_BOT}`;
+        text += `║ 📚 .reporte | .sugerencia\n`;
+        text += `╚═══════════════════════════════╝`;
 
         let thumb = global.menuThumbCache || null;
         if (!thumb) {

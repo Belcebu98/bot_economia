@@ -85,8 +85,8 @@ class LowDatabase {
         try {
             const rows = db.prepare('SELECT * FROM users_v2 ORDER BY lastMsg DESC LIMIT 500').all();
             for (const row of rows) {
-                global.db.users[row.id] = {
-                    id: row.id,
+                const key = row.lid || row.jid; // Usar lid o jid como clave
+                global.db.users[key] = {
                     jid: row.jid,
                     lid: row.lid,
                     name: row.name,
@@ -125,7 +125,7 @@ class LowDatabase {
             // Persistir settings
             db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('settings', JSON.stringify(global.db.settings));
 
-            // Persistir cambios en usuarios del Hot cache
+                // Persistir cambios en usuarios del Hot cache
             const users = Object.values(global.db.users || {}).filter(Boolean);
             if (users.length > 0) {
                 const tx = db.transaction((rows) => {
@@ -139,8 +139,8 @@ class LowDatabase {
                 const batch = [...statsBuffer.entries()];
                 statsBuffer.clear();
                 const txStats = db.transaction((items) => {
-                    for (const [id, stats] of items) {
-                        const u = User.get(id); // Traemos de DB por si no está en hot cache
+                    for (const [jid, stats] of items) {
+                        const u = User.get(jid); // Traemos de DB por si no está en hot cache
                         if (u) {
                             u.countMsg += stats.count;
                             u.lastMsg = Math.max(u.lastMsg, stats.last);
@@ -174,16 +174,16 @@ function resolveJid(jid) {
 function getUser(userId) {
     if (!userId) return null;
     const resolvedJid = resolveJid(userId);
-    const cleanId = getCleanNumber(resolvedJid);
 
-    if (global.db.users[cleanId]) return global.db.users[cleanId];
+    // Intentar desde el cache usando jid o lid
+    if (global.db.users[resolvedJid]) return global.db.users[resolvedJid];
+    if (global.db.users[userId]) return global.db.users[userId];
 
     let user = User.get(resolvedJid);
     if (!user) {
         user = {
-            id: cleanId,
-            jid: resolvedJid.includes('@s.whatsapp.net') ? resolvedJid : null,
-            lid: userId.includes('@lid') ? userId : null,
+            jid: resolvedJid.includes('@s.whatsapp.net') ? resolvedJid : (getCleanNumber(resolvedJid) + '@s.whatsapp.net'),
+            lid: resolvedJid.includes('@lid') ? resolvedJid : null,
             name: 'Usuario',
             ban: false,
             warn: 0,
@@ -196,40 +196,43 @@ function getUser(userId) {
         User.upsert(user);
     }
 
-    global.db.users[user.id] = user;
+    // Cachear usando jid/lid según corresponda
+    const cacheKey = user.lid || user.jid;
+    global.db.users[cacheKey] = user;
     return user;
 }
 
 async function updateUserStats(userId, isCommand = false, name = null, lid = null) {
-    const cleanId = getCleanNumber(resolveJid(userId));
+    const resolvedJid = resolveJid(userId);
+    const cleanNumber = getCleanNumber(resolvedJid);
+    const cleanJid = `${cleanNumber}@s.whatsapp.net`;
 
     // Almacenar en búfer de RAM para flush posterior (latencia cero en el hilo principal)
-    const current = statsBuffer.get(cleanId) || { count: 0, last: 0, name: null };
+    const current = statsBuffer.get(cleanJid) || { count: 0, last: 0, name: null };
     current.count++;
     current.last = Date.now();
     if (name) current.name = name;
-    statsBuffer.set(cleanId, current);
+    statsBuffer.set(cleanJid, current);
 
     // Mapeo LID inmediato en RAM
     if (lid && lid.endsWith('@lid')) {
         if (!global.db.jidMap) global.db.jidMap = {};
-        global.db.jidMap[lid] = cleanId + '@s.whatsapp.net';
+        global.db.jidMap[lid] = cleanJid;
     }
 
     // Si está en el "hot cache", actualizarlo ahí también para lecturas coherentes
-    if (global.db.users[cleanId]) {
-        const u = global.db.users[cleanId];
+    const cacheKey = lid || resolvedJid;
+    if (global.db.users[cacheKey]) {
+        const u = global.db.users[cacheKey];
         u.countMsg++;
         u.lastMsg = current.last;
         if (name) u.name = name;
+        if (lid && !u.lid) u.lid = lid;
     }
 }
 
 function addUserEconomy(userId, field, amount) {
-    const resolvedJid = resolveJid(userId);
-    const cleanId = getCleanNumber(resolvedJid);
-
-    const user = getUser(cleanId);
+    const user = getUser(userId);
     if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
 
     if (field && typeof field === 'object') {
@@ -240,7 +243,8 @@ function addUserEconomy(userId, field, amount) {
         user.economy[field] = (user.economy[field] || 0) + amount;
     }
 
-    global.db.users[cleanId] = user;
+    const cacheKey = user.lid || user.jid;
+    global.db.users[cacheKey] = user;
     User.upsert(user); // Transacción crítica de economía -> Directo a SQLite
     return user.economy;
 }
@@ -303,7 +307,8 @@ function updateUser(userId, data = {}) {
         user.cooldowns = { ...user.cooldowns, ...data.cooldowns };
     }
 
-    global.db.users[user.id] = user;
+    const cacheKey = user.lid || user.jid;
+    global.db.users[cacheKey] = user;
     User.upsert(user);
     return user;
 }

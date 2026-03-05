@@ -33,16 +33,16 @@ module.exports = {
             topUsers = Array.from(pClean)
                 .filter(Boolean)
                 .map(num => getUser(num))
-                .filter(u => u && typeof u.id === 'string' && u.id.length > 0);
+                .filter(u => u && u.jid);
 
             // Fallback si no hay metadata disponible
             if (topUsers.length === 0) {
                 const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
-                topUsers = Object.values(usersMap).filter(u => u && typeof u.id === 'string' && u.id.length > 0);
+                topUsers = Object.values(usersMap).filter(u => u && u.jid);
             }
         } else {
             const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
-            topUsers = Object.values(usersMap).filter(u => u && typeof u.id === 'string' && u.id.length > 0);
+            topUsers = Object.values(usersMap).filter(u => u && u.jid);
         }
 
         // 3. Ordenar por riqueza total
