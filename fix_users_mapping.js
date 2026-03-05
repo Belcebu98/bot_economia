@@ -29,32 +29,35 @@ try {
     // 1. Análisis inicial
     console.log('\n📊 ANÁLISIS INICIAL:\n');
 
+    const lidIgualJid = db.prepare(`
+        SELECT COUNT(*) as count 
+        FROM users_v2 
+        WHERE lid IS NOT NULL 
+        AND jid IS NOT NULL 
+        AND lid = jid
+    `).get();
+
     const sinJid = db.prepare(`
         SELECT COUNT(*) as count 
         FROM users_v2 
         WHERE jid IS NULL OR jid = ''
     `).get();
 
-    console.log(`❌ Usuarios sin JID: ${sinJid.count}`);
+    const problemCount = Math.max(lidIgualJid.count, sinJid.count);
+    const problemType = lidIgualJid.count > 0 ? 'LID === JID' : 'Sin JID';
 
-    if (sinJid.count === 0) {
-        console.log('✅ ¡Todos los usuarios tienen JID! BD perfecta.\n');
+    console.log(`⚠️  Usuarios con ${problemType}: ${problemCount}`);
+
+    if (problemCount === 0) {
+        console.log('✅ ¡Todos los usuarios están correctamente mapeados!\n');
         db.close();
         process.exit(0);
     }
 
-    const soloLid = db.prepare(`
-        SELECT COUNT(*) as count 
-        FROM users_v2 
-        WHERE lid IS NOT NULL 
-        AND (jid IS NULL OR jid = '')
-    `).get();
-
-    console.log(`🗺️  Solo con LID: ${soloLid.count}`);
-
     const distribution = db.prepare(`
         SELECT 
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND (lid IS NULL OR lid != jid) THEN 1 ELSE 0 END) as con_jid_valido,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid,
             SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
             COUNT(*) as total
         FROM users_v2
@@ -62,39 +65,64 @@ try {
 
     console.log(`\n📈 Distribución:
    • Total usuarios: ${distribution.total}
-   • Con JID: ${distribution.con_jid}
+   • Con JID válido: ${distribution.con_jid_valido}
+   • LID === JID: ${distribution.lid_igual_jid}
    • Sin JID: ${distribution.sin_jid}\n`);
 
     // 2. Mostrar ejemplos
-    const examples = db.prepare(`
-        SELECT id, lid, jid, name, countMsg
-        FROM users_v2 
-        WHERE jid IS NULL OR jid = ''
-        ORDER BY countMsg DESC
-        LIMIT 10
-    `).all();
+    let examples;
+    if (lidIgualJid.count > 0) {
+        examples = db.prepare(`
+            SELECT id, lid, jid, name, countMsg
+            FROM users_v2 
+            WHERE lid IS NOT NULL 
+            AND jid IS NOT NULL 
+            AND lid = jid
+            ORDER BY countMsg DESC
+            LIMIT 10
+        `).all();
+        console.log(`📋 Primeros 10 usuarios con LID === JID:\n`);
+    } else {
+        examples = db.prepare(`
+            SELECT id, lid, jid, name, countMsg
+            FROM users_v2 
+            WHERE jid IS NULL OR jid = ''
+            ORDER BY countMsg DESC
+            LIMIT 10
+        `).all();
+        console.log(`📋 Primeros 10 usuarios sin JID:\n`);
+    }
 
-    console.log(`📋 Primeros 10 usuarios sin JID:\n`);
     examples.forEach((u, i) => {
-        console.log(`${i + 1}. ${u.name || '(sin nombre)'} | ID: ${u.id} | LID: ${u.lid ? '✅' : '❌'} | Mensajes: ${u.countMsg}`);
+        if (lidIgualJid.count > 0) {
+            console.log(`${i + 1}. ${u.name || '(sin nombre)'} | LID/JID: ${u.lid}`);
+        } else {
+            console.log(`${i + 1}. ${u.name || '(sin nombre)'} | ID: ${u.id} | LID: ${u.lid || 'N/A'}`);
+        }
     });
 
     // 3. Mapear
     console.log('\n' + '═'.repeat(60));
     console.log('\n⚙️  PROCEDIMIENTO DE MAPEO:');
-    console.log('Resolviendo LID → JID para todos los usuarios\n');
-
-    // Cargar jidMap
-    const dataRow = db.prepare('SELECT content FROM data WHERE section = ?').get('jidMap');
-    const jidMap = dataRow ? JSON.parse(dataRow.content) : {};
-    console.log(`📍 jidMap cargado con ${Object.keys(jidMap).length} entradas\n`);
+    console.log(`Convirtiendo ${problemCount} usuarios con ${problemType}\n`);
 
     // Obtener usuarios a resolver
-    const toFix = db.prepare(`
-        SELECT id, lid, jid, name 
-        FROM users_v2 
-        WHERE jid IS NULL OR jid = ''
-    `).all();
+    let toFix;
+    if (lidIgualJid.count > 0) {
+        toFix = db.prepare(`
+            SELECT id, lid, jid, name 
+            FROM users_v2 
+            WHERE lid IS NOT NULL 
+            AND jid IS NOT NULL 
+            AND lid = jid
+        `).all();
+    } else {
+        toFix = db.prepare(`
+            SELECT id, lid, jid, name 
+            FROM users_v2 
+            WHERE jid IS NULL OR jid = ''
+        `).all();
+    }
 
     let mapped = 0;
     let noResolved = 0;
@@ -113,37 +141,21 @@ try {
     for (const user of toFix) {
         let resolvedJid = null;
 
-        // 1. Intentar resolver desde jidMap
-        if (user.lid && jidMap[user.lid]) {
-            resolvedJid = jidMap[user.lid];
-            mapped++;
-        }
-        // 2. Si es un número limpio, formar el JID
-        else if (user.id && user.id.length >= 7 && user.id.includes('@s.whatsapp.net')) {
-            resolvedJid = user.id;
-            mapped++;
-        }
-        // 3. Si tiene ID numérico limpio
-        else if (user.id && user.id.replace(/\D/g, '').length >= 7) {
-            const clean = getCleanNumber(user.id);
+        // Extraer número limpio y convertir a JID válido
+        let source = user.jid || user.lid || user.id;
+        const clean = getCleanNumber(source);
+        if (clean.length >= 7) {
             resolvedJid = `${clean}@s.whatsapp.net`;
             mapped++;
-        }
-        // 4. Si tiene LID, intentar extraer el número
-        else if (user.lid && user.lid.includes('@lid')) {
-            const clean = getCleanNumber(user.lid);
-            if (clean.length >= 7) {
-                resolvedJid = `${clean}@s.whatsapp.net`;
-                mapped++;
-            }
+        } else {
+            noResolved++;
         }
 
         if (resolvedJid) {
             updateStmt.run(resolvedJid, user.id);
-            console.log(`  ✅ ${user.name || user.id} → ${resolvedJid}`);
+            console.log(`  ✅ ${user.name || user.id} | ${user.jid || '(sin JID)'} → ${resolvedJid}`);
         } else {
-            noResolved++;
-            console.log(`  ❌ ${user.name || user.id} - No se pudo resolver`);
+            console.log(`  ❌ ${user.name || user.id} - No se pudo resolver (JID: ${user.jid}, LID: ${user.lid})`);
         }
     }
 
@@ -152,9 +164,12 @@ try {
 
     // 4. Verificar resultado
     const after = db.prepare(`
-        SELECT COUNT(*) as count 
-        FROM users_v2 
-        WHERE jid IS NULL OR jid = ''
+        SELECT 
+            SUM(CASE WHEN lid IS NOT NULL AND jid IS NOT NULL AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid,
+            SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid,
+            COUNT(*) as total
+        FROM users_v2
     `).get();
 
     const finalDist = db.prepare(`
@@ -165,12 +180,19 @@ try {
     `).get();
 
     console.log('📈 Resultado final:');
+    console.log(`   • Total: ${finalDist.total}`);
     console.log(`   • Con JID: ${finalDist.con_jid}/${finalDist.total}`);
-    console.log(`   • Sin JID: ${after.count}`);
+    if (after.lid_igual_jid > 0) {
+        console.log(`   • LID === JID: ${after.lid_igual_jid}`);
+    }
+    if (after.sin_jid > 0) {
+        console.log(`   • Sin JID: ${after.sin_jid}`);
+    }
     console.log(`   • Progreso: ${Math.round((finalDist.con_jid / finalDist.total) * 100)}%\n`);
 
     console.log('═'.repeat(60));
-    console.log(`✨ ${after.count === 0 ? '✅ TODOS LOS USUARIOS MAPEADOS' : '⚠️  Algunos usuarios aún sin JID'}\n`);
+    const allFixed = after.lid_igual_jid === 0 && after.sin_jid === 0;
+    console.log(`✨ ${allFixed ? '✅ TODOS LOS USUARIOS CORRECTAMENTE MAPEADOS' : '⚠️  Algunos usuarios aún requieren mapeo'}\n`);
 
 } catch (error) {
     console.error('❌ Error:', error.message);

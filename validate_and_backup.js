@@ -73,28 +73,44 @@ try {
     const stats = db.prepare(`
         SELECT 
             COUNT(*) as total_usuarios,
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid,
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' THEN 1 ELSE 0 END) as con_jid_valido,
             SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
-            SUM(CASE WHEN lid IS NOT NULL THEN 1 ELSE 0 END) as con_lid
+            SUM(CASE WHEN lid IS NOT NULL THEN 1 ELSE 0 END) as con_lid,
+            SUM(CASE WHEN lid IS NOT NULL AND jid IS NOT NULL AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid
         FROM users_v2
     `).get();
 
     console.log(`   Total usuarios: ${stats.total_usuarios}`);
-    console.log(`   Con JID: ${stats.con_jid}`);
+    console.log(`   Con JID válido (@s.whatsapp.net): ${stats.con_jid_valido}`);
     console.log(`   Sin JID: ${stats.sin_jid}`);
-    console.log(`   Con LID: ${stats.con_lid}\n`);
+    console.log(`   Con LID: ${stats.con_lid}`);
+    console.log(`   ⚠️  LID === JID (necesitan arreglo): ${stats.lid_igual_jid}\n`);
 
     // 4. PREVIEW DE CAMBIOS
     console.log('═'.repeat(70));
     console.log('\n📋 PREVIEW DE CAMBIOS (no se aplicarán):\n');
     
-    const toChange = db.prepare(`
-        SELECT id, lid, jid, name 
-        FROM users_v2 
-        WHERE jid IS NULL OR jid = ''
-        ORDER BY countMsg DESC
-        LIMIT 20
-    `).all();
+    // Buscar usuarios donde LID === JID O sin JID
+    let toChange = [];
+    if (stats.lid_igual_jid > 0) {
+        toChange = db.prepare(`
+            SELECT id, lid, jid, name, countMsg
+            FROM users_v2 
+            WHERE lid IS NOT NULL 
+            AND jid IS NOT NULL 
+            AND lid = jid
+            ORDER BY countMsg DESC
+            LIMIT 20
+        `).all();
+    } else if (stats.sin_jid > 0) {
+        toChange = db.prepare(`
+            SELECT id, lid, jid, name, countMsg
+            FROM users_v2 
+            WHERE jid IS NULL OR jid = ''
+            ORDER BY countMsg DESC
+            LIMIT 20
+        `).all();
+    }
 
     const getCleanNumber = (jid) => {
         if (!jid) return '';
@@ -102,55 +118,55 @@ try {
         return raw.split('@')[0].split(':')[0].replace(/\D/g, '');
     };
 
-    console.log(`Mostrando los primeros 20 de ${stats.sin_jid} usuarios que se modificarán:\n`);
+    const problemCount = Math.max(stats.lid_igual_jid, stats.sin_jid);
+    const problemType = stats.lid_igual_jid > 0 ? 'LID === JID' : 'Sin JID';
+    console.log(`Mostrando los primeros 20 de ${problemCount} usuarios con ${problemType}:\n`);
 
     let validChanges = 0;
     toChange.forEach((u, i) => {
         let newJid = null;
 
-        // Lógica idéntica a fix_users_mapping.js
-        if (u.id && u.id.length >= 7 && u.id.includes('@s.whatsapp.net')) {
-            newJid = u.id;
-            validChanges++;
-        } else if (u.id && u.id.replace(/\D/g, '').length >= 7) {
-            const clean = getCleanNumber(u.id);
+        // Extraer número del LID/JID/ID y convertir a JID válido
+        let sourceNumber = u.jid || u.lid || u.id;
+        const clean = getCleanNumber(sourceNumber);
+        if (clean.length >= 7) {
             newJid = `${clean}@s.whatsapp.net`;
             validChanges++;
-        } else if (u.lid && u.lid.includes('@lid')) {
-            const clean = getCleanNumber(u.lid);
-            if (clean.length >= 7) {
-                newJid = `${clean}@s.whatsapp.net`;
-                validChanges++;
-            }
         }
 
         const status = newJid ? '✅' : '⚠️ ';
-        console.log(`${i + 1}. ${status} ${u.name || u.id}`);
+        console.log(`${i + 1}. ${status} ${u.name || u.id} (${u.countMsg} msgs)`);
         if (newJid) {
             console.log(`      ${u.jid || '(sin JID)'} → ${newJid}`);
         } else {
-            console.log(`      ❌ No se puede resolver (ID: ${u.id}, LID: ${u.lid})`);
+            console.log(`      ❌ No se puede resolver`);
         }
         console.log('');
     });
 
-    console.log(`📊 De ${stats.sin_jid} usuarios sin JID:`);
+    console.log(`📊 De ${problemCount} usuarios con ${problemType}:`);
     console.log(`   ✅ Se pueden mapear: ${validChanges}`);
-    console.log(`   ⚠️  Problemáticos: ${stats.sin_jid - validChanges}`);
+    console.log(`   ⚠️  Problemáticos: ${Math.max(0, problemCount - validChanges)}`);
 
     // 5. RESULTADO ESPERADO
     console.log('\n═'.repeat(70));
     console.log('\n✨ RESULTADO ESPERADO DESPUÉS DE MAPEAR:\n');
     
     const expected = {
-        con_jid: (stats.con_jid || 0) + validChanges,
-        sin_jid: (stats.sin_jid || 0) - validChanges,
+        con_jid: (stats.con_jid_valido || 0) + validChanges,
+        lid_igual_jid: Math.max(0, (stats.lid_igual_jid || 0) - validChanges),
+        sin_jid: Math.max(0, (stats.sin_jid || 0) - validChanges),
         total: stats.total_usuarios
     };
 
     console.log(`   Total usuarios: ${expected.total}`);
-    console.log(`   Con JID: ${expected.con_jid} (↑ +${validChanges})`);
-    console.log(`   Sin JID: ${expected.sin_jid} (↓ -${validChanges})`);
+    console.log(`   Con JID válido: ${expected.con_jid} (↑ +${validChanges})`);
+    if (expected.lid_igual_jid > 0) {
+        console.log(`   LID === JID: ${expected.lid_igual_jid} (↓ -${validChanges})`);
+    }
+    if (expected.sin_jid > 0) {
+        console.log(`   Sin JID: ${expected.sin_jid} (↓ -${validChanges})`);
+    }
     console.log(`   Progreso: ${Math.round((expected.con_jid / expected.total) * 100)}%\n`);
 
     // 6. INSTRUCCIONES
