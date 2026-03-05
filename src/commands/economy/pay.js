@@ -1,5 +1,5 @@
 const { professionalResponse, getCleanNumber, getTarget, getDisplayNumber, getCachedMetadata } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
+const { getUser, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -43,7 +43,7 @@ module.exports = {
 
         // 2. Validar Saldo del Emisor
         const senderProfile = getUser(senderNum);
-        if (!senderProfile || !senderProfile.economy) {
+        if (!senderProfile.economy) {
             senderProfile.economy = { wallet: 0, bank: 0, gems: 0 };
         }
 
@@ -71,10 +71,10 @@ module.exports = {
         global.db.users[victimNum] = targetProfile;
 
         // 4. Informe de Éxito
-        const metadata = await getCachedMetadata(sock, chat);
-        const participants = metadata?.participants || [];
-        const senderName = getDisplayNumber(sender, participants);
-        const targetName = getDisplayNumber(realVictim, participants);
+        const metadata2 = await getCachedMetadata(sock, chat);
+        const participants2 = metadata2?.participants || [];
+        const senderName = getDisplayNumber(sender, participants2);
+        const targetName = getDisplayNumber(realVictim, participants2);
 
         const content = `✅ **¡Transferencia Exitosa!**\n\n` +
             `👤 **Emisor:** ${senderName}\n` +

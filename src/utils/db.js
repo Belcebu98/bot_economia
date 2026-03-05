@@ -34,7 +34,7 @@ class LowDatabase {
     }
 
     start() {
-        global.db = { settings: {}, jidMap: {} };
+        global.db = { settings: {}, jidMap: {}, users: {}, groups: {} };
 
         // Cargar jidMap y settings (persistencia mínima)
         const rowMap = db.prepare('SELECT content FROM data WHERE section = ?').get('jidMap');
@@ -42,6 +42,32 @@ class LowDatabase {
 
         const rowSett = db.prepare('SELECT content FROM data WHERE section = ?').get('settings');
         if (rowSett) global.db.settings = JSON.parse(rowSett.content);
+
+        // Cache de compatibilidad legacy (usado por comandos economy/owner)
+        try {
+            const rows = db.prepare('SELECT * FROM users_v2').all();
+            for (const row of rows) {
+                global.db.users[row.id] = {
+                    id: row.id,
+                    jid: row.jid,
+                    lid: row.lid,
+                    name: row.name,
+                    ban: Boolean(row.ban),
+                    warn: row.warn,
+                    limit: row.limit,
+                    countMsg: row.countMsg,
+                    economy: {
+                        wallet: row.wallet || 0,
+                        bank: row.bank || 0,
+                        gems: row.gems || 0
+                    },
+                    cooldowns: JSON.parse(row.cooldowns || '{}'),
+                    lastMsg: row.lastMsg || Date.now()
+                };
+            }
+        } catch (e) {
+            logger.error(`Error cargando cache users: ${e.message}`);
+        }
 
         const getLegacySection = (section) => {
             try {
@@ -194,7 +220,10 @@ function getUser(userId) {
             cooldowns: { lastDaily: null, lastWeekly: null, lastWork: null },
             lastMsg: Date.now()
         };
+        User.upsert(user);
     }
+
+    global.db.users[user.id] = user;
     return user;
 }
 
@@ -208,6 +237,7 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
     if (lid) user.lid = lid;
 
     User.upsert(user);
+    global.db.users[user.id] = user;
 
     // Actualizar mapeo persistente
     if (lid && lid.endsWith('@lid')) {
@@ -219,7 +249,24 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
 function addUserEconomy(userId, field, amount) {
     const resolvedJid = resolveJid(userId);
     const cleanId = getCleanNumber(resolvedJid);
-    return User.add(cleanId, field, amount);
+
+    // Compatibilidad: addUserEconomy(id, { wallet: +X, bank: +Y })
+    if (field && typeof field === 'object') {
+        const user = getUser(cleanId);
+        if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
+
+        if (typeof field.wallet === 'number') user.economy.wallet += field.wallet;
+        if (typeof field.bank === 'number') user.economy.bank += field.bank;
+        if (typeof field.gems === 'number') user.economy.gems += field.gems;
+
+        User.upsert(user);
+        global.db.users[user.id] = user;
+        return user.economy;
+    }
+
+    User.add(cleanId, field, amount);
+    const updated = getUser(cleanId);
+    return updated?.economy || { wallet: 0, bank: 0, gems: 0 };
 }
 
 function getGroupConfig(jid) {
@@ -310,6 +357,7 @@ function updateUser(userId, data = {}) {
     }
 
     User.upsert(user);
+    global.db.users[user.id] = user;
     return user;
 }
 

@@ -27,7 +27,8 @@ module.exports = {
         }
 
         // 2. Consultar y Filtrar Usuarios
-        let topUsers = Object.values(global.db.users);
+        const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
+        let topUsers = Object.values(usersMap).filter(Boolean);
 
         if (isGroup && !isGlobal) {
             // Filtrar solo los que están en este grupo
