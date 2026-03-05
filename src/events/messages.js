@@ -111,7 +111,7 @@ module.exports = async (sock, m) => {
                 if (isMuted || userGlobal.isGlobalMuted) {
                     if (admin && !isMuted) return false;
                     logger.info(`[MUTE DELETING] Usuario: ${realNum} en grupo: ${chat}`);
-                    sock.sendMessage(chat, { delete: m.key }).catch(e => logger.error(`[MUTE DELETE ERROR] ${e.message}`));
+                    await sock.sendMessage(chat, { delete: m.key }).catch(e => logger.error(`[MUTE DELETE ERROR] ${e.message}`));
                     return true;
                 }
             } else if (isMuted) {

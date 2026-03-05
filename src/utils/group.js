@@ -1,6 +1,7 @@
 const config = require('../config/index');
 const { getCleanNumber, resolveJid, formatPhoneNumber } = require('./resolver');
 const { isOwner, isAdmin } = require('./permission');
+const logger = require('./logger');
 
 /**
  * Utilidades de Grupos y Mensajería
@@ -177,9 +178,19 @@ const group = {
 
         const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
         const participants = metadata.participants || [];
-        const bot = participants.find(p => p.id === botJid);
+        const bot = participants.find(p => {
+            const pId = p.id || p.jid;
+            return pId === botJid || (pId && pId.split(':')[0] === botJid.split(':')[0]);
+        });
 
-        return !!(bot && (bot.admin || bot.ismadmin));
+        if (!bot) {
+            logger.warn(`[botAdmin] Bot ${botJid} no encontrado en participantes`);
+            return false;
+        }
+
+        const isAdmin = !!(bot.admin === 'admin' || bot.admin === 'superadmin' || bot.ismadmin || bot.isAdmin);
+        logger.debug(`[botAdmin] Bot admin check: ${botJid} -> ${isAdmin ? 'YES' : 'NO'} (admin field: ${bot.admin})`);
+        return isAdmin;
     }
 };
 
