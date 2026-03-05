@@ -42,7 +42,7 @@ module.exports = async (sock, m) => {
 
         const dbConf = getGroupConfig(chat);
         const sender = m.key.participant || m.participant || m.key.remoteJid;
-        const owner = isOwner(sender);
+        let owner = isOwner(sender);
 
         // Si el bot está apagado, ignoramos seguridad (Anti-Link, etc) a menos que sea Owner
         if (dbConf.botEnabled === false && !owner) {
