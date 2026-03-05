@@ -12,21 +12,24 @@ module.exports = {
 
         if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, escribe tu sugerencia.\nEj: *!sugerencia añadir comando de juegos*', [sender], { quoted: m });
 
-        const ownerJid = config.owners[0] + '@s.whatsapp.net';
-        const groupMetadata = await getCachedMetadata(sock, chat);
-        const groupName = groupMetadata ? groupMetadata.subject : 'Chat Privado';
+        const { resolveJid } = require('../../utils/db');
+        const realSender = resolveJid(sender);
+
+        const ownerJid = config.owners[0].includes('@') ? config.owners[0] : config.owners[0] + '@s.whatsapp.net';
+        const groupMetadata = chat.endsWith('@g.us') ? await getCachedMetadata(sock, chat) : null;
+        const groupName = groupMetadata?.subject || (chat.endsWith('@g.us') ? chat : 'Chat Privado');
 
         const suggestMsg = `💡 *NUEVA SUGERENCIA* 💡\n\n` +
-            `👤 *User:* ${getDisplayNumber(sender, groupMetadata?.participants)}\n` +
+            `👤 *User:* ${getDisplayNumber(realSender, groupMetadata?.participants)}\n` +
             `🏠 *Grupo:* ${groupName}\n\n` +
             `📝 *Sugerencia:* ${text}`;
 
         try {
-            await sock.sendMessage(ownerJid, { text: suggestMsg, mentions: [sender] });
-            await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [sender], { quoted: m });
+            await sock.sendMessage(ownerJid, { text: suggestMsg, mentions: [realSender] });
+            await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [realSender], { quoted: m });
         } catch (e) {
             console.error('[SUGERENCIA ERROR]:', e);
-            await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [sender], { quoted: m });
+            await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [realSender], { quoted: m });
         }
     }
 };

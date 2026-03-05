@@ -12,21 +12,24 @@ module.exports = {
 
         if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, especifica el error o comando que falla.\nEj: *!reporte el comando sticker no carga*', [sender], { quoted: m });
 
-        const ownerJid = config.owners[0] + '@s.whatsapp.net';
-        const groupMetadata = await getCachedMetadata(sock, chat);
-        const groupName = groupMetadata ? groupMetadata.subject : 'Chat Privado';
+        const { resolveJid } = require('../../utils/db');
+        const realSender = resolveJid(sender);
+
+        const ownerJid = config.owners[0].includes('@') ? config.owners[0] : config.owners[0] + '@s.whatsapp.net';
+        const groupMetadata = chat.endsWith('@g.us') ? await getCachedMetadata(sock, chat) : null;
+        const groupName = groupMetadata?.subject || (chat.endsWith('@g.us') ? chat : 'Chat Privado');
 
         const reportMsg = `🚨 *NUEVO REPORTE* 🚨\n\n` +
-            `👤 *User:* ${getDisplayNumber(sender, groupMetadata?.participants)}\n` +
+            `👤 *User:* ${getDisplayNumber(realSender, groupMetadata?.participants)}\n` +
             `🏠 *Grupo:* ${groupName}\n\n` +
             `📝 *Reporte:* ${text}`;
 
         try {
-            await sock.sendMessage(ownerJid, { text: reportMsg, mentions: [sender] });
-            await professionalResponse(sock, chat, '✅ Tu reporte ha sido enviado al creador. ¡Gracias!', [sender], { quoted: m });
+            await sock.sendMessage(ownerJid, { text: reportMsg, mentions: [realSender] });
+            await professionalResponse(sock, chat, '✅ Tu reporte ha sido enviado al creador. ¡Gracias!', [realSender], { quoted: m });
         } catch (e) {
             console.error('[REPORTE ERROR]:', e);
-            await professionalResponse(sock, chat, '❌ No se pudo enviar el reporte en este momento.', [sender], { quoted: m });
+            await professionalResponse(sock, chat, '❌ No se pudo enviar el reporte en este momento.', [realSender], { quoted: m });
         }
     }
 };
