@@ -1,6 +1,7 @@
 /**
  * Script de Limpieza de Usuarios Duplicados
- * Identifica y corrige registros donde LID === JID (no mapeados correctamente)
+ * OBSOLETO: Este script ya no es necesario después de la migración a jid como PRIMARY KEY
+ * La nueva estructura elimina la redundancia de id/jid/lid
  */
 
 const Database = require('better-sqlite3');
@@ -9,55 +10,41 @@ const path = require('path');
 const dbPath = path.join(process.cwd(), 'src', 'database', 'database.db');
 const db = new Database(dbPath);
 
-console.log('🔍 Analizando usuarios con LID === JID...\n');
+console.log('🔍 Analizando estado de la base de datos...\n');
 
-// Opción 1: Contar problemas
-const countProblems = db.prepare(`
-    SELECT COUNT(*) as count 
-    FROM users_v2 
-    WHERE lid IS NOT NULL 
-    AND jid IS NOT NULL 
-    AND lid = jid
-`).get();
+// Verificar estructura actual
+const tableInfo = db.prepare(`PRAGMA table_info(users_v2)`).all();
+console.log('📋 Estructura de users_v2:');
+tableInfo.forEach(col => {
+    console.log(`  - ${col.name} (${col.type}) ${col.pk ? '[PRIMARY KEY]' : ''}`);
+});
 
-console.log(`📊 Total de usuarios con LID === JID: ${countProblems.count}`);
+// Contar usuarios
+const totalUsers = db.prepare(`SELECT COUNT(*) as count FROM users_v2`).get();
+console.log(`\n📊 Total de usuarios: ${totalUsers.count}`);
 
-// Opción 2: Ver primeros 10 ejemplos
+// Usuarios con JID
+const withJid = db.prepare(`SELECT COUNT(*) as count FROM users_v2 WHERE jid IS NOT NULL`).get();
+console.log(`✅ Con JID: ${withJid.count}`);
+
+// Usuarios con LID
+const withLid = db.prepare(`SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL`).get();
+console.log(`🔗 Con LID: ${withLid.count}`);
+
+// Ver primeros 10 ejemplos
 const examples = db.prepare(`
-    SELECT id, lid, jid, name 
+    SELECT jid, lid, name 
     FROM users_v2 
-    WHERE lid IS NOT NULL 
-    AND jid IS NOT NULL 
-    AND lid = jid
     LIMIT 10
 `).all();
 
-console.log('\n📋 Primeros 10 ejemplos:\n');
+console.log('\n📋 Primeros 10 usuarios:\n');
 examples.forEach((u, i) => {
-    console.log(`${i + 1}. ID: ${u.id}`);
-    console.log(`   Nombre: ${u.name}`);
-    console.log(`   LID: ${u.lid}`);
+    console.log(`${i + 1}. Nombre: ${u.name}`);
     console.log(`   JID: ${u.jid}`);
+    console.log(`   LID: ${u.lid || '(ninguno)'}`);
     console.log('');
-});
-
-// Opción 3: LIMPIAR - Poner JID a NULL cuando son iguales
-console.log('\n⚙️ LIMPIEZA: Poniendo JID a NULL cuando LID = JID...');
-
-const updateStmt = db.prepare(`
-    UPDATE users_v2 
-    SET jid = NULL 
-    WHERE lid IS NOT NULL 
-    AND jid IS NOT NULL 
-    AND lid = jid
-`);
-
-const result = updateStmt.run();
-console.log(`✅ ${result.changes} registros limpios\n`);
-
-// Opción 4: Verificar después
-const afterClean = db.prepare(`
-    SELECT COUNT(*) as count 
+}); 
     FROM users_v2 
     WHERE lid IS NOT NULL 
     AND jid IS NOT NULL 

@@ -25,17 +25,18 @@ async function economyCommand(sock, m, chat, userObj, configKey, cooldownMinutes
     const result = await executeFn(userObj);
 
     // 5. CRÍTICO: Re-obtener el perfil actualizado de la cache RAM
-    // Si executeFn usó addUserEconomy() o updateUser(), el objeto en global.db.users[userNum] ha cambiado.
+    // Si executeFn usó addUserEconomy() o updateUser(), el objeto en global.db.users ha cambiado.
     // Debemos usar el objeto más reciente para no sobreescribir datos nuevos con el cooldown antiguo.
-    const userNum = getCleanNumber(m.sender || m.key.participant || m.participant || chat);
-    const currentUser = global.db.users[userNum] || userObj;
+    const sender = m.sender || m.key.participant || m.participant || chat;
+    const cacheKey = userObj.lid || userObj.jid || sender;
+    const currentUser = global.db.users[cacheKey] || userObj;
 
     // 6. Actualizar cooldown en el objeto más reciente
     if (!currentUser.cooldowns) currentUser.cooldowns = {};
     currentUser.cooldowns[configKey] = new Date().toISOString();
 
     // 7. Persistencia Total (RAM + SQLite)
-    global.db.users[userNum] = currentUser;
+    global.db.users[cacheKey] = currentUser;
     const User = require('../database/models/User');
     User.upsert(currentUser);
 
