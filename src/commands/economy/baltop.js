@@ -1,56 +1,76 @@
-const { professionalResponse, getCachedMetadata, getDisplayNumber } = require('../../utils/group');
+const { professionalResponse, getCachedMetadata, getDisplayNumber, getCleanNumber } = require('../../utils/group');
 const style = require('../../utils/style');
 
 module.exports = {
     name: 'baltop',
     aliases: ['leaderboard', 'ricachones', 'ranking'],
-    description: 'Muestra a los usuarios más ricos del servidor.',
+    description: 'Muestra a los usuarios más ricos del servidor o globalmente.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
+        const isGroup = chat.endsWith('@g.us');
+        const mode = (args[0] || '').toLowerCase();
+        const isGlobal = mode === 'global' || mode === 'all';
 
-        // Obtener participantes actuales
-        const metadata = await getCachedMetadata(sock, chat);
-        const participants = metadata?.participants || [];
+        // 1. Obtener participantes si es en grupo
+        let metadata = null;
+        let pClean = new Set();
+        if (isGroup) {
+            metadata = await getCachedMetadata(sock, chat);
+            (metadata?.participants || []).forEach(p => {
+                const id = p.id || p.jid;
+                if (id) pClean.add(getCleanNumber(id));
+            });
+        }
 
-        // Consultar Datos desde SQLite (Memoria Global)
+        // 2. Consultar y Filtrar Usuarios
         let topUsers = Object.values(global.db.users);
+
+        if (isGroup && !isGlobal) {
+            // Filtrar solo los que están en este grupo
+            topUsers = topUsers.filter(u => pClean.has(u.id));
+        }
+
+        // 3. Ordenar por riqueza total
         topUsers.sort((a, b) => {
             const wealthB = (b.economy?.wallet || 0) + (b.economy?.bank || 0);
             const wealthA = (a.economy?.wallet || 0) + (a.economy?.bank || 0);
             return wealthB - wealthA;
         });
+
         topUsers = topUsers.slice(0, 10);
 
         if (!topUsers || topUsers.length === 0) {
             return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        // Construir tabla visual
-        let text = `💰 *LOS MÁS RICOS DEL SERVER*\n\n`;
+        // 4. Construir el ranking visual
+        const titleText = isGlobal ? 'MÁS RICOS (GLOBAL)' : 'MÁS RICOS DEL GRUPO';
+        let b = `💰 *${titleText}*\n\n`;
 
         const mentionsList = [m.sender || m.key.participant || m.participant];
-
         topUsers.forEach((user, index) => {
-            // Formatear valor a mostrar
             const totalWealth = (user.economy?.wallet || 0) + (user.economy?.bank || 0);
             const displayVal = `${totalWealth.toLocaleString()} 🪙`;
-
-            // Emoji Medalla
             const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `\`${index + 1}\``;
 
-            // Resolver Nombre
             let displayName = user.name || 'Usuario';
-            // Intentar matchearlo con getDisplayNumber si tenemos el PN
             if (user.id) {
-                const pn = user.id.includes('@') ? user.id : `${user.id}@s.whatsapp.net`;
-                displayName = getDisplayNumber(pn, participants) || displayName;
-                mentionsList.push(pn);
+                const pn = `${user.id}@s.whatsapp.net`;
+                const display = getDisplayNumber(pn, metadata?.participants || []);
+                if (display && display !== '@Desconocido') {
+                    displayName = display;
+                    if (!isGlobal) mentionsList.push(pn); // Menciones solo si es local para no saturar
+                }
             }
 
-            text += `${medal} ${displayName}  ➞  *${displayVal}*\n`;
+            b += `${medal} ${displayName} ➞ *${displayVal}*\n`;
         });
 
-        const card = style.createCard(`🏆 L E A D E R B O A R D 🏆`, text);
+        if (!isGlobal && isGroup) {
+            b += `\n💡 _Usa *.baltop global* para ver el ranking de todos los grupos._`;
+        }
+
+        const card = style.createCard(`🏆 R A N K I N G 🏆`, b);
         professionalResponse(sock, chat, card, mentionsList, { quoted: m }).catch(() => { });
     }
 };
