@@ -1,5 +1,6 @@
 const { professionalResponse, getCleanNumber, getTarget, getDisplayNumber, getCachedMetadata } = require('../../utils/group');
 const { getUser, resolveJid } = require('../../utils/db');
+const User = require('../../database/models/User');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -72,16 +73,25 @@ module.exports = {
 
         // 3. Procesar Transacción
         const targetProfile = getUser(victimNum);
+        if (!targetProfile) {
+            return await professionalResponse(sock, chat, '❌ El usuario no existe en la base de datos.', [sender], { quoted: m });
+        }
+        
         // Garantizar objeto economy
         if (!targetProfile.economy) targetProfile.economy = { wallet: 0, bank: 0, gems: 0 };
 
         senderProfile.economy.wallet -= amount;
         targetProfile.economy.wallet += amount;
 
-        // Persitencia explícita inmediata
-        const { updateUser } = require('../../utils/db');
-        updateUser(senderNum, { economy: senderProfile.economy });
-        updateUser(victimNum, { economy: targetProfile.economy });
+        // Actualizar en DB y en RAM cache
+        User.upsert(senderProfile);
+        User.upsert(targetProfile);
+        
+        // Actualizar también en el hot cache global.db.users
+        if (global.db?.users) {
+            global.db.users[senderNum] = senderProfile;
+            global.db.users[victimNum] = targetProfile;
+        }
 
         // 4. Informe de Éxito
         const metadata2 = await getCachedMetadata(sock, chat);
