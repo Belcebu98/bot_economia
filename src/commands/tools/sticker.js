@@ -89,16 +89,17 @@ module.exports = {
                 // 6. Enviar al core del Sticker Engine (FFMPEG + WebpMux)
                 const stickerBuffer = await buildSticker(inputPath, type, packname, author);
 
+                // 6.5. Enviar el sticker
+                await sock.sendMessage(m.key.remoteJid, { 
+                    sticker: stickerBuffer 
+                }, { quoted: m });
+
                 // 7. Guardar en favoritos
                 const userId = m.sender.split('@')[0];
                 const result = User.addFavoriteSticker(userId, stickerBuffer, packname, author);
                 
                 if (result) {
-                    await sock.sendMessage(m.key.remoteJid, { 
-                        text: `✅ Sticker guardado en favoritos\n📦 *Paquete:* ${packname}\n👤 *Autor:* ${author}\n📍 *Posición:* ${result.position}/30` 
-                    }, { quoted: m });
-                } else {
-                    logger.error('[Sticker] Error saving to favorites');
+                    logger.info(`[Sticker] Saved to favorites: ${packname} by ${author} (${result.position}/30)`);
                 }
 
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
