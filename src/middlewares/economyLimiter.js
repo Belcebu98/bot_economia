@@ -24,11 +24,14 @@ async function economyCommand(sock, m, chat, userObj, configKey, cooldownMinutes
     // Ejecuta la modificación de la economía
     const result = await executeFn(userObj);
 
-    // Actualizar cooldown en caché
+    // Actualizar cooldown en caché RAM
     if (!userObj.cooldowns) userObj.cooldowns = {};
-    userObj.cooldowns[configKey] = new Date(now);
+    userObj.cooldowns[configKey] = new Date(now).toISOString();
 
-    // Nota: Los cambios se guardan automáticamente por el intervalo de sincronización de global.db
+    // Persistencia inmediata (Crucial para evitar que el intervalo de 30s pierda el cooldown)
+    const { User } = require('../database/models/User');
+    User.upsert(userObj);
+
     return rewardMsgGen(result);
 }
 

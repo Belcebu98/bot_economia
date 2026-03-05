@@ -280,13 +280,15 @@ function addUserEconomy(userId, field, amount) {
         if (typeof field.bank === 'number') user.economy.bank += field.bank;
         if (typeof field.gems === 'number') user.economy.gems += field.gems;
 
+        // Persistencia inmediata
         User.upsert(user);
         global.db.users[user.id] = user;
         return user.economy;
     }
 
     User.add(cleanId, field, amount);
-    const updated = getUser(cleanId);
+    const updated = User.get(resolvedJid); // Leer directo de DB tras increment
+    if (updated) global.db.users[cleanId] = updated; // Sincronizar cache RAM
     return updated?.economy || { wallet: 0, bank: 0, gems: 0 };
 }
 
