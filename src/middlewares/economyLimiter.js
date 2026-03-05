@@ -21,16 +21,23 @@ async function economyCommand(sock, m, chat, userObj, configKey, cooldownMinutes
         return `⏳ Debes esperar *${timeStr.trim()}* para volver a usar este comando.`;
     }
 
-    // Ejecuta la modificación de la economía
+    // 4. Ejecutar acción
     const result = await executeFn(userObj);
 
-    // Actualizar cooldown en caché RAM
-    if (!userObj.cooldowns) userObj.cooldowns = {};
-    userObj.cooldowns[configKey] = new Date(now).toISOString();
+    // 5. CRÍTICO: Re-obtener el perfil actualizado de la cache RAM
+    // Si executeFn usó addUserEconomy() o updateUser(), el objeto en global.db.users[userNum] ha cambiado.
+    // Debemos usar el objeto más reciente para no sobreescribir datos nuevos con el cooldown antiguo.
+    const userNum = getCleanNumber(m.sender || m.key.participant || m.participant || chat);
+    const currentUser = global.db.users[userNum] || userObj;
 
-    // Persistencia inmediata (Crucial para evitar que el intervalo de 30s pierda el cooldown)
-    const { User } = require('../database/models/User');
-    User.upsert(userObj);
+    // 6. Actualizar cooldown en el objeto más reciente
+    if (!currentUser.cooldowns) currentUser.cooldowns = {};
+    currentUser.cooldowns[configKey] = new Date().toISOString();
+
+    // 7. Persistencia Total (RAM + SQLite)
+    global.db.users[userNum] = currentUser;
+    const User = require('../database/models/User');
+    User.upsert(currentUser);
 
     return rewardMsgGen(result);
 }
