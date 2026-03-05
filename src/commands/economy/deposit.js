@@ -35,9 +35,14 @@ module.exports = {
             return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        // Transacción Atómica en memoria -> flushStats persistirá esto a MongoDB
-        userProfile.economy.wallet -= amount;
-        userProfile.economy.bank += amount;
+        // Transacción Atómica persistente en SQLite + RAM
+        const updatedEconomy = addUserEconomy(userNum, {
+            wallet: -amount,
+            bank: amount
+        });
+
+        // Aseguramos que el perfil en cache tenga el valor actualizado para respuestas
+        userProfile.economy = updatedEconomy;
         global.db.users[userNum] = userProfile;
 
         let participants = [];

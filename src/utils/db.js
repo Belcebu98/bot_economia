@@ -220,6 +220,11 @@ function resolveJid(jid) {
 function getUser(userId) {
     if (!userId) return null;
     const resolvedJid = resolveJid(userId);
+    const cleanId = getCleanNumber(resolvedJid);
+
+    // Prioridad absoluta: Cache de RAM (evitar sobrescribir cambios en vuelo por SQLite viejo)
+    if (global.db.users[cleanId]) return global.db.users[cleanId];
+
     let user = User.get(resolvedJid);
 
     if (!user) {

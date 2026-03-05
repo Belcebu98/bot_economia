@@ -20,11 +20,11 @@ module.exports = {
         const action = args[0].toLowerCase();
 
         if (action === 'on') {
-            await updateGroupConfig(chat, 'onlyAdmins', true);
+            await updateGroupConfig(chat, { onlyAdmins: true });
             const text = style.createCard('Modo Solo Admins', '✅ A partir de ahora, **solo los Administradores** pueden usar los comandos del bot en este grupo.', 'Seguridad de Grupo');
             await professionalResponse(sock, chat, text, [m.sender]);
         } else if (action === 'off') {
-            await updateGroupConfig(chat, 'onlyAdmins', false);
+            await updateGroupConfig(chat, { onlyAdmins: false });
             const text = style.createCard('Modo Solo Admins', '❌ Se ha desactivado el modo Solo Admins. **Todos los usuarios** pueden volver a usar el bot.', 'Seguridad de Grupo');
             await professionalResponse(sock, chat, text, [m.sender]);
         } else {

@@ -18,10 +18,10 @@ module.exports = {
         const action = args[0].toLowerCase();
 
         if (action === 'off') {
-            await updateGroupConfig(m.key.remoteJid, 'botEnabled', false);
+            await updateGroupConfig(m.key.remoteJid, { botEnabled: false });
             await professionalResponse(sock, m.key.remoteJid, '🔕 *Modo Suspensión Activado*\n\nEl bot ha sido **silenciado** en este grupo. Ignoraré todos los mensajes y comandos hasta que un admin ejecute *!bot on*.', [m.sender || m.key.participant], { quoted: m });
         } else if (action === 'on') {
-            await updateGroupConfig(m.key.remoteJid, 'botEnabled', true);
+            await updateGroupConfig(m.key.remoteJid, { botEnabled: true });
             await professionalResponse(sock, m.key.remoteJid, '🔔 *Bot Reactivado*\n\nVuelvo a estar operativo en este grupo.', [m.sender || m.key.participant], { quoted: m });
         } else {
             return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nArgumento no válido. Usa *on* u *off*.', [m.sender || m.key.participant], { quoted: m });

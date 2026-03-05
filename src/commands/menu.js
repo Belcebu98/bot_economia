@@ -18,7 +18,7 @@ module.exports = {
 
         const owners = [
             '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.estado', '.eval (código)',
-            '.info @user', '.leave', '.listban', '.owner (add/remove)', '.restart', '.unban @user'
+            '.info @user', '.leave', '.listban', '.owner (add/remove)', '.removemoney @user', '.restart', '.unban @user'
         ].sort();
 
         const admins = [
@@ -31,7 +31,7 @@ module.exports = {
         ].sort();
 
         const tools = [
-            '.debugme', '.ping', '.play (canción)', '.reporte (texto)',
+            '.debugme', '.ia (pregunta)', '.ping', '.play (canción)', '.reporte (texto)',
             '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (sticker)', '.tiktok (link)'
         ].sort();
 
@@ -39,7 +39,7 @@ module.exports = {
             '.abrazo @user', '.attp (texto)', '.bailar', '.banana @user', '.besar @user', '.bofeton @user',
             '.casar @user', '.chocar @user', '.choni @user', '.comer', '.culo @user', '.culona @user',
             '.disparar @user', '.divorciar @user', '.emparejar', '.fan @user', '.feliz', '.follar @user',
-            '.gay @user', '.goticas @user', '.guarro @user', '.ia (pregunta)', '.llorar', '.love @user',
+            '.gay @user', '.goticas @user', '.guarro @user', '.llorar', '.love @user',
             '.micropene @user', '.ninfomana @user', '.pajero @user', '.patada @user', '.perfil @user',
             '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user'
         ].sort();
