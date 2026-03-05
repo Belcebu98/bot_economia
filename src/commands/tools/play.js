@@ -7,6 +7,8 @@ module.exports = {
     aliases: ['ytmp3', 'cancion', 'musica'],
     description: 'Busca y descarga el audio de un video de YouTube (.mp3).',
     async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
         if (!args.length) {
             return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*', [sender], { quoted: m });
         }

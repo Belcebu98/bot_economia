@@ -63,7 +63,9 @@ module.exports = {
 
                 let errorMsg = '❌ *Error Interno:* Los servidores de Google AI no están respondiendo.';
                 if (error.message?.includes("SAFETY")) errorMsg = '🚫 *Bloqueo de Seguridad:* Mi filtro ético no me permite generar una respuesta para esto.';
-                if (error.message?.includes("API_KEY")) errorMsg = '❌ *Error de Clave:* GEMINI_KEY no es válida.';
+                if (error.message?.includes("API_KEY") || error.message?.includes("403") || error.message?.includes("leaked")) {
+                    errorMsg = '❌ *Error de Clave:* Tu API Key ha sido desactivada por seguridad (posible filtración). Por favor, genera una nueva en Google AI Studio.';
+                }
 
                 professionalResponse(sock, chat, errorMsg, [sender], { quoted: m });
             }

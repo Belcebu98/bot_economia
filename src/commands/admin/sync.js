@@ -35,7 +35,7 @@ module.exports = {
 
                 if (jid && name) {
                     // Si el nombre es válido, lo inyectamos en la DB
-                    updateUser(jid, false, name, lid, chat);
+                    updateUserStats(jid, false, name, lid, chat);
                     updated++;
                 }
             }
