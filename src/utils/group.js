@@ -173,24 +173,69 @@ const group = {
      * Verifica si el bot es administrador del grupo.
      */
     botAdmin: async (sock, chat) => {
-        const metadata = await group.getCachedMetadata(sock, chat);
-        if (!metadata) return false;
+        try {
+            let metadata = await group.getCachedMetadata(sock, chat);
+            if (!metadata) {
+                logger.warn(`[botAdmin] Metadata no disponible para ${chat}`);
+                return false;
+            }
 
-        const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        const participants = metadata.participants || [];
-        const bot = participants.find(p => {
-            const pId = p.id || p.jid;
-            return pId === botJid || (pId && pId.split(':')[0] === botJid.split(':')[0]);
-        });
+            // Obtener botJid de múltiples formas posibles
+            let botJid = sock.user?.id;
+            if (!botJid) {
+                logger.error(`[botAdmin] sock.user.id no disponible`);
+                return false;
+            }
 
-        if (!bot) {
-            logger.warn(`[botAdmin] Bot ${botJid} no encontrado en participantes`);
+            // Limpiar botJid: remove :xx suffix
+            botJid = botJid.split(':')[0];
+            if (!botJid.endsWith('@s.whatsapp.net') && !botJid.endsWith('@g.us')) {
+                botJid = botJid + '@s.whatsapp.net';
+            }
+
+            const participants = metadata.participants || [];
+            if (!participants || participants.length === 0) {
+                logger.warn(`[botAdmin] Sin participantes en metadata para ${chat}`);
+                return false;
+            }
+
+            // Buscar bot con máxima flexibilidad
+            const bot = participants.find(p => {
+                const pId = (p.id || p.jid || '').toString();
+                if (!pId) return false;
+
+                // Comparaciones múltiples
+                if (pId === botJid) return true;
+                if (pId.split(':')[0] === botJid.split(':')[0]) return true;
+                
+                // Comparar números limpios (sin @, sin sufijos)
+                const pIdClean = pId.split('@')[0].split(':')[0];
+                const botClean = botJid.split('@')[0].split(':')[0];
+                if (pIdClean && botClean && pIdClean === botClean) return true;
+
+                return false;
+            });
+
+            if (!bot) {
+                logger.warn(`[botAdmin] Bot ${botJid} no encontrado. Participantes: ${participants.length}. IDs: ${participants.map(p => p.id).join(', ').substring(0, 100)}`);
+                return false;
+            }
+
+            // Múltiples campos de admin (diferentes versiones de Baileys)
+            const isAdmin = !!(
+                bot.admin === 'admin' || 
+                bot.admin === 'superadmin' || 
+                bot.admin === true ||
+                bot.ismadmin === true || 
+                bot.isAdmin === true
+            );
+
+            logger.info(`[botAdmin] Bot ${botJid} -> ${isAdmin ? 'ADMIN ✅' : 'NOT ADMIN ❌'} (field: ${bot.admin})`);
+            return isAdmin;
+        } catch (e) {
+            logger.error(`[botAdmin] Error: ${e.message}`);
             return false;
         }
-
-        const isAdmin = !!(bot.admin === 'admin' || bot.admin === 'superadmin' || bot.ismadmin || bot.isAdmin);
-        logger.debug(`[botAdmin] Bot admin check: ${botJid} -> ${isAdmin ? 'YES' : 'NO'} (admin field: ${bot.admin})`);
-        return isAdmin;
     }
 };
 
