@@ -4,7 +4,7 @@ const { professionalResponse } = require('../../utils/group');
 module.exports = {
     name: 'bot',
     aliases: ['botstate'],
-    adminOnly: true,
+    ownerOnly: true,
     description: 'Enciende o apaga al bot en este grupo.',
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) {
