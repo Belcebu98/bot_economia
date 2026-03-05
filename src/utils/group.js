@@ -106,11 +106,32 @@ const group = {
     },
 
     /**
-     * Genera la representación visual de un número (@dígitos).
+     * Genera la representación visual de un usuario (nombre o número).
+     * Busca en la BD el nombre del usuario y lo muestra, si no encontrado muestra @número
      */
     getDisplayNumber: (jid, participants = []) => {
+        const { getUser } = require('./db');
+        
         const resolved = resolveJid(jid);
         const clean = getCleanNumber(resolved);
+        
+        // 1. Buscar en participants (tiene el nombre en tiempo real del grupo)
+        const participant = participants.find(p => {
+            const pId = p.id || p.jid;
+            return pId === resolved || p.lid === resolved || getCleanNumber(pId) === clean;
+        });
+        
+        if (participant && participant.notify) {
+            return participant.notify; // Nombre del contacto en el grupo
+        }
+        
+        // 2. Buscar en la BD de usuarios
+        const user = getUser(clean);
+        if (user && user.name && user.name !== 'Usuario') {
+            return user.name; // Nombre guardado en la BD
+        }
+        
+        // 3. Fallback: mostrar número
         return clean.length >= 7 ? `@${clean}` : '@Desconocido';
     },
 
