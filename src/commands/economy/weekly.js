@@ -41,7 +41,8 @@ module.exports = {
                 b += `💰 Monedas: +${coins} 🪙\n`;
                 b += `💎 Gemas: +${gems} 💎\n`;
 
-                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(realSender, participants)} ]`;
+                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
+                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(rSender, participants)} ]`;
                 return style.createCard(`S E M A N A L`, b, `Nos vemos la semana que viene.`, contextStr);
             },
             async (userObj) => {

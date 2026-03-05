@@ -51,7 +51,8 @@ module.exports = {
                 if (chat.endsWith('@g.us')) {
                     participants = getCachedMetadataOnly(chat)?.participants || [];
                 }
-                const contextStr = `[ 🎭 Criminal: ${getDisplayNumber(realSender, participants)} ]`;
+                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
+                const contextStr = `[ 🎭 Criminal: ${getDisplayNumber(rSender, participants)} ]`;
 
                 return style.createCard(fail ? `F R A C A S O` : `C R I M E N`, b, `Vuelve en 5 minutos.`, contextStr);
             },
