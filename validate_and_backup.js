@@ -75,25 +75,23 @@ try {
             COUNT(*) as total_usuarios,
             SUM(CASE WHEN jid LIKE '%@s.whatsapp.net' THEN 1 ELSE 0 END) as con_jid_valido,
             SUM(CASE WHEN jid IS NULL OR jid = '' THEN 1 ELSE 0 END) as sin_jid,
-            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net' THEN 1 ELSE 0 END) as jid_invalido,
-            SUM(CASE WHEN lid IS NOT NULL THEN 1 ELSE 0 END) as con_lid,
-            SUM(CASE WHEN lid IS NOT NULL AND jid IS NOT NULL AND lid = jid THEN 1 ELSE 0 END) as lid_igual_jid
+            SUM(CASE WHEN jid IS NOT NULL AND jid != '' AND jid = lid THEN 1 ELSE 0 END) as jid_igual_lid,
+            SUM(CASE WHEN lid IS NOT NULL THEN 1 ELSE 0 END) as con_lid
         FROM users_v2
     `).get();
 
     console.log(`   Total usuarios: ${stats.total_usuarios}`);
     console.log(`   Con JID válido (@s.whatsapp.net): ${stats.con_jid_valido}`);
     console.log(`   Sin JID: ${stats.sin_jid}`);
-    console.log(`   JID inválido (no @s.whatsapp.net): ${stats.jid_invalido}`);
+    console.log(`   JID = LID (necesitan arreglo): ${stats.jid_igual_lid}`);
     console.log(`   Con LID: ${stats.con_lid}`);
-    console.log(`   ⚠️  LID === JID (necesitan arreglo): ${stats.lid_igual_jid}`);
-    console.log(`   📊 Total a mapear: ${stats.sin_jid + stats.jid_invalido + stats.lid_igual_jid}\n`);
+    console.log(`   📊 Total a mapear: ${stats.sin_jid + stats.jid_igual_lid}\n`);
 
     // 4. PREVIEW DE CAMBIOS
     console.log('═'.repeat(70));
     console.log('\n📋 PREVIEW DE CAMBIOS (no se aplicarán):\n');
     
-    // Buscar usuarios a mapear (sin JID, JID inválido, o LID === JID)
+    // Buscar usuarios a mapear (sin JID o JID = LID)
     let toChange = [];
     let problemType = '';
     let problemCount = 0;
@@ -108,25 +106,13 @@ try {
             ORDER BY countMsg DESC
             LIMIT 20
         `).all();
-    } else if (stats.jid_invalido > 0) {
-        problemCount = stats.jid_invalido;
-        problemType = 'JID inválido';
+    } else if (stats.jid_igual_lid > 0) {
+        problemCount = stats.jid_igual_lid;
+        problemType = 'JID = LID';
         toChange = db.prepare(`
             SELECT id, lid, jid, name, countMsg
             FROM users_v2 
-            WHERE jid IS NOT NULL AND jid != '' AND jid NOT LIKE '%@s.whatsapp.net'
-            ORDER BY countMsg DESC
-            LIMIT 20
-        `).all();
-    } else if (stats.lid_igual_jid > 0) {
-        problemCount = stats.lid_igual_jid;
-        problemType = 'LID === JID';
-        toChange = db.prepare(`
-            SELECT id, lid, jid, name, countMsg
-            FROM users_v2 
-            WHERE lid IS NOT NULL 
-            AND jid IS NOT NULL 
-            AND lid = jid
+            WHERE jid IS NOT NULL AND jid != '' AND jid = lid
             ORDER BY countMsg DESC
             LIMIT 20
         `).all();
@@ -173,8 +159,7 @@ try {
     const expected = {
         con_jid: (stats.con_jid_valido || 0) + validChanges,
         sin_jid: Math.max(0, (stats.sin_jid || 0) - validChanges),
-        jid_invalido: Math.max(0, (stats.jid_invalido || 0) - validChanges),
-        lid_igual_jid: Math.max(0, (stats.lid_igual_jid || 0) - validChanges),
+        jid_igual_lid: Math.max(0, (stats.jid_igual_lid || 0) - validChanges),
         total: stats.total_usuarios
     };
 
@@ -183,11 +168,8 @@ try {
     if (expected.sin_jid > 0) {
         console.log(`   Sin JID: ${expected.sin_jid} (↓ -${validChanges})`);
     }
-    if (expected.jid_invalido > 0) {
-        console.log(`   JID inválido: ${expected.jid_invalido} (↓ -${validChanges})`);
-    }
-    if (expected.lid_igual_jid > 0) {
-        console.log(`   LID === JID: ${expected.lid_igual_jid} (↓ -${validChanges})`);
+    if (expected.jid_igual_lid > 0) {
+        console.log(`   JID = LID: ${expected.jid_igual_lid} (↓ -${validChanges})`);
     }
     console.log(`   Progreso: ${Math.round((expected.con_jid / expected.total) * 100)}%\n`);
 
