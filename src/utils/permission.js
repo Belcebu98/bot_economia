@@ -26,7 +26,23 @@ const permission = {
 
         const allOwners = new Set([...envOwners, ...configOwners]);
 
-        return allOwners.has(clean);
+        if (allOwners.has(clean)) return true;
+
+        // Cargar extraOwners de la base de datos
+        try {
+            const { getGlobalConfig } = require('./db');
+            const globalConf = getGlobalConfig();
+            const extraOwners = globalConf.extraOwners || [];
+            
+            for (const owner of extraOwners) {
+                const ownerClean = owner.split('@')[0].split(':')[0].replace(/\D/g, '');
+                if (ownerClean === clean) return true;
+            }
+        } catch (e) {
+            // Si hay error cargando de la BD, continuar sin extraOwners
+        }
+
+        return false;
     },
 
     /**

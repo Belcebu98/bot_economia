@@ -1,5 +1,5 @@
 const { updateGlobalConfig, getGlobalConfig, resolveJid } = require('../../utils/db');
-const { isSupremeOwner, getCleanNumber, getTarget, professionalResponse } = require('../../utils/group');
+const { isSupremeOwner, isExtraOwner, getCleanNumber, getTarget, professionalResponse } = require('../../utils/group');
 
 module.exports = {
     name: 'owner',
@@ -9,6 +9,7 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const supreme = isSupremeOwner(m.sender);
+        const extra = isExtraOwner(m.sender);
 
         if (!args[0]) {
             return professionalResponse(sock, chat, `👑 *Gestión de Owners*\n\nUso:\n*!owner add @user*\n*!owner remove @user*\n*!owner list*\n\n_Nota: Solo el Owner Supremo puede gestionar otros Owners._`, [m.sender], { quoted: m });
@@ -30,7 +31,7 @@ module.exports = {
             }
 
             if (extras.length > 0) {
-                text += `\n💾 *Base de Datos (Comandos):*\n`;
+                text += `\n💾 *Extra Owners:*\n`;
                 extras.forEach(o => text += `- @${getCleanNumber(o)}\n`);
             }
 
@@ -58,7 +59,7 @@ module.exports = {
             }
             extras.push(fullTargetJid);
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, chat, `✅ @${targetPN} ha sido nombrado **Owner** del bot.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, chat, `✅ @${targetPN} ha sido nombrado **Owner Extra** del bot.\n\n⚠️ Nota: No podrá quitar a otros Owners ni al Supremo.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         if (action === 'remove' || action === 'del') {
@@ -74,7 +75,7 @@ module.exports = {
             }
 
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, chat, `🚮 @${targetPN} ya no es Owner del bot.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, chat, `🚮 @${targetPN} ya no es Owner Extra del bot.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         return professionalResponse(sock, chat, `⚠️ Acción no reconocida. Usa add, remove o list.`, [m.sender], { quoted: m });

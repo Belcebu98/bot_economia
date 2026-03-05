@@ -313,6 +313,22 @@ module.exports = {
         const firstOwner = getCleanNumber(envOwners[0]);
         return getCleanNumber(resolveJid(jid)) === firstOwner;
     },
+    isExtraOwner: (jid) => {
+        if (!jid) return false;
+        try {
+            const { getGlobalConfig } = require('./db');
+            const globalConf = getGlobalConfig();
+            const extraOwners = globalConf.extraOwners || [];
+            const clean = getCleanNumber(resolveJid(jid));
+            
+            return extraOwners.some(owner => {
+                const ownerClean = getCleanNumber(owner);
+                return ownerClean === clean;
+            });
+        } catch (e) {
+            return false;
+        }
+    },
     isOwner,
     isAdmin,
     botAdmin: group.botAdmin
