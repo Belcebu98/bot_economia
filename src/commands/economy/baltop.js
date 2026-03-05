@@ -69,18 +69,14 @@ module.exports = {
             const displayVal = `${totalWealth.toLocaleString()} 🪙`;
             const pos = `${index + 1}.`;
 
-            // Forzar resolución de PN para mención
-            const jid = user.id.includes('@')
-                ? user.id
-                : (user.id.length > 15 ? `${user.id}@lid` : `${user.id}@s.whatsapp.net`);
-            const realJid = resolveJid(jid); // Intentar obtener el PN real
+            // Usar jid directamente (ya viene con el formato correcto)
+            const realJid = user.jid; // Ya es @s.whatsapp.net
             const display = getDisplayNumber(realJid, metadata?.participants || []);
 
             let displayName = (display && display !== '@Desconocido') ? display : (user.name || 'Usuario');
 
-            if (realJid.endsWith('@s.whatsapp.net')) {
-                if (!isGlobal) mentionsList.push(realJid);
-            }
+            // Siempre usar jid para menciones (nunca lid)
+            if (!isGlobal) mentionsList.push(realJid);
 
             b += `${pos} ${displayName} ➞ *${displayVal}*\n`;
         });

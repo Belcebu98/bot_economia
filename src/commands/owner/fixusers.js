@@ -56,7 +56,7 @@ module.exports = {
                     examples.forEach((u, i) => {
                         const jidStatus = u.jid ? '✅' : '❌';
                         const lidStatus = u.lid ? '✅' : '❌';
-                        text += `${i + 1}. ${u.name || u.id} | LID ${lidStatus} | JID ${jidStatus}\n`;
+                        text += `${i + 1}. ${u.name || u.jid || u.lid} | LID ${lidStatus} | JID ${jidStatus}\n`;
                     });
                 }
 
@@ -73,10 +73,10 @@ module.exports = {
                 
                 // Obtener todos los usuarios sin JID pero con LID
                 const toFix = db.prepare(`
-                    SELECT id, lid, jid, name 
+                    SELECT jid, lid, name 
                     FROM users_v2 
                     WHERE lid IS NOT NULL 
-                    AND (jid IS NULL OR jid = '')
+                    AND jid IS NULL
                 `).all();
 
                 let mapped = 0;
@@ -84,7 +84,7 @@ module.exports = {
                 const updateStmt = db.prepare(`
                     UPDATE users_v2 
                     SET jid = ? 
-                    WHERE id = ?
+                    WHERE lid = ?
                 `);
 
                 for (const user of toFix) {
@@ -95,12 +95,7 @@ module.exports = {
                         resolvedJid = jidMap[user.lid];
                         mapped++;
                     }
-                    // 2. Si es un número limpio, formar el JID
-                    else if (user.id && user.id.length >= 7) {
-                        resolvedJid = user.id.includes('@') ? user.id : `${user.id}@s.whatsapp.net`;
-                        mapped++;
-                    }
-                    // 3. Si tiene LID, intentar extraer el número
+                    // 2. Si tiene LID, extraer el número y crear JID
                     else if (user.lid && user.lid.includes('@lid')) {
                         const clean = getCleanNumber(user.lid);
                         if (clean.length >= 7) {
@@ -110,8 +105,8 @@ module.exports = {
                     }
 
                     if (resolvedJid) {
-                        updateStmt.run(resolvedJid, user.id);
-                        logger.info(`[fixusers] Mapeado ${user.id} -> ${resolvedJid}`);
+                        updateStmt.run(resolvedJid, user.lid);
+                        logger.info(`[fixusers] Mapeado ${user.lid} -> ${resolvedJid}`);
                     } else {
                         noResolved++;
                     }
