@@ -63,12 +63,12 @@ module.exports = {
             admin = isAdmin(participants, sender);
         }
 
-        const displaySender = getDisplayNumber(sender, participants);
+        const mentionSender = `@${num}`;
 
         const formatCategory = (icon, title, list) => {
-            let catText = `\n ${icon} *${title}* (${list.length})\n`;
+            let catText = `\n ${icon} *${title}*)\n`;
             list.forEach((cmd, i) => {
-                const edge = i === list.length - 1 ? '┗' : '┣';
+                const edge = i === list.length - 1 ? '╰' : '⎸';
                 catText += `${edge} ${cmd}\n`;
             });
             return catText;
@@ -76,13 +76,12 @@ module.exports = {
 
         // Construcción del Menú (estilo moderno compacto)
         let text = `┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓\n`;
-        text += `┃ ✦ *JAIME BOT - MENÚ* ✦\n`;
-        text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
-        text += `┃ 👤 Usuario: ${displaySender}\n`;
-        text += `┃ ⏱ Uptime: ${up}\n`;
-        text += `┃ 📶 Ping: ${ping} ms\n`;
-        text += `┃ ⚙ Prefijos: ${config.prefix.join(' ')}\n`;
-        text += `┃ 🕒 Hora: ${time}\n`;
+        text += `┃ ✦ *Bienvenido:* ${mentionSender} ✦\n`;
+        text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
+        text += `┃ ✦ *Uptime:* ${up}\n`;
+        text += `┃ ✦ *Ping:* ${ping} ms\n`;
+        text += `┃ ✦ *Prefijos:* ${config.prefix.join(' ')}\n`;
+        text += `┃ ✦ *Hora:* ${time}\n`;
         text += `┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫`;
 
         // Secciones Condicionales
