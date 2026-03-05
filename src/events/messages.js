@@ -67,7 +67,17 @@ module.exports = async (sock, m) => {
         const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
 
         // --- 🛡️ ENFORCEMENT ---
-        const isMuted = dbConf.mutedUsers?.some(u => u === sender || u === realJid || getCleanNumber(u) === realNum);
+        // Búsqueda robusta de muted: comparar por múltiples formatos
+        const isMuted = dbConf.mutedUsers?.some(u => {
+            const uResolved = resolveJid(u);
+            const uClean = getCleanNumber(u);
+            const uCleanResolved = getCleanNumber(uResolved);
+            return u === sender || 
+                   u === realJid || 
+                   uResolved === realJid ||
+                   uClean === realNum || 
+                   uCleanResolved === realNum;
+        });
 
         if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted || containsLink)) {
             const hasAdminMod = await botAdmin(sock, chat);
@@ -88,6 +98,10 @@ module.exports = async (sock, m) => {
                     sock.sendMessage(chat, { delete: m.key }).catch(() => { });
                     return true;
                 }
+            } else if (isMuted) {
+                // Si el bot NO es admin pero el usuario está muteado, al menos lo loguea
+                logger.warn(`[MUTE] Usuario ${realNum} muteado pero bot no es admin para borrar en ${chat}`);
+                return true; // Bloqueamos el mensaje de todas formas
             }
         }
 
