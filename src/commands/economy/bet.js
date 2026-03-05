@@ -35,34 +35,20 @@ module.exports = {
             return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 para apostar.`, [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        const finalMsg = await economyCommand(
-            sock, m, chat,
-            userProfile,
-            'lastBet',
-            0.5, // 30 segundos
-            (result) => {
-                const { won, amount, newWallet } = result;
-                if (won) {
-                    return style.createCard('¡GANASTE!', `🎲 Tiraste los dados y doblaste tu apuesta.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${newWallet.toLocaleString()}`);
-                } else {
-                    return style.createCard('PERDISTE', `🎲 Te salió un 1 en los dados tirados contra el bot.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${newWallet.toLocaleString()}`);
-                }
-            },
-            async (userObj) => {
-                const won = Math.random() >= 0.5;
-                if (won) {
-                    userObj.economy.wallet += amount;
-                } else {
-                    userObj.economy.wallet -= amount;
-                }
+        const won = Math.random() >= 0.5;
+        if (won) {
+            userProfile.economy.wallet += amount;
+        } else {
+            userProfile.economy.wallet -= amount;
+        }
 
-                const { updateUser } = require('../../utils/db');
-                updateUser(userNum, { economy: userObj.economy });
+        const { updateUser } = require('../../utils/db');
+        updateUser(userNum, { economy: userProfile.economy });
 
-                return { won, amount, newWallet: userObj.economy.wallet };
-            }
-        );
-
-        professionalResponse(sock, chat, finalMsg, [sender], { quoted: m }).catch(() => { });
+        if (won) {
+            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🎲 Tiraste los dados y doblaste tu apuesta.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${userProfile.economy.wallet.toLocaleString()}`), [sender], { quoted: m }).catch(() => { });
+        } else {
+            professionalResponse(sock, chat, style.createCard('PERDISTE', `🎲 Te salió un 1 en los dados tirados contra el bot.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${userProfile.economy.wallet.toLocaleString()}`), [sender], { quoted: m }).catch(() => { });
+        }
     }
 };

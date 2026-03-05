@@ -29,53 +29,39 @@ module.exports = {
             return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        const finalMsg = await economyCommand(
-            sock, m, chat,
-            userProfile,
-            'lastSlots',
-            0.5, // 30 segundos
-            (result) => {
-                const { finalCard } = result;
-                return style.createCard('TRAGAPERRAS', finalCard);
-            },
-            async (userObj) => {
-                const slot1 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
-                const slot2 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
-                const slot3 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+        const slot1 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+        const slot2 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+        const slot3 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
 
-                let multiplier = 0;
-                let resultMsg = '';
+        let multiplier = 0;
+        let resultMsg = '';
 
-                if (slot1 === slot2 && slot2 === slot3) {
-                    if (slot1 === '7️⃣') multiplier = 10;
-                    else if (slot1 === '💎') multiplier = 5;
-                    else multiplier = 3;
-                    resultMsg = '🎉 ¡FULL JACKPOT! 🎉';
-                } else if (slot1 === slot2 || slot2 === slot3 || slot1 === slot3) {
-                    multiplier = 1.5;
-                    resultMsg = '✨ ¡Doble coincidencia! ✨';
-                }
+        if (slot1 === slot2 && slot2 === slot3) {
+            if (slot1 === '7️⃣') multiplier = 10;
+            else if (slot1 === '💎') multiplier = 5;
+            else multiplier = 3;
+            resultMsg = '🎉 ¡FULL JACKPOT! 🎉';
+        } else if (slot1 === slot2 || slot2 === slot3 || slot1 === slot3) {
+            multiplier = 1.5;
+            resultMsg = '✨ ¡Doble coincidencia! ✨';
+        }
 
-                const won = multiplier > 0;
-                let finalCard = `🎰 **SLOTS** 🎰\n\n`;
-                finalCard += `[ ${slot1} | ${slot2} | ${slot3} ]\n\n`;
+        const won = multiplier > 0;
+        let finalCard = `🎰 **SLOTS** 🎰\n\n`;
+        finalCard += `[ ${slot1} | ${slot2} | ${slot3} ]\n\n`;
 
-                if (won) {
-                    const winnings = Math.floor(amount * multiplier);
-                    userObj.economy.wallet += (winnings - amount);
-                    finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${userObj.economy.wallet.toLocaleString()}`;
-                } else {
-                    userObj.economy.wallet -= amount;
-                    finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userObj.economy.wallet.toLocaleString()}`;
-                }
+        if (won) {
+            const winnings = Math.floor(amount * multiplier);
+            userProfile.economy.wallet += (winnings - amount);
+            finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`;
+        } else {
+            userProfile.economy.wallet -= amount;
+            finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`;
+        }
 
-                const { updateUser } = require('../../utils/db');
-                updateUser(userNum, { economy: userObj.economy });
+        const { updateUser } = require('../../utils/db');
+        updateUser(userNum, { economy: userProfile.economy });
 
-                return { finalCard };
-            }
-        );
-
-        professionalResponse(sock, chat, finalMsg, [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m }).catch(() => { });
     }
 };
