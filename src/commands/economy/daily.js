@@ -49,6 +49,9 @@ module.exports = {
                 const coins = 250 + Math.floor(Math.random() * 250); // 250 - 500
 
                 // Agregar a DB
+                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
+                userObj.economy.wallet += coins;
+
                 // Actualizar via API segura para persistencia inmediata
                 const { updateUser } = require('../../utils/db');
                 updateUser(userNum, { economy: userObj.economy });

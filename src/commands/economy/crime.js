@@ -65,8 +65,6 @@ module.exports = {
                 let fail = false;
                 let frase = randomCrime.text;
 
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
-
                 if (isFine || !success) {
                     // Fracaso o Multa
                     fail = true;
@@ -79,6 +77,7 @@ module.exports = {
                     // Éxito
                     userObj.economy.wallet += coins;
                 }
+
                 const { updateUser } = require('../../utils/db');
                 updateUser(userNum, { economy: userObj.economy });
 

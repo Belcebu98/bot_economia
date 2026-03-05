@@ -66,9 +66,10 @@ module.exports = {
         senderProfile.economy.wallet -= amount;
         targetProfile.economy.wallet += amount;
 
-        // Persitencia explícita (Garantiza guardado de nuevos usuarios)
-        global.db.users[senderNum] = senderProfile;
-        global.db.users[victimNum] = targetProfile;
+        // Persitencia explícita inmediata
+        const { updateUser } = require('../../utils/db');
+        updateUser(senderNum, { economy: senderProfile.economy });
+        updateUser(victimNum, { economy: targetProfile.economy });
 
         // 4. Informe de Éxito
         const metadata2 = await getCachedMetadata(sock, chat);
