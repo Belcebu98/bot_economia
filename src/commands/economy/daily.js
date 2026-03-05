@@ -37,7 +37,10 @@ module.exports = {
                 if (chat.endsWith('@g.us')) {
                     participants = getCachedMetadataOnly(chat)?.participants || [];
                 }
-                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(realSender, participants)} ]`;
+
+                // Asegurar que realSender esté disponible en este ámbito
+                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
+                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(rSender, participants)} ]`;
 
                 return style.createCard(`D I A R I O`, b, `Vuelve mañana para más.`, contextStr);
             },
