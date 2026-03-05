@@ -17,36 +17,36 @@ module.exports = {
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
         const owners = [
-            '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.estado', '.eval (código)',
-            '.info @user', '.inspect @user', '.leave', '.listban', '.owner', '.removemoney @user', '.restart', '.unban @user'
+            'addmoney @user (cantidad)', 'ban @user', 'cleanup', 'estado', 'eval (código)',
+            'info @user', 'inspect @user', 'leave', 'listban', 'owner', 'removemoney @user', 'restart', 'unban @user'
         ].sort();
 
         const admins = [
-            '.antilink (on/off)', '.antigp (on/off)', '.antiviewonce (on/off)',
-            '.bot (on/off)', '.delete', '.demote @user', '.fixwarns @user', '.forceviewonce (on/off)',
-            '.grupo (open/close)', '.hide (txt)', '.hidetag (txt)', '.infogp', '.kick @user', '.link',
-            '.listmute', '.listwarns', '.mencionar (txt)', '.mute @user', '.onlyadmins (on/off)',
-            '.promover @user', '.resetmute', '.resetwarns @user', '.revoke', '.setdesc (txt)',
-            '.setgcpp', '.setname (txt)', '.sync', '.top (texto)', '.unmute @user', '.unwarn @user', '.warn @user'
+            'antilink (on/off)', 'antigp (on/off)', 'antiviewonce (on/off)',
+            'bot (on/off)', 'delete', 'demote @user', 'fixwarns @user', 'forceviewonce (on/off)',
+            'grupo (open/close)', 'hide (txt)', 'hidetag (txt)', 'infogp', 'kick @user', 'link',
+            'listmute', 'listwarns', 'mencionar (txt)', 'mute @user', 'onlyadmins (on/off)',
+            'promover @user', 'resetmute', 'resetwarns @user', 'revoke', 'setdesc (txt)',
+            'setgcpp', 'setname (txt)', 'sync', 'top (texto)', 'unmute @user', 'unwarn @user', 'warn @user'
         ].sort();
 
         const tools = [
-            '.debugme', '.ia (pregunta)', '.misfav', '.ping', '.play (canción)', '.reporte (texto)',
-            '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (sticker)', '.tiktok (link)'
+            'debugme', 'ia (pregunta)', 'misfav', 'ping', 'play (canción)', 'reporte (texto)',
+            'sticker (imagen/gif)', 'sugerencia (texto)', 'toimg (sticker)', 'tiktok (link)'
         ].sort();
 
         const fun = [
-            '.abrazo @user', '.attp (texto)', '.bailar', '.banana @user', '.besar @user', '.bofeton @user',
-            '.casar @user', '.chocar @user', '.choni @user', '.comer', '.culo @user', '.culona @user',
-            '.disparar @user', '.divorciar @user', '.emparejar', '.fan @user', '.feliz', '.follar @user',
-            '.gay @user', '.goticas @user', '.guarro @user', '.llorar', '.love @user',
-            '.micropene @user', '.ninfomana @user', '.pajero @user', '.patada @user', '.perfil @user',
-            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user', '.troll @user'
+            'abrazo @user', 'attp (texto)', 'bailar', 'banana @user', 'besar @user', 'bofeton @user',
+            'casar @user', 'chocar @user', 'choni @user', 'comer', 'culo @user', 'culona @user',
+            'disparar @user', 'divorciar @user', 'emparejar', 'fan @user', 'feliz', 'follar @user',
+            'gay @user', 'goticas @user', 'guarro @user', 'llorar', 'love @user',
+            'micropene @user', 'ninfomana @user', 'pajero @user', 'patada @user', 'perfil @user',
+            'rexetona @user', 'saludar', 'tetas @user', 'tetona @user', 'tonto @user', 'troll @user'
         ].sort();
 
         const economy = [
-            '.baltop', '.bank', '.bet (cantidad)', '.coinflip (cara/cruz)', '.crime', '.daily', '.deposit (cantidad)',
-            '.pay @user (cantidad)', '.ruleta (color)', '.slots (cantidad)', '.weekly', '.withdraw (cantidad)', '.work'
+            'baltop', 'bank', 'bet (cantidad)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
+            'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'weekly', 'withdraw (cantidad)', 'work'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());
@@ -66,9 +66,9 @@ module.exports = {
         const mentionSender = `@${num}`;
 
         const formatCategory = (icon, title, list) => {
-            let catText = `\n ${icon} *${title}*\n`;
+            let catText = `\n ┣━ ${icon} *${title}*\n`;
             list.forEach((cmd, i) => {
-                const edge = i === list.length - 1 ? '╰' : '⎸';
+                const edge = i === list.length - 1 ? '✦' : '✦';
                 catText += `${edge} ${cmd}\n`;
             });
             return catText;
@@ -104,8 +104,8 @@ module.exports = {
         text += formatCategory('💰', 'ECONOMÍA', economy);
 
         // Footer
-             text += `\n┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
-            text += `┃ 💡 Soporte: .reporte | .sugerencia\n`;
+            text += `\n┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫\n`;
+            text += `┃ 💡 Soporte: reporte | sugerencia\n`;
             text += `┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛`;
 
         let thumb = global.menuThumbCache || null;
