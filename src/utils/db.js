@@ -192,12 +192,23 @@ function getGroupConfig(jid) {
     return config;
 }
 
+function getGlobalConfig() {
+    return global.db.settings || {};
+}
+
+function updateGlobalConfig(newConf) {
+    global.db.settings = { ...global.db.settings, ...newConf };
+    db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('settings', JSON.stringify(global.db.settings));
+}
+
 module.exports = {
     getUser,
     updateUserStats,
     getGroupConfig,
     resolveJid,
     addUserEconomy,
+    getGlobalConfig,
+    updateGlobalConfig,
     saveJidMap: (lid, pn) => { global.db.jidMap[lid] = pn; },
     initDB: async () => global.db
 };

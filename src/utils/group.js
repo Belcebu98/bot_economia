@@ -35,9 +35,14 @@ const group = {
 
                 // Guardado pasivo en DB para persistencia entre reinicios
                 if (global.db) {
-                    if (!global.db.groups[chat]) global.db.groups[chat] = { id: chat };
-                    global.db.groups[chat].metadata = data;
-                    global.db.groups[chat].metadataTime = now;
+                    const { getGroupConfig } = require('./db');
+                    const config = getGroupConfig(chat);
+                    // Actualizamos nombre si ha cambiado
+                    if (data.subject && data.subject !== config.name) {
+                        const { Group } = require('../database/models/Group');
+                        config.name = data.subject;
+                        Group.upsert(config);
+                    }
                 }
 
                 metadataPromises.delete(chat);
@@ -126,6 +131,20 @@ const group = {
         }
 
         return queue.enqueue(sock, chat, content, { quoted: options.quoted });
+    },
+
+    /**
+     * Verifica si el bot es administrador del grupo.
+     */
+    botAdmin: async (sock, chat) => {
+        const metadata = await group.getCachedMetadata(sock, chat);
+        if (!metadata) return false;
+
+        const botJid = sock.user.id.split(':')[0] + '@s.whatsapp.net';
+        const participants = metadata.participants || [];
+        const bot = participants.find(p => p.id === botJid);
+
+        return !!(bot && (bot.admin || bot.ismadmin));
     }
 };
 
@@ -134,5 +153,6 @@ module.exports = {
     getCleanNumber,
     resolveJid,
     isOwner,
-    isAdmin
+    isAdmin,
+    botAdmin: group.botAdmin
 };
