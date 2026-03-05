@@ -69,7 +69,7 @@ module.exports = {
             let catText = `\n┣━ ${icon} *${title}*\n`;
             list.forEach((cmd, i) => {
                 const edge = i === list.length - 1 ? '┃ ✦' : '┃ ✦';
-                catText += `${edge} ${cmd}\n`;
+                catText += `${edge} \`${cmd}\`\n`;
             });
             return catText;
         };
