@@ -5,6 +5,7 @@ const { professionalResponse } = require('../../utils/group');
 const { mediaQueue } = require('../../utils/queue');
 const { buildSticker } = require('../../services/sticker');
 const User = require('../../database/models/User');
+const { getUser } = require('../../utils/db');
 const logger = require('../../utils/logger');
 
 module.exports = {
@@ -94,12 +95,19 @@ module.exports = {
                     sticker: stickerBuffer 
                 }, { quoted: m });
 
-                // 7. Guardar en favoritos
-                const userId = m.sender.split('@')[0];
-                const result = User.addFavoriteSticker(userId, stickerBuffer, packname, author);
+                // 7. Guardar en favoritos (crear usuario si no existe)
+                const userJid = m.sender;
+                let user = getUser(userJid);
+                if (!user) {
+                    User.add({ jid: userJid, name: 'Usuario' });
+                    user = getUser(userJid);
+                }
                 
-                if (result) {
-                    logger.info(`[Sticker] Saved to favorites: ${packname} by ${author} (${result.position}/30)`);
+                if (user) {
+                    const result = User.addFavoriteSticker(userJid, stickerBuffer, packname, author);
+                    if (result) {
+                        logger.info(`[Sticker] Saved to favorites: ${packname} by ${author}`);
+                    }
                 }
 
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
