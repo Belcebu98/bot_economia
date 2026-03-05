@@ -18,7 +18,7 @@ module.exports = {
 
         const owners = [
             '.addmoney @user (cantidad)', '.ban @user', '.cleanup', '.estado', '.eval (código)',
-            '.info @user', '.leave', '.listban', '.owner (add/remove)', '.removemoney @user', '.restart', '.unban @user'
+            '.info @user', '.inspect @user', '.leave', '.listban', '.owner', '.removemoney @user', '.restart', '.unban @user'
         ].sort();
 
         const admins = [
@@ -31,7 +31,7 @@ module.exports = {
         ].sort();
 
         const tools = [
-            '.debugme', '.ia (pregunta)', '.ping', '.play (canción)', '.reporte (texto)',
+            '.debugme', '.ia (pregunta)', '.misfav', '.ping', '.play (canción)', '.reporte (texto)',
             '.sticker (imagen/gif)', '.sugerencia (texto)', '.toimg (sticker)', '.tiktok (link)'
         ].sort();
 
@@ -41,12 +41,12 @@ module.exports = {
             '.disparar @user', '.divorciar @user', '.emparejar', '.fan @user', '.feliz', '.follar @user',
             '.gay @user', '.goticas @user', '.guarro @user', '.llorar', '.love @user',
             '.micropene @user', '.ninfomana @user', '.pajero @user', '.patada @user', '.perfil @user',
-            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user'
+            '.rexetona @user', '.saludar', '.tetas @user', '.tetona @user', '.tonto @user', '.troll @user'
         ].sort();
 
         const economy = [
             '.baltop', '.bank', '.bet (cantidad)', '.coinflip (cara/cruz)', '.crime', '.daily', '.deposit (cantidad)',
-            '.ruleta (color)', '.slots (cantidad)', '.weekly', '.withdraw (cantidad)', '.work'
+            '.pay @user (cantidad)', '.ruleta (color)', '.slots (cantidad)', '.weekly', '.withdraw (cantidad)', '.work'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());
@@ -97,7 +97,12 @@ module.exports = {
             text += formatCategory('Creador', '👑', owners);
         }
 
-        if (admin || !isGroup) {
+        // IMPORTANTE: Admins ven su sección SOLO si NO son owner (owner ya ve su propia sección)
+        // O si están en un grupo y son admin
+        if (!owner && (admin || !isGroup)) {
+            text += formatCategory('Administración', '🛡️', admins);
+        } else if (owner && isGroup) {
+            // Owners en grupos también ven la sección de admin (son admin por defecto)
             text += formatCategory('Administración', '🛡️', admins);
         }
 
