@@ -1,5 +1,5 @@
 const { professionalResponse, getCleanNumber, getDisplayNumber, getCachedMetadataOnly } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
+const { getUser, addUserEconomy, updateUser } = require('../../utils/db');
 const { createCard } = require('../../utils/style');
 
 module.exports = {
@@ -36,13 +36,16 @@ module.exports = {
         }
 
         // Transacción Atómica persistente en SQLite + RAM
-        const updatedEconomy = addUserEconomy(userNum, {
+        const newEconomy = addUserEconomy(userNum, {
             wallet: -amount,
             bank: amount
         });
 
+        // Persistencia inmediata
+        updateUser(userNum, { economy: newEconomy });
+
         // Aseguramos que el perfil en cache tenga el valor actualizado para respuestas
-        userProfile.economy = updatedEconomy;
+        userProfile.economy = newEconomy;
         global.db.users[userNum] = userProfile;
 
         let participants = [];
