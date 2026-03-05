@@ -24,11 +24,12 @@ module.exports = {
 
         if (isOwner(realVictim, config.owners)) return professionalResponse(sock, chat, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
 
+        const { getUser, updateUser } = require('../../utils/db');
         const user = getUser(num);
         if (user.ban) return professionalResponse(sock, chat, '⚠️ Este usuario ya está vetado globalmente.', [sender], { quoted: m });
 
         user.ban = true;
-        global.db.users[num] = user;
+        updateUser(num, { ban: true });
 
         const metadata = await getCachedMetadata(sock, chat);
         const text = style.createCard('Usuario Vetado (Global)', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot de forma global.`, '');

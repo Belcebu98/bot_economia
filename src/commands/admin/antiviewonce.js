@@ -18,7 +18,7 @@ module.exports = {
 
         const newValue = args[0].toLowerCase() === 'on';
 
-        await updateGroupConfig(chat, 'antiviewonce', newValue);
+        await updateGroupConfig(chat, { antiviewonce: newValue });
 
         const content = `👁️ ESTADO: ${newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}\n\n${newValue ? '⚠️ Los mensajes efímeros serán revelados automáticamente.' : 'Los mensajes de una sola vez ya no se revelarán.'}`;
         const text = style.createCard('Anti-ViewOnce', content, 'Privacidad Transparente');

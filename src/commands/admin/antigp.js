@@ -18,7 +18,7 @@ module.exports = {
 
         const newValue = args[0].toLowerCase() === 'on';
 
-        await updateGroupConfig(chat, 'antigp', newValue);
+        await updateGroupConfig(chat, { antigp: newValue });
 
         const content = `🛡️ ESTADO: ${newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}\n\n${newValue ? '⚠️ Los enlaces de otros grupos serán eliminados automáticamente.' : 'Ahora se permiten enlaces de otros grupos.'}`;
         const text = style.createCard('Anti-Grupos', content, 'Seguridad del Bot');

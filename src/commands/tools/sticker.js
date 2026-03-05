@@ -34,7 +34,7 @@ module.exports = {
             }
 
             if (!mediaData) {
-                return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nResponde a una imagen, gif o video corto con *!s*', [sender], { quoted: m });
+                return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nResponde a una imagen, gif o video corto con *!s*', [m.sender], { quoted: m });
             }
 
             try {
@@ -43,7 +43,7 @@ module.exports = {
                 // Límite para videos (GIFs incluidos) máximo 10 segundos para no saturar FFMPEG local
                 if (type === 'video' && mediaData.seconds > 10) {
                     await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                    return professionalResponse(sock, m.key.remoteJid, '❌ *Error:*\nEl video no puede superar los 10 segundos de duración.', [sender], { quoted: m });
+                    return professionalResponse(sock, m.key.remoteJid, '❌ *Error:*\nEl video no puede superar los 10 segundos de duración.', [m.sender], { quoted: m });
                 }
 
                 // 4. Descargar el archivo localmente
@@ -79,7 +79,8 @@ module.exports = {
 
                 // 7. Enviar a WA
                 await sock.sendMessage(m.key.remoteJid, {
-                    sticker: stickerBuffer
+                    sticker: stickerBuffer,
+                    isFavorite: true
                 }, { quoted: m });
 
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
@@ -87,7 +88,7 @@ module.exports = {
             } catch (error) {
                 console.error('[Sticker Command Error]:', error);
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                await professionalResponse(sock, m.key.remoteJid, '❌ Lo siento, la conversión falló por un error interno.', [sender], { quoted: m });
+                await professionalResponse(sock, m.key.remoteJid, '❌ Lo siento, la conversión falló por un error interno.', [m.sender], { quoted: m });
             }
         });
     }

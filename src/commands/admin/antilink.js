@@ -18,7 +18,7 @@ module.exports = {
 
         const newValue = args[0].toLowerCase() === 'on';
 
-        await updateGroupConfig(chat, 'antilink', newValue);
+        await updateGroupConfig(chat, { antilink: newValue });
 
         const content = `🛡️ ESTADO: ${newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}\n\n${newValue ? '⚠️ Los usuarios que envíen enlaces serán expulsados.' : 'Ahora se pueden enviar enlaces en el grupo.'}`;
         const text = style.createCard('Anti-Enlaces', content, 'Seguridad del Bot');

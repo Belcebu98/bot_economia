@@ -57,7 +57,8 @@ module.exports = {
         userObj.economy.wallet -= finalAmount;
 
         // Persistencia explícita
-        global.db.users[victimNum] = userObj;
+        const { updateUser } = require('../../utils/db');
+        updateUser(victimNum, { economy: userObj.economy });
 
         // Responder
         const content = `💰 **Usuario:** ${getDisplayNumber(realVictim, participants)}\n` +
