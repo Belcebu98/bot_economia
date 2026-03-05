@@ -20,7 +20,7 @@ module.exports = {
         const total = dbConfig.mutedUsers.length;
 
         // Resetear la lista
-        await updateGroupConfig(chat, 'mutedUsers', []);
+        await updateGroupConfig(chat, { mutedUsers: [] });
 
         const content = `✅ MUTE RESETEADO\n\n🔊 Se han desilenciado a los ${total} usuarios que estaban en la lista negra.\n\nTodos pueden volver a hablar libremente.`;
         const text = style.createCard('Reseteo de Silencios', content, 'Control de Moderación');

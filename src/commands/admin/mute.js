@@ -44,7 +44,7 @@ module.exports = {
         if (isAlreadyMuted) return professionalResponse(sock, chat, '⚠️ Este usuario ya está silenciado.', [m.sender || m.key.participant], { quoted: m });
 
         mutedUsers.push(realVictim);
-        await updateGroupConfig(chat, 'mutedUsers', mutedUsers);
+        await updateGroupConfig(chat, { mutedUsers });
 
         const text = style.createCard('Usuario Silenciado', `🔇 ${getDisplayNumber(realVictim, participants)} ha sido silenciado. Sus mensajes serán eliminados.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, m.sender]).catch(() => { });
