@@ -33,8 +33,6 @@ async function processMessageQueue() {
         } catch (err) {
             logger.error(`Mensaje Panic (Queue): ${err.message}`);
         }
-        // Micro-descanso mínimo para no saturar el socket pero ser casi instantáneo
-        await new Promise(r => setTimeout(r, 25));
     }
 
     isProcessingQueue = false;
@@ -46,12 +44,18 @@ async function handleMessages(sock, { messages, type }, commands) {
     for (const m of messages) {
         if (!m.message) continue;
 
+        // --- 🪄 PRE-PARSEO ÚNICO PARA TODO EL FLUJO ---
+        const parsed = parseMessageContent(m);
+        m.body = parsed.body;
+        m.msgType = parsed.msgType;
+        m.mentioned = parsed.mentionedJids;
+
         // --- 🛡️ SEGURIDAD INSTANTÁNEA (Pre-Cola) ---
-        // Esto permite que Mute, Anti-Link y Anti-ViewOnce actúen antes de que los comandos saturen la CPU
         if (!m.key.fromMe) {
             try {
+                // checkSecurity ya no necesita parsear de nuevo si usamos m.body
                 const isHandled = await checkSecurity(sock, m);
-                if (isHandled) continue; // Si la seguridad lo borró, no lo procesamos más
+                if (isHandled) continue;
             } catch (err) {
                 logger.error(`Error en Seguridad (Pre-Cola): ${err.message}`);
             }
@@ -60,7 +64,6 @@ async function handleMessages(sock, { messages, type }, commands) {
         messageQueue.push({ sock, m, type, commands });
     }
 
-    // Disparar procesamiento de la cola sin esperar (fire-and-forget)
     processMessageQueue().catch(e => logger.error(`Error en Cola Mensajes: ${e.message}`));
 }
 
@@ -161,17 +164,11 @@ async function processSingleMessage(sock, m, type, commands) {
             m.isAdmin = owner;
         }
 
-        // --- 🪄 PARSEO ---
-        const { body, msgType, mentionedJids: mentioned } = parseMessageContent(m);
-        m.body = body;
-        m.msgType = msgType;
-        m.mentioned = mentioned;
-
+        // --- 📊 ESTADÍSTICAS ---
         const globalConf = getGlobalConfig();
         const allPrefixes = Array.from(new Set([...(config.prefix || []), ...(globalConf.prefixes || [])]));
-        const prefix = allPrefixes.find(p => body.startsWith(p));
+        const prefix = allPrefixes.find(p => m.body.startsWith(p));
 
-        // --- 📊 ESTADÍSTICAS ---
         updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid, null);
 
         // (Seguridad ahora se procesa en handleMessages antes de entrar a la cola)
