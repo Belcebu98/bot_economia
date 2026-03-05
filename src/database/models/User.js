@@ -23,14 +23,26 @@ const User = {
                 cooldowns TEXT,
                 lastMsg INTEGER
             );
+            CREATE TABLE IF NOT EXISTS sticker_packs (
+                packId TEXT PRIMARY KEY,
+                userId TEXT NOT NULL,
+                packName TEXT NOT NULL,
+                author TEXT,
+                stickersCount INTEGER DEFAULT 0,
+                maxStickers INTEGER DEFAULT 30,
+                isActive BOOLEAN DEFAULT 1,
+                createdAt INTEGER,
+                FOREIGN KEY (userId) REFERENCES users_v2(id) ON DELETE CASCADE
+            );
             CREATE TABLE IF NOT EXISTS sticker_favorites (
                 id TEXT PRIMARY KEY,
                 userId TEXT NOT NULL,
+                packId TEXT,
                 stickerBuffer BLOB NOT NULL,
-                packname TEXT,
-                author TEXT,
+                position INTEGER,
                 createdAt INTEGER,
-                FOREIGN KEY (userId) REFERENCES users_v2(id) ON DELETE CASCADE
+                FOREIGN KEY (userId) REFERENCES users_v2(id) ON DELETE CASCADE,
+                FOREIGN KEY (packId) REFERENCES sticker_packs(packId) ON DELETE CASCADE
             )
         `);
     },
@@ -95,23 +107,93 @@ const User = {
         return stmt.run(amount, id, id);
     },
 
-    // Favoritos de stickers
+    // Sistema de Paquetes de Stickers (máximo 30 por paquete)
+    getOrCreateStickerPack(userId, packname, author) {
+        try {
+            // Buscar pack activo del usuario con espacio disponible
+            const activePack = db.prepare(`
+                SELECT packId, stickersCount, packName, author
+                FROM sticker_packs 
+                WHERE userId = ? AND isActive = 1 AND stickersCount < maxStickers
+                ORDER BY createdAt DESC
+                LIMIT 1
+            `).get(userId);
+
+            if (activePack) return activePack;
+
+            // Crear nuevo pack si no existe o está lleno
+            const packId = `pack_${userId}_${Date.now()}`;
+            const stmt = db.prepare(`
+                INSERT INTO sticker_packs (packId, userId, packName, author, stickersCount, isActive, createdAt)
+                VALUES (?, ?, ?, ?, 0, 1, ?)
+            `);
+            stmt.run(packId, userId, packname || 'Mi Paquete', author || 'Bot', Date.now());
+            return { packId, stickersCount: 0, packName: packname, author };
+        } catch (e) {
+            logger.error(`[User] Error getOrCreateStickerPack: ${e.message}`);
+            return null;
+        }
+    },
+
     addFavoriteSticker(userId, stickerBuffer, packname, author) {
-        const id = `fav_${userId}_${Date.now()}`;
-        const stmt = db.prepare(`
-            INSERT INTO sticker_favorites (id, userId, stickerBuffer, packname, author, createdAt)
-            VALUES (?, ?, ?, ?, ?, ?)
-        `);
-        return stmt.run(id, userId, stickerBuffer, packname || 'Sin nombre', author || 'Bot', Date.now());
+        try {
+            const pack = this.getOrCreateStickerPack(userId, packname, author);
+            if (!pack) return null;
+
+            // Si el pack está lleno (30 stickers), crear uno nuevo
+            if (pack.stickersCount >= 30) {
+                // Marcar el pack anterior como inactivo
+                const updateStmt = db.prepare(`UPDATE sticker_packs SET isActive = 0 WHERE packId = ?`);
+                updateStmt.run(pack.packId);
+                // Obtener o crear un nuevo pack
+                const newPack = this.getOrCreateStickerPack(userId, packname, author);
+                if (!newPack) return null;
+                pack.packId = newPack.packId;
+                pack.stickersCount = 0;
+            }
+
+            const id = `fav_${userId}_${Date.now()}`;
+            const position = pack.stickersCount + 1;
+            
+            const stmt = db.prepare(`
+                INSERT INTO sticker_favorites (id, userId, packId, stickerBuffer, position, createdAt)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `);
+            stmt.run(id, userId, pack.packId, stickerBuffer, position, Date.now());
+
+            // Actualizar contador de stickers en el pack
+            const updateCountStmt = db.prepare(`UPDATE sticker_packs SET stickersCount = stickersCount + 1 WHERE packId = ?`);
+            updateCountStmt.run(pack.packId);
+
+            return { id, packId: pack.packId, position };
+        } catch (e) {
+            logger.error(`[User] Error addFavoriteSticker: ${e.message}`);
+            return null;
+        }
+    },
+
+    getStickerPacks(userId) {
+        try {
+            const rows = db.prepare(`
+                SELECT packId, packName, author, stickersCount, maxStickers, isActive, createdAt
+                FROM sticker_packs
+                WHERE userId = ?
+                ORDER BY createdAt DESC
+            `).all(userId);
+            return rows || [];
+        } catch (e) {
+            logger.error(`[User] Error getStickerPacks: ${e.message}`);
+            return [];
+        }
     },
 
     getFavoriteStickersList(userId) {
         try {
             const rows = db.prepare(`
-                SELECT id, packname, author, createdAt 
+                SELECT id, packId, position, createdAt 
                 FROM sticker_favorites 
                 WHERE userId = ? 
-                ORDER BY createdAt DESC
+                ORDER BY packId DESC, position ASC
             `).all(userId);
             return rows || [];
         } catch (e) {
@@ -132,8 +214,19 @@ const User = {
 
     deleteFavoriteStickerById(favId) {
         try {
+            // Obtener el packId antes de eliminar
+            const fav = db.prepare(`SELECT packId FROM sticker_favorites WHERE id = ?`).get(favId);
+            
             const stmt = db.prepare(`DELETE FROM sticker_favorites WHERE id = ?`);
-            return stmt.run(favId);
+            const result = stmt.run(favId);
+
+            // Actualizar contador del pack
+            if (fav?.packId) {
+                const updateStmt = db.prepare(`UPDATE sticker_packs SET stickersCount = stickersCount - 1 WHERE packId = ?`);
+                updateStmt.run(fav.packId);
+            }
+
+            return result;
         } catch (e) {
             logger.error(`[User] Error deleteFavoriteStickerById: ${e.message}`);
             return null;

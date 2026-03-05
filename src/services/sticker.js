@@ -46,19 +46,21 @@ async function buildSticker(inputPath, type, packname = "Jaime Premium", author 
     return new Promise((resolve, reject) => {
         const outputPath = `${inputPath}.webp`;
 
-        // Filtro FFmpeg optimizado: recorta bordes (crop) y escala a 512x512 exactos
+        // Filtro FFmpeg optimizado: MANTIENE LA IMAGEN COMPLETA sin recortes
         // Para videos añade control de FPS y loop
-        // MÁXIMA CALIDAD: lossless=1, q:v=100, preset=6 (máximo)
+        // MÁXIMA CALIDAD: lossless=1, q:v=100, preset=5 (máximo)
         let filter = '';
         let qualityFlags = '';
         
         if (type === 'image') {
-            filter = "scale=512:512:force_original_aspect_ratio=increase,crop=512:512";
+            // Escala a 512px manteniendo aspecto (sin crop)
+            filter = "scale=512:-1";
             // Imágenes: máxima calidad con lossless
             qualityFlags = "-lossless 1 -q:v 100";
         } else {
-            filter = "scale=512:512:force_original_aspect_ratio=increase,crop=512:512,fps=15";
-            // Videos: alta calidad lossy (q:v 75-90)
+            // Videos: escala a 512px y limita a 15fps
+            filter = "scale=512:-1,fps=15";
+            // Videos: alta calidad lossy
             qualityFlags = "-lossless 0 -q:v 85";
         }
 
