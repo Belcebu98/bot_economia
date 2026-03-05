@@ -47,10 +47,20 @@ module.exports = {
                     return professionalResponse(sock, m.key.remoteJid, '❌ *Error:*\nEl video no puede superar los 10 segundos de duración.', [m.sender], { quoted: m });
                 }
 
-                // 4. Descargar el archivo localmente
+                // 4. Descargar el archivo localmente (máxima calidad)
                 const stream = await downloadContentFromMessage(mediaData, type);
-                let buffer = Buffer.from([]);
-                for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+                let buffer = Buffer.alloc(0);
+                
+                for await (const chunk of stream) {
+                    // Usar Buffer.concat que es más eficiente para streams largos
+                    buffer = Buffer.concat([buffer, chunk]);
+                }
+                
+                // Verificar que se descargó correctamente
+                if (buffer.length === 0) {
+                    await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
+                    return professionalResponse(sock, m.key.remoteJid, '❌ Error: No se pudo descargar la media.', [m.sender], { quoted: m });
+                }
 
                 const tmpDir = path.join(__dirname, '../../tmp');
                 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });

@@ -40,7 +40,7 @@ async function addExif(webpPath, packname, author) {
 }
 
 /**
- * Convierte imagen o video a Sticker WebP con Autoría
+ * Convierte imagen o video a Sticker WebP con Autoría y máxima calidad
  */
 async function buildSticker(inputPath, type, packname = "Jaime Premium", author = "Bot System") {
     return new Promise((resolve, reject) => {
@@ -48,14 +48,21 @@ async function buildSticker(inputPath, type, packname = "Jaime Premium", author 
 
         // Filtro FFmpeg optimizado: recorta bordes (crop) y escala a 512x512 exactos
         // Para videos añade control de FPS y loop
+        // MÁXIMA CALIDAD: lossless=1, q:v=100, preset=6 (máximo)
         let filter = '';
+        let qualityFlags = '';
+        
         if (type === 'image') {
             filter = "scale=512:512:force_original_aspect_ratio=increase,crop=512:512";
+            // Imágenes: máxima calidad con lossless
+            qualityFlags = "-lossless 1 -q:v 100";
         } else {
             filter = "scale=512:512:force_original_aspect_ratio=increase,crop=512:512,fps=15";
+            // Videos: alta calidad lossy (q:v 75-90)
+            qualityFlags = "-lossless 0 -q:v 85";
         }
 
-        const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "${filter}" -lossless 0 -q:v 50 -loop 0 -preset default -an -fps_mode passthrough "${outputPath}"`;
+        const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "${filter}" ${qualityFlags} -loop 0 -preset 6 -an -fps_mode passthrough "${outputPath}"`;
 
         exec(cmd, async (err) => {
             if (fs.existsSync(inputPath)) fs.unlinkSync(inputPath); // Siempre limpiar src
