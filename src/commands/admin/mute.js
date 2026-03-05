@@ -1,5 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
+const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant, botAdmin } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 

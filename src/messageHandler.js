@@ -206,7 +206,7 @@ async function processSingleMessage(sock, m, type, commands) {
                     return await professionalResponse(sock, chat, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
                 }
 
-                if (command.botAdminRequired && isGroup && !owner) {
+                if (command.botAdminRequired && isGroup && !m.isAdmin && !owner) {
                     const hasBotAdmin = await botAdmin(sock, chat);
                     if (!hasBotAdmin) {
                         return await professionalResponse(sock, chat, '❌ *Permiso faltante:*\nNecesito ser *administrador del grupo* para ejecutar este comando.', [realSender], { quoted: m });

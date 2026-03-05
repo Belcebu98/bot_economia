@@ -4,6 +4,7 @@ const path = require('path');
 const { professionalResponse } = require('../../utils/group');
 const { mediaQueue } = require('../../utils/queue');
 const { buildSticker } = require('../../services/sticker');
+const User = require('../../database/models/User');
 
 module.exports = {
     name: 'sticker',
@@ -77,7 +78,11 @@ module.exports = {
                 // 6. Enviar al core del Sticker Engine (FFMPEG + WebpMux)
                 const stickerBuffer = await buildSticker(inputPath, type, packname, author);
 
-                // 7. Enviar a WA
+                // 7. Guardar en favoritos
+                const userId = m.sender.split('@')[0];
+                User.addFavoriteSticker(userId, stickerBuffer, packname, author);
+
+                // 8. Enviar a WA
                 await sock.sendMessage(m.key.remoteJid, {
                     sticker: stickerBuffer,
                     isFavorite: true

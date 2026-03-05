@@ -22,6 +22,15 @@ const User = {
                 "limit" INTEGER DEFAULT 100,
                 cooldowns TEXT,
                 lastMsg INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS sticker_favorites (
+                id TEXT PRIMARY KEY,
+                userId TEXT NOT NULL,
+                stickerBuffer BLOB NOT NULL,
+                packname TEXT,
+                author TEXT,
+                createdAt INTEGER,
+                FOREIGN KEY (userId) REFERENCES users_v2(id) ON DELETE CASCADE
             )
         `);
     },
@@ -84,6 +93,51 @@ const User = {
         if (!allowed.includes(field)) return null;
         const stmt = db.prepare(`UPDATE users_v2 SET ${field} = ${field} + ? WHERE id = ? OR lid = ?`);
         return stmt.run(amount, id, id);
+    },
+
+    // Favoritos de stickers
+    addFavoriteSticker(userId, stickerBuffer, packname, author) {
+        const id = `fav_${userId}_${Date.now()}`;
+        const stmt = db.prepare(`
+            INSERT INTO sticker_favorites (id, userId, stickerBuffer, packname, author, createdAt)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `);
+        return stmt.run(id, userId, stickerBuffer, packname || 'Sin nombre', author || 'Bot', Date.now());
+    },
+
+    getFavoriteStickersList(userId) {
+        try {
+            const rows = db.prepare(`
+                SELECT id, packname, author, createdAt 
+                FROM sticker_favorites 
+                WHERE userId = ? 
+                ORDER BY createdAt DESC
+            `).all(userId);
+            return rows || [];
+        } catch (e) {
+            logger.error(`[User] Error getFavoriteStickersList: ${e.message}`);
+            return [];
+        }
+    },
+
+    getFavoriteStickerBuffer(favId) {
+        try {
+            const row = db.prepare(`SELECT stickerBuffer FROM sticker_favorites WHERE id = ?`).get(favId);
+            return row?.stickerBuffer || null;
+        } catch (e) {
+            logger.error(`[User] Error getFavoriteStickerBuffer: ${e.message}`);
+            return null;
+        }
+    },
+
+    deleteFavoriteStickerById(favId) {
+        try {
+            const stmt = db.prepare(`DELETE FROM sticker_favorites WHERE id = ?`);
+            return stmt.run(favId);
+        } catch (e) {
+            logger.error(`[User] Error deleteFavoriteStickerById: ${e.message}`);
+            return null;
+        }
     }
 };
 
