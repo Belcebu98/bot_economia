@@ -21,8 +21,8 @@ const permission = {
         const clean = resolved.split('@')[0].split(':')[0].replace(/\D/g, '');
 
         // Cargar owners del .env y config
-        const envOwners = (process.env.OWNER_NUMBER || "").split(',').map(n => n.trim().replace(/\D/g, ''));
-        const configOwners = (config.owners || []).map(o => o.toString().replace(/\D/g, ''));
+        const envOwners = (process.env.OWNER_NUMBER || "").split(',').map(n => n.trim().replace(/\D/g, '')).filter(n => n.length > 0);
+        const configOwners = (config.owners || []).map(o => o.toString().replace(/\D/g, '')).filter(o => o.length > 0);
 
         const allOwners = new Set([...envOwners, ...configOwners]);
 
@@ -37,11 +37,22 @@ const permission = {
         if (permission.isOwner(jid)) return true; // Owners son admins universales
 
         const resolved = resolveJid(jid);
-        const found = participants.find(p => (p.id === resolved || p.lid === resolved || p.jid === resolved));
+
+        // Búsqueda robusta: Comparamos JID crudo, LID crudo y JIDs resueltos
+        const found = participants.find(p => {
+            const pId = p.id || p.jid;
+            const pLid = p.lid;
+            return (
+                pId === jid || pLid === jid ||
+                pId === resolved || pLid === resolved ||
+                (pId && resolveJid(pId) === resolved) ||
+                (pLid && resolveJid(pLid) === resolved)
+            );
+        });
 
         if (!found) return false;
 
-        const adminStatus = found.admin || found.isAdmin || found.is_admin;
+        const adminStatus = found.admin || found.isAdmin || found.is_admin || found.ismadmin;
         return adminStatus === 'admin' || adminStatus === 'superadmin' || adminStatus === true;
     }
 };

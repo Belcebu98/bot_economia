@@ -14,6 +14,14 @@ const CACHE_TTL = 30 * 60 * 1000;
 
 const group = {
     /**
+     * Invalida el caché de metadata de un grupo.
+     */
+    invalidateMetadataCache: (chat) => {
+        metadataCache.delete(chat);
+        metadataPromises.delete(chat);
+    },
+
+    /**
      * Obtiene la metadata de un grupo desde el cache o WhatsApp.
      */
     getCachedMetadata: async (sock, chat, force = false) => {
