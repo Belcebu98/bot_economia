@@ -239,7 +239,7 @@ module.exports = {
             quoted: m,
             contextInfo: {
                 externalAdReply: {
-                    title: 'JAIME BOT • Panel de Comandos',
+                    title: 'Panel de comandos',
                     body: `Activo: ${time}`,
                     thumbnail: thumb,
                     mediaType: 1,

@@ -116,32 +116,53 @@ async function playYouTube(query, downloadRequested = true) {
                             '-x', '--audio-format', 'mp3', '--ffmpeg-location', ffmpegPath,
                             '-o', tmpFile, video.url
                         ], (error) => {
-                            if (error) return reject(new Error("Local Block"));
+                            if (error) {
+                                console.log('[yt-dlp] Error:', error.message);
+                                return reject(new Error("Local Block"));
+                            }
                             resolve(true);
                         });
                     });
                     success = true;
-                } catch (e) { }
+                    console.log('[✓] Descarga exitosa con yt-dlp local');
+                } catch (e) {
+                    console.log('[yt-dlp] Falló, intentando APIs...');
+                }
 
-                // NIVEL 2: APIs de Respaldo
+                // NIVEL 2: APIs de Respaldo (Más APIs y mejor logging)
                 if (!success) {
                     const apis = [
+                        { name: 'AllVideoDownloader', url: `https://allvideodownloader.cc/wp-json/aio-dl/video-data/`, method: 'POST', getLink: (d) => d?.medias?.[0]?.url },
+                        { name: 'Cobalt', url: `https://api.cobalt.tools/api/json`, method: 'POST', body: { url: video.url, aFormat: 'mp3' }, getLink: (d) => d?.url },
                         { name: 'Lolhuman', url: `https://api.lolhuman.xyz/api/ytaudio?apikey=free&url=${encodeURIComponent(video.url)}`, getLink: (d) => d?.result?.link || d?.result?.url },
                         { name: 'Botcahx', url: `https://api.botcahx.eu.org/api/dowloader/ytmp3?url=${encodeURIComponent(video.url)}`, getLink: (d) => d?.data?.url || d?.data?.dl },
+                        { name: 'Y2Mate', url: `https://y2mate.nu/api/convert`, method: 'POST', body: { url: video.url, format: 'mp3' }, getLink: (d) => d?.download_url || d?.url },
                         { name: 'Yanzbotz', url: `https://api.yanzbotz.my.id/api/downloader/youtube?url=${encodeURIComponent(video.url)}`, getLink: (d) => d?.data?.url || d?.data?.dl }
                     ];
 
                     for (const api of apis) {
                         try {
-                            const res = await axios.get(api.url, { headers, timeout: 15000 });
+                            console.log(`[API] Intentando ${api.name}...`);
+                            
+                            let res;
+                            if (api.method === 'POST') {
+                                res = await axios.post(api.url, api.body || { url: video.url }, { headers, timeout: 20000 });
+                            } else {
+                                res = await axios.get(api.url, { headers, timeout: 15000 });
+                            }
+                            
                             const dl = api.getLink(res.data);
                             if (dl) {
-                                const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 30000 });
+                                console.log(`[${api.name}] Link obtenido, descargando...`);
+                                const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 40000 });
                                 fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
                                 success = true;
+                                console.log(`[✓] Descarga exitosa con ${api.name}`);
                                 break;
                             }
-                        } catch (e) { }
+                        } catch (e) {
+                            console.log(`[${api.name}] Falló:`, e.message);
+                        }
                     }
                 }
 
