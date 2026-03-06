@@ -16,7 +16,7 @@ const https = require('https');
 // Detectar ruta basada en entorno (VPS vs local)
 const isVPS = /botwhatsapp/.test(process.cwd());
 const baseDir = isVPS ? '/home/botwhatsapp' : process.cwd();
-const dbPath = path.join(baseDir, 'src', 'database', 'db.sqlite3');
+const dbPath = path.join(baseDir, 'src', 'database', 'database.db');
 const configPath = path.join(baseDir, 'monitoring', 'config', 'monitor.env');
 const logDir = path.join(baseDir, 'monitoring', 'logs');
 const stateDir = path.join(baseDir, 'monitoring', 'state');
@@ -35,10 +35,10 @@ const STATE_FILE = path.join(stateDir, 'dashboard_state.json');
 let TG_TOKEN = '', TG_CHAT_ID = '';
 if (fs.existsSync(configPath)) {
   const config = fs.readFileSync(configPath, 'utf8');
-  const tokenMatch = config.match(/TG_TOKEN=(.+)/);
-  const chatMatch = config.match(/TG_CHAT_ID=(.+)/);
-  if (tokenMatch) TG_TOKEN = tokenMatch[1].trim().replace(/["']/g, '');
-  if (chatMatch) TG_CHAT_ID = chatMatch[1].trim().replace(/["']/g, '');
+  const tokenMatch = config.match(/TG_TOKEN\s*=\s*["']?([^"'\n]+)["']?/);
+  const chatMatch = config.match(/TG_CHAT_ID\s*=\s*["']?([^"'\n]+)["']?/);
+  if (tokenMatch) TG_TOKEN = tokenMatch[1].trim();
+  if (chatMatch) TG_CHAT_ID = chatMatch[1].trim();
 }
 
 if (!TG_TOKEN || !TG_CHAT_ID) {
