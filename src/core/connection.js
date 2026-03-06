@@ -6,7 +6,6 @@ const {
     useMultiFileAuthState
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
-const fs = require('fs');
 const config = require('../config/index');
 const logger = require('../utils/logger');
 const { initDB } = require('../utils/db');
@@ -84,15 +83,10 @@ async function startBot() {
         validateEnv();
         await initDB();
 
-        // --- 🧬 RESET DE SESIÓN (PÁNICO) ---
+        // --- 🧬 RESET DE SESIÓN (SEGURO: NO BORRADO AUTOMÁTICO) ---
         if (process.env.RESET_SESSION === 'true') {
-            logger.warn('⚠️ [RESET_SESSION] Detectado. Purgando sesión y saliendo...');
-            try {
-                fs.rmSync('auth_info_baileys', { recursive: true, force: true });
-                logger.info('✅ Sesión eliminada correctamente. Por favor, elimina RESET_SESSION=.env y reinicia para escanear QR de nuevo.');
-            } catch (e) {
-                logger.error(`Error purgando sesión: ${e.message}`);
-            }
+            logger.warn('⚠️ [RESET_SESSION] Detectado, pero el borrado automático está deshabilitado por seguridad.');
+            logger.warn('ℹ️ Si quieres cerrar sesión manualmente, elimina la carpeta auth_info_baileys y reinicia.');
             process.exit(0);
         }
 
@@ -195,12 +189,9 @@ async function startBot() {
                 logger.warn(`Desconectado. Razón: ${code}. Reintentando (${connectionRetries})...`);
 
                 if (code === DisconnectReason.loggedOut || code === 401 || code === 403 || code === 405) {
-                    logger.error(`Sesión inválida o terminada (Razón: ${code}). Purgando credenciales...`);
-                    try {
-                        fs.rmSync('auth_info_baileys', { recursive: true, force: true });
-                    } catch (err) {
-                        logger.error('No se pudo purgar la sesión automáticamente. Bórrala manual.', err);
-                    }
+                    logger.error(`Sesión inválida o terminada (Razón: ${code}).`);
+                    logger.error('🛡️ El borrado automático de sesión está deshabilitado por seguridad.');
+                    logger.error('ℹ️ Si necesitas reset manual: rm -rf auth_info_baileys y vuelve a vincular.');
                     process.exit(1);
                 } else {
                     const delay = getReconnectDelay(connectionRetries);
