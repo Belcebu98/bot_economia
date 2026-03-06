@@ -88,10 +88,16 @@ async function processSingleMessage(sock, m, type, commands) {
         let realSender = (possiblePN && sender.endsWith('@lid')) ? possiblePN : resolveJid(sender);
         const owner = isOwner(realSender);
 
-        // --- 🛡️ ESCUDO DE PRIVADOS ---
+        // --- 🛡️ ESCUDO DE PRIVADOS (pero permitir .menu) ---
         if (!isGroup && !owner) {
-            logger.debug(`[Anti-Ban] Mensaje de Privado ignorado. Origen: ${realSender}`);
-            return;
+            // Permitir .menu en privados
+            const lowerBody = (m.body || '').toLowerCase();
+            const isMenuCommand = lowerBody.startsWith('.menu') || lowerBody.startsWith('!menu') || lowerBody.startsWith('#menu') || lowerBody === 'menu' || lowerBody === 'ayuda' || lowerBody === 'help' || lowerBody === 'comandos';
+            
+            if (!isMenuCommand) {
+                logger.debug(`[Anti-Ban] Mensaje de Privado ignorado. Origen: ${realSender}`);
+                return;
+            }
         }
 
         // --- 🧠 MEJORA: APREDIZAJE ACTIVO DE LIDs ---
