@@ -6,8 +6,6 @@ dashboard_state.env
 
 # Credenciales locales (no compartir en git)
 config/monitor.env
-# Scripts locales (se editan en el VPS)
-scripts/
 
 # Carpeta de logs completa
 logs/
