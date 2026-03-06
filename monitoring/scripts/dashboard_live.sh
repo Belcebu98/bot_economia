@@ -15,19 +15,19 @@ uptime_s=$(echo "$pm2_json" | node -e "let d='';process.stdin.on('data',c=>d+=c)
 d=$((uptime_s/86400)); h=$(( (uptime_s%86400)/3600 )); m=$(( (uptime_s%3600)/60 )); s=$((uptime_s%60))
 uptime="${d}d ${h}h ${m}m ${s}s"
 
-# Query mejorada: contar USUARIOS ÚNICOS por JID, no filas totales
-db_json=$(node -e "const Database=require('better-sqlite3');const db=new Database('src/database/database.db');const users=db.prepare(\"SELECT COUNT(DISTINCT jid) c FROM users_v2 WHERE jid IS NOT NULL AND jid LIKE '%@s.whatsapp.net'\").get().c;const groups=db.prepare('SELECT COUNT(*) c FROM groups_v2').get().c;const totalRows=db.prepare('SELECT COUNT(*) c FROM users_v2').get().c;console.log(JSON.stringify({users,groups,totalRows}));")
+db_json=$(node -e "const Database=require('better-sqlite3');const db=new Database('src/database/database.db');const rows=db.prepare(\"SELECT id,jid,lid FROM users_v2 WHERE lid IS NOT NULL AND lid<>''\").all();const c=v=>(v||'').split('@')[0].split(':')[0];const u=rows.filter(r=>c(r.id)===c(r.jid)&&c(r.id)===c(r.lid)).length;const total=rows.length;const users=db.prepare('SELECT count(*) c FROM users_v2').get().c;const groups=db.prepare('SELECT count(*) c FROM groups_v2').get().c;console.log(JSON.stringify({users,groups,unresolved:u,totalLid:total,ratio:((u*100)/(total||1)).toFixed(2)}));")
 users=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).users)));")
 groups=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).groups)));")
-totalRows=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).totalRows)));")
+unresolved=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).unresolved)));")
+ratio=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).ratio)));")
 
-last_backup=$(ls -1t /home/botwhatsapp/src/database/backups/database*.db 2>/dev/null | head -n1)
-[ -z "$last_backup" ] && last_backup="(sin backup aún)" || last_backup=$(basename "$last_backup")
+last_backup=$(ls -1t /home/botwhatsapp/backups/database-*.db.gz 2>/dev/null | head -n1)
+[ -z "$last_backup" ] && last_backup="(sin backup aún)"
 
 icon="🟢"
 [ "$status" != "online" ] && icon="🔴"
 
-msg="📊 <b>BOT DASHBOARD LIVE</b>%0A${icon} <b>Estado:</b> ${status}%0A🧠 <b>RAM:</b> ${mem_mb} MB%0A⏱️ <b>Uptime:</b> ${uptime}%0A👥 <b>Usuarios Únicos:</b> ${users}%0A👨‍👩‍👧‍👦 <b>Grupos:</b> ${groups}%0A📦 <b>Total Filas BD:</b> ${totalRows}%0A💾 <b>Último Backup:</b> ${last_backup}%0A🕒 <b>Actualizado:</b> $(date -Is)%0A"
+msg="📊 <b>BOT DASHBOARD LIVE</b>%0A${icon} <b>Estado:</b> ${status}%0A🧠 <b>RAM:</b> ${mem_mb} MB%0A⏱️ <b>Uptime:</b> ${uptime}%0A👥 <b>Users:</b> ${users} | 👨‍👩‍👧‍👦 <b>Groups:</b> ${groups}%0A🧩 <b>Unresolved:</b> ${unresolved} (${ratio}%)%0A💾 <b>Backup:</b> ${last_backup}%0A🕒 <b>Actualizado:</b> $(date -Is)%0A"
 
 if [ -f "$STATE_FILE" ]; then
   source "$STATE_FILE" || true

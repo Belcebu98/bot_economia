@@ -1,0 +1,5 @@
+# Logs dinámicos
+*.log
+
+# Estado dinámico (se genera en runtime)
+dashboard_state.env
