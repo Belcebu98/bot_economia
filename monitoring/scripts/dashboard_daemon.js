@@ -424,8 +424,8 @@ async function updateDashboard() {
   const keyboard = getKeyboard(view);
 
   try {
-    // Intentar editar el mensaje existente
-    if (state.msg_id) {
+    // Intentar editar el mensaje existente SOLO si msg_id es válido
+    if (state.msg_id && state.msg_id > 0) {
       const result = await telegramRequest('editMessageText', {
         chat_id: TG_CHAT_ID,
         message_id: state.msg_id,
@@ -438,11 +438,12 @@ async function updateDashboard() {
         log('✓ Dashboard actualizado (editado)');
         return;
       }
-      // Si falla el edit, crear nuevo mensaje
+      // Si falla el edit (mensaje borrado, etc), crear nuevo
       log('⚠️ Edit falló, creando nuevo mensaje');
+      state.msg_id = null;
     }
 
-    // Crear nuevo mensaje si no existe o falló el edit
+    // Crear nuevo mensaje
     const result = await telegramRequest('sendMessage', {
       chat_id: TG_CHAT_ID,
       text: content,
@@ -454,9 +455,9 @@ async function updateDashboard() {
       state.msg_id = result.result.message_id;
       state.current_view = view;
       setState(state);
-      log('✓ Dashboard creado (nuevo mensaje)');
+      log('✓ Dashboard enviado (nuevo mensaje)');
     } else {
-      log(`✗ sendMessage failed`);
+      log(`✗ sendMessage failed: ${result.description || 'unknown error'}`);
     }
   } catch (err) {
     log(`✗ Update error: ${err.message}`);
