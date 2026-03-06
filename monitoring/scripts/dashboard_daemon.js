@@ -389,6 +389,8 @@ async function handleCallbackQuery(callbackQuery) {
 
 // ===== Polling de updates =====
 
+let pollErrors = 0;
+
 async function pollUpdates() {
   const state = getState();
   let offset = state.offset || 0;
@@ -397,7 +399,7 @@ async function pollUpdates() {
     const result = await telegramRequest('getUpdates', {
       offset: offset,
       allowed_updates: ['callback_query'],
-      timeout: 25 // Long polling
+      timeout: 10 // Reducido de 25 a 10 segundos
     });
 
     if (result.ok && Array.isArray(result.result)) {
@@ -409,9 +411,17 @@ async function pollUpdates() {
       }
       state.offset = offset;
       setState(state);
+      pollErrors = 0; // Reset contador de errores
+    } else if (!result.ok) {
+      log(`⚠️ Telegram returned: ${result.description}`);
+      pollErrors++;
     }
   } catch (err) {
-    log(`✗ Poll error: ${err.message}`);
+    pollErrors++;
+    // Solo log cada 5 errores para evitar spam
+    if (pollErrors % 5 === 1) {
+      log(`⚠️ Poll error (${pollErrors}x): ${err.message.substring(0, 60)}`);
+    }
   }
 }
 
@@ -476,6 +486,9 @@ async function mainLoop() {
 
   // Polling continuo para callbacks
   await pollUpdates();
+
+  // Pequeña pausa para no saturar CPU
+  await new Promise(r => setTimeout(r, 100));
 
   // Continuar loop
   setImmediate(mainLoop);
