@@ -3,3 +3,6 @@
 
 # Estado dinámico (se genera en runtime)
 dashboard_state.env
+
+# Credenciales locales (no compartir en git)
+config/monitor.env
