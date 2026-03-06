@@ -12,7 +12,7 @@ module.exports = {
         const extra = isExtraOwner(m.sender);
 
         if (!args[0]) {
-            return professionalResponse(sock, chat, `👑 *Gestión de Owners*\n\nUso:\n*!owner add @user*\n*!owner remove @user*\n*!owner list*\n\n_Nota: Solo el Owner Supremo puede gestionar otros Owners._`, [m.sender], { quoted: m });
+            return professionalResponse(sock, chat, `👑 *Gestión de Owners*\n\nUso:\n*!owner add @user*\n*!owner remove @user*\n*!owner reset*\n*!owner list*\n\n_Nota: Solo el Owner Supremo puede gestionar otros Owners._`, [m.sender], { quoted: m });
         }
 
         const action = args[0].toLowerCase();
@@ -91,6 +91,11 @@ module.exports = {
             return professionalResponse(sock, chat, `🚮 @${targetPN} ya no es Owner Extra del bot.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
-        return professionalResponse(sock, chat, `⚠️ Acción no reconocida. Usa add, remove o list.`, [m.sender], { quoted: m });
+        if (action === 'reset') {
+            await updateGlobalConfig('extraOwners', []);
+            return professionalResponse(sock, chat, `✅ Se ha vaciado la lista de **Extra Owners** correctamente.`, [m.sender], { quoted: m });
+        }
+
+        return professionalResponse(sock, chat, `⚠️ Acción no reconocida. Usa add, remove, reset o list.`, [m.sender], { quoted: m });
     }
 };

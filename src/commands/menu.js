@@ -175,20 +175,20 @@ module.exports = {
             list.forEach((cmd, i) => {
                 const cmdName = cmd.split(' ')[0];
                 const desc = cmdDescriptions[cmdName] || 'Sin descripción';
-                catText += `┃ ✧ *${cmd}*\n┃  * \`${desc}\`\n`;
+                catText += `┃ ✧ *${cmd}*\n┃   └ ${desc}\n`;
             });
             return catText;
         };
 
         // Construcción del Menú (estilo moderno compacto)
         let text = `╔═══════════════════════════╗\n`;
-            text += `║ ✦ *Bienvenido* ${mentionSender}  \n`;
-            text += `╠═══════════════════════════╣\n`;
-            text += `║ ✦ *Uptime:* ${up}\n`;
-            text += `║ ✦ *Ping:* ${ping} ms\n`;
-            text += `║ ✦ *Prefijos:* ${config.prefix.join(' ')}\n`;
-            text += `║ ✦ *Hora:* ${time}\n`;
-            text += `╠═══════════════════════════╣\n`;
+        text += `║ ✦ *Bienvenido* ${mentionSender}  \n`;
+        text += `╠═══════════════════════════╣\n`;
+        text += `║ ✦ *Uptime:* ${up}\n`;
+        text += `║ ✦ *Ping:* ${ping} ms\n`;
+        text += `║ ✦ *Prefijos:* ${config.prefix.join(' ')}\n`;
+        text += `║ ✦ *Hora:* ${time}\n`;
+        text += `╠═══════════════════════════╣\n`;
 
         // Secciones Condicionales
         if (owner) {
@@ -210,9 +210,9 @@ module.exports = {
         text += formatCategory('💰', 'ECONOMÍA', economy);
 
         // Footer
-            text += `\n╠═══════════════════════════╣\n`;
-            text += `║  💡 *Soporte:* reporte | sugerencia\n`;
-            text += `╚═══════════════════════════╝`;
+        text += `\n╠═══════════════════════════╣\n`;
+        text += `║  💡 *Soporte:* reporte | sugerencia\n`;
+        text += `╚═══════════════════════════╝`;
 
         let thumb = global.menuThumbCache || null;
         if (!thumb) {
