@@ -28,7 +28,16 @@ last_backup=$(ls -1t /home/botwhatsapp/backups/database-*.db.gz 2>/dev/null | he
 icon="🟢"
 [ "$status" != "online" ] && icon="🔴"
 
-msg="📊 <b>BOT DASHBOARD LIVE</b>%0A${icon} <b>Estado:</b> ${status}%0A🧠 <b>RAM:</b> ${mem_mb} MB%0A⏱️ <b>Uptime:</b> ${uptime}%0A👥 <b>Users:</b> ${users} | 👨‍👩‍👧‍👦 <b>Groups:</b> ${groups}%0A🧩 <b>Unresolved:</b> ${unresolved} (${ratio}%)%0A💾 <b>Backup:</b> ${last_backup}%0A🕒 <b>Actualizado:</b> $(date -Is)%0A"
+status_text="Online"
+[ "$status" != "online" ] && status_text="Offline"
+
+sync_icon="✅"
+[ "$unresolved" -gt 0 ] && sync_icon="⚠️"
+
+last_backup_name="$last_backup"
+[ "$last_backup" != "(sin backup aún)" ] && last_backup_name="$(basename "$last_backup")"
+
+msg="🚀 <b>BOT WA · Dashboard</b>%0A%0A${icon} <b>Estado:</b> ${status_text} (<code>${status}</code>)%0A🧠 <b>RAM:</b> <code>${mem_mb} MB</code>%0A⏱️ <b>Uptime:</b> <code>${uptime}</code>%0A%0A📈 <b>Actividad</b>%0A👥 <b>Usuarios:</b> <code>${users}</code>%0A👨‍👩‍👧‍👦 <b>Grupos:</b> <code>${groups}</code>%0A${sync_icon} <b>Sin resolver:</b> <code>${unresolved}</code> (<code>${ratio}%</code>)%0A%0A💾 <b>Backup:</b> <code>${last_backup_name}</code>%0A🕒 <b>Actualizado:</b> <code>$(date -Is)</code>%0A"
 
 if [ -f "$STATE_FILE" ]; then
   source "$STATE_FILE" || true
