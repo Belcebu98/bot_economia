@@ -137,20 +137,12 @@ async function processSingleMessage(sock, m, type, commands) {
             m.isAdmin = isAdmin(meta.participants, realSender);
 
             // --- 💾 Guardar participantes en la BD para nombres y resoluciones futuras ---
-            for (const p of meta.participants || []) {
-                try {
-                    const id = p.id || p.jid || p.lid;
-                    const lid = p.lid || (id && id.endsWith('@lid') ? id : null);
-                    const pn = resolveJid(id);
-                    const clean = (pn || id || '').split('@')[0].split(':')[0].replace(/\D/g, '');
-                    if (clean) {
-                        // actualiza o crea perfil; no contamos comandos (false)
-                        await updateUserStats(clean, false, p.notify || p.name || null, lid, chat);
-                    }
-                } catch (e) {
-                    // no interrumpimos el flujo si algo falla
-                }
-            }
+            // ✂️ REMOVIDO: No contar a TODOS los participantes
+            // Esto estaba inflando exponencialmente el contador de mensajes (N participantes = N conteos por mensaje)
+            // Ejemplo: grupo de 50 personas → 50 personas x 1000 mensajes = 50.000 conteos falsos
+            // 
+            // SOLUCIÓN: Solo contar al que realmente envía el mensaje (ver línea 166 abajo)
+            // Si necesitas actualizar nombres/perfiles de participantes, hazlo sin incrementar countMsg
         } else {
             m.metadata = null;
             m.participants = [];
