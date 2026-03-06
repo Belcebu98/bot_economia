@@ -3,7 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const ROOT = '/home/botwhatsapp';
+// Detect ROOT: in VPS it's /home/botwhatsapp, locally it's the project root (../.. from scripts folder)
+let ROOT = '/home/botwhatsapp';
+if (!fs.existsSync(ROOT)) {
+  // Try from current working directory
+  const cwd = process.cwd();
+  if (fs.existsSync(path.join(cwd, 'monitoring', 'config', 'monitor.env'))) {
+    ROOT = cwd;
+  } else if (fs.existsSync(path.join(cwd, '..', 'monitoring', 'config', 'monitor.env'))) {
+    ROOT = path.resolve(cwd, '..');
+  }
+}
 const ENV_PATH = path.join(ROOT, 'monitoring', 'config', 'monitor.env');
 const STATE_DIR = path.join(ROOT, 'monitoring', 'state');
 const OFFSET_PATH = path.join(STATE_DIR, 'tg_commands_offset.env');
@@ -276,38 +286,46 @@ async function main() {
     process.exit(1);
   }
 
-  const db = new Database(DB_PATH, { readonly: true });
-  const currentOffset = readOffset();
+  try {
+    const db = new Database(DB_PATH, { readonly: true });
+    const currentOffset = readOffset();
 
-  const updates = await tgApi(TG_TOKEN, 'getUpdates', {
-    timeout: 0,
-    offset: currentOffset + 1,
-    allowed_updates: JSON.stringify(['message'])
-  });
+    const updates = await tgApi(TG_TOKEN, 'getUpdates', {
+      timeout: 0,
+      offset: currentOffset + 1
+    });
 
-  if (!updates?.ok || !Array.isArray(updates.result)) {
+    if (!updates?.ok) {
+      console.error('Error Telegram API:', updates?.description || 'unknown');
+      db.close();
+      process.exit(0);
+    }
+
+    if (!Array.isArray(updates.result) || updates.result.length === 0) {
+      db.close();
+      process.exit(0);
+    }
+
+    let maxUpdateId = currentOffset;
+
+    for (const upd of updates.result) {
+      if (upd.update_id > maxUpdateId) maxUpdateId = upd.update_id;
+
+      const msg = upd.message;
+      if (!msg?.text) continue;
+      const chatId = String(msg.chat?.id || '');
+      if (chatId !== TG_CHAT_ID) continue;
+
+      const reply = routeCommand(db, msg.text);
+      if (!reply) continue;
+
+      await sendMessage(TG_TOKEN, chatId, reply);
+    }
+
+    if (maxUpdateId > currentOffset) writeOffset(maxUpdateId);
     db.close();
-    process.exit(0);
+  } catch (err) {
+    console.error('Error:', err.message);
+    process.exit(1);
   }
-
-  let maxUpdateId = currentOffset;
-
-  for (const upd of updates.result) {
-    if (upd.update_id > maxUpdateId) maxUpdateId = upd.update_id;
-
-    const msg = upd.message;
-    if (!msg?.text) continue;
-    const chatId = String(msg.chat?.id || '');
-    if (chatId !== TG_CHAT_ID) continue;
-
-    const reply = routeCommand(db, msg.text);
-    if (!reply) continue;
-
-    await sendMessage(TG_TOKEN, chatId, reply);
-  }
-
-  if (maxUpdateId > currentOffset) writeOffset(maxUpdateId);
-  db.close();
 }
-
-main().catch(() => process.exit(0));
