@@ -188,7 +188,7 @@ module.exports = {
             text += `║ ✦ *Ping:* ${ping} ms\n`;
             text += `║ ✦ *Prefijos:* ${config.prefix.join(' ')}\n`;
             text += `║ ✦ *Hora:* ${time}\n`;
-            text += `╠═══════════════════════════╣`;
+            text += `╠═══════════════════════════╣\n`;
 
         // Secciones Condicionales
         if (owner) {
