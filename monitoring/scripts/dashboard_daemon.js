@@ -84,10 +84,20 @@ function getStatsContent() {
   try {
     db = new Database(dbPath, { readonly: true });
     
-    const users = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2').get() || {};
-    const groups = db.prepare('SELECT COUNT(DISTINCT id) as count FROM groups_v2').get() || {};
-    const bans = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE ban = 1').get() || {};
+    const users = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE jid IS NOT NULL AND jid <> ""').get() || {};
+    const groups = db.prepare('SELECT COUNT(*) as count FROM groups_v2').get() || {};
+    const bans = db.prepare('SELECT COUNT(*) as count FROM users_v2 WHERE ban = 1').get() || {};
     const warns = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE warn > 0').get() || {};
+    const totalWarns = db.prepare('SELECT COALESCE(SUM(warn),0) as total FROM users_v2').get() || {};
+    
+    // Actividad reciente
+    const dayAgo = Date.now() - 86400000;
+    const active24h = db.prepare('SELECT COUNT(*) as count FROM users_v2 WHERE lastMsg IS NOT NULL AND lastMsg >= ?').get(dayAgo) || {};
+    
+    // LID resolution stats
+    const totalLid = db.prepare("SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL AND lid <> ''").get() || {};
+    const unresolved = db.prepare("SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL AND lid <> '' AND (jid IS NULL OR jid = '')").get() || {};
+    const resolvedPercent = totalLid.count > 0 ? (100 - (unresolved.count * 100 / totalLid.count)).toFixed(1) : '100.0';
     
     // Contar usuarios muteados
     let mutedCount = 0;
@@ -130,17 +140,24 @@ function getStatsContent() {
 
     db.close();
 
-    return `<b>📊 ESTADÍSTICAS DEL BOT</b>
+    const syncIcon = unresolved.count > 0 ? '⚠️' : '✅';
+    
+    return `<b>🚀 BOT WA · Dashboard</b>
 
+${status} <b>Estado del Bot</b>
+  CPU: <b>${cpu}%</b> | RAM: <b>${mem}MB</b>
+
+<b>📈 Actividad</b>
 👥 Usuarios: <b>${users.count || 0}</b>
 📁 Grupos: <b>${groups.count || 0}</b>
+💬 Activos 24h: <b>${active24h.count || 0}</b>
+${syncIcon} Sin resolver: <b>${unresolved.count || 0}</b> (<b>${resolvedPercent}%</b> OK)
+
+<b>🛡️ Moderación</b>
+🔇 Muteados: <b>${mutedCount}</b>
 🚫 Baneados: <b>${bans.count || 0}</b>
 ⚠️ Con warns: <b>${warns.count || 0}</b>
-🔇 Muteados: <b>${mutedCount}</b>
-
-⚙️ <b>Sistema:</b> ${status}
-  CPU: <b>${cpu}%</b>
-  RAM: <b>${mem}MB</b>
+🧯 Warns totales: <b>${totalWarns.total || 0}</b>
 
 🕐 Actualizado: <b>${timeStr}</b>`;
   } catch (err) {
@@ -213,7 +230,7 @@ function getGroupsContent() {
   try {
     db = new Database(dbPath, { readonly: true });
     const groups = db.prepare(`
-      SELECT id, name FROM groups_v2 ORDER BY name ASC LIMIT 15
+      SELECT id, name FROM groups_v2 ORDER BY name ASC
     `).all() || [];
     db.close();
 
@@ -221,13 +238,12 @@ function getGroupsContent() {
       return '<b>📁 GRUPOS</b>\n\n❌ Sin grupos registrados';
     }
 
-    let content = '<b>📁 GRUPOS</b>\n\n';
+    let content = `<b>📁 GRUPOS (${groups.length})</b>\n\n`;
     groups.forEach((g, i) => {
       const rawName = g.name ? g.name.substring(0, 40) : '(sin nombre)';
       const subj = sanitizeText(rawName);
       content += `${i + 1}. <b>${subj || '(sin nombre)'}</b>\n`;
     });
-    content += `\n📊 Total: <b>${groups.length}</b>`;
     return content;
   } catch (err) {
     if (db) db.close();
@@ -408,7 +424,25 @@ async function updateDashboard() {
   const keyboard = getKeyboard(view);
 
   try {
-    // Siempre enviar nuevo mensaje (no editar)
+    // Intentar editar el mensaje existente
+    if (state.msg_id) {
+      const result = await telegramRequest('editMessageText', {
+        chat_id: TG_CHAT_ID,
+        message_id: state.msg_id,
+        text: content,
+        parse_mode: 'HTML',
+        reply_markup: keyboard
+      });
+
+      if (result.ok) {
+        log('✓ Dashboard actualizado (editado)');
+        return;
+      }
+      // Si falla el edit, crear nuevo mensaje
+      log('⚠️ Edit falló, creando nuevo mensaje');
+    }
+
+    // Crear nuevo mensaje si no existe o falló el edit
     const result = await telegramRequest('sendMessage', {
       chat_id: TG_CHAT_ID,
       text: content,
@@ -420,9 +454,9 @@ async function updateDashboard() {
       state.msg_id = result.result.message_id;
       state.current_view = view;
       setState(state);
-      log('✓ Dashboard actualizado (nuevo mensaje)');
+      log('✓ Dashboard creado (nuevo mensaje)');
     } else {
-      log(`ERROR: sendMessage failed`);
+      log(`✗ sendMessage failed`);
     }
   } catch (err) {
     log(`✗ Update error: ${err.message}`);
