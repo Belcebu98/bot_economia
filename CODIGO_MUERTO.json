@@ -1,0 +1,247 @@
+{
+  "analisis_fecha": "2026-03-06",
+  "workspace": "d:\\3_Workspace\\Bots\\Bot Whatsapp",
+  "resumen": {
+    "total_archivos_analizados": 128,
+    "funciones_muertas": 3,
+    "imports_muertos": 5,
+    "deuda_tecnica_horas": 2.5,
+    "severidad": "BAJA"
+  },
+  "funciones_no_utilizadas": [
+    {
+      "nombre": "getSafeJid",
+      "archivo": "src/utils/group.js",
+      "linea": 436,
+      "tipo": "MUERTA",
+      "descripcion": "Convierte LIDs/PNs a JID (@s.whatsapp.net), pero nunca se importa ni se usa",
+      "referencias": 0,
+      "accion": "BORRAR",
+      "prioridad": "ALTA",
+      "justificacion": "Código redundante. La conversión se hace de forma inline en los comandos"
+    },
+    {
+      "nombre": "invalidateMetadataCache",
+      "archivo": "src/utils/group.js",
+      "linea": 20,
+      "tipo": "MUERTA",
+      "descripcion": "Invalida el caché de metadata de grupos, pero se exporta pero no se llama",
+      "referencias": 0,
+      "accion": "REVISAR o BORRAR",
+      "prioridad": "MEDIA",
+      "justificacion": "La cache se maneja automáticamente. Si es futura functionality, agregar comentario TODO"
+    },
+    {
+      "nombre": "findParticipant",
+      "archivo": "src/utils/group.js",
+      "linea": 79,
+      "tipo": "PARCIALMENTE_MUERTA",
+      "descripcion": "Busca participantes en un grupo. Se importa en mute.js pero no se usa",
+      "referencias": 1,
+      "accion": "REVISAR",
+      "prioridad": "MEDIA",
+      "justificacion": "Podría consolidarse con búsqueda inline o ser realmente necesaria"
+    }
+  ],
+  "imports_no_utilizados": [
+    {
+      "archivo": "src/commands/admin/mute.js",
+      "linea": 2,
+      "imports_no_usados": ["findParticipant", "botAdmin"],
+      "codigo_actual": "const { isAdmin, isOwner, isSupremeOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant, botAdmin } = require('../../utils/group');",
+      "accion": "REMOVER: findParticipant, botAdmin",
+      "prioridad": "BAJA",
+      "impacto": "Mejora legibilidad, no afecta funcionalidad"
+    },
+    {
+      "archivo": "src/services/ai.js",
+      "linea": 1,
+      "imports_no_usados": ["fs"],
+      "codigo_actual": "const fs = require('fs');",
+      "razon_no_usado": "El archivo no lee ni escribe archivos, solo usa APIs de Gemini",
+      "accion": "REMOVER",
+      "prioridad": "BAJA",
+      "impacto": "Reduce dependencias"
+    },
+    {
+      "archivo": "src/utils/permission.js",
+      "linea": 2,
+      "imports_no_usados": ["resolveJid (top-level)"],
+      "codigo_actual": "const { resolveJid } = require('./resolver');",
+      "razon_no_usado": "Se importa en el TOP pero también se re-importa dentro de funciones (línea 19)",
+      "accion": "CONSOLIDAR: Usar solo el import del TOP",
+      "prioridad": "BAJA",
+      "impacto": "Mejor práctica de imports"
+    }
+  ],
+  "archivos_completamente_muertos": [],
+  "scripts_test_y_debug": {
+    "ubicacion": "scripts/",
+    "total": 9,
+    "archivos": [
+      {
+        "nombre": "check_message_counter.js",
+        "tipo": "UTILIDAD_DB",
+        "proposito": "Query de contadores de mensajes para auditoría",
+        "estado": "ACTIVO"
+      },
+      {
+        "nombre": "check_users.js",
+        "tipo": "UTILIDAD_DB",
+        "proposito": "Verificación y validación de registros de usuarios",
+        "estado": "ACTIVO"
+      },
+      {
+        "nombre": "CLEANUP_REPORT.js",
+        "tipo": "UTILIDAD_ADMIN",
+        "proposito": "Genera reportes de limpieza de datos",
+        "estado": "ACTIVO"
+      },
+      {
+        "nombre": "deduplicate_users.js",
+        "tipo": "UTILIDAD_ADMIN",
+        "proposito": "Deduplicación de usuarios basado en LID",
+        "estado": "ACTIVO"
+      },
+      {
+        "nombre": "list_tables.js",
+        "tipo": "UTILIDAD_DB",
+        "proposito": "Introspección de schema SQLite",
+        "estado": "ACTIVO"
+      },
+      {
+        "nombre": "reset_message_counter.js",
+        "tipo": "UTILIDAD_ADMIN",
+        "proposito": "Resetea contadores de mensajes por usuario",
+        "estado": "ACTIVO"
+      },
+      {
+        "nombre": "test_antilink_antigp.js",
+        "tipo": "TEST_UNITARIO",
+        "proposito": "Test de funcionalidades anti-link y antigp",
+        "estado": "TEST"
+      },
+      {
+        "nombre": "test_commands.js",
+        "tipo": "TEST_INTEGRACION",
+        "proposito": "Test de ejecución de comandos",
+        "estado": "TEST"
+      },
+      {
+        "nombre": "test_tg_full.js",
+        "tipo": "TEST_LEGACY",
+        "proposito": "Test de integración con Telegram (legacy)",
+        "estado": "POTENCIALMENTE_OBSOLETO"
+      }
+    ],
+    "recomendacion": "Mantener en scripts/ pero organizar en subcarpetas: test/, utils/, legacy/"
+  },
+  "shell_scripts_monitoreo": {
+    "ubicacion": "monitoring/scripts/",
+    "posibles_redundancias": [
+      {
+        "archivos": ["dashboard_interactive.sh", "dashboard_interactive.js"],
+        "tipo": "WRAPPER_POSIBLE",
+        "necesidad": "REVISAR si .sh es necesario o solo wrapper de .js",
+        "accion_sugerida": "Si .sh solo llama a .js, consolidar en un solo punto de entrada"
+      },
+      {
+        "archivos": ["dashboard_live.sh", "dashboard_daemon.js"],
+        "tipo": "WRAPPER_POSIBLE",
+        "necesidad": "REVISAR si .sh es necesario o solo wrapper de .js",
+        "accion_sugerida": "Si .sh solo llama a .js, consolidar en un solo punto de entrada"
+      },
+      {
+        "archivos": ["tg_commands.js", "tg_commands.sh"],
+        "tipo": "WRAPPER_LEGACY",
+        "necesidad": "REVISAR si todavía se usa Telegram",
+        "accion_sugerida": "Si Telegram no está en uso, mover a carpeta legacy/ o BORRAR"
+      }
+    ]
+  },
+  "codigo_comentado_extenso": [
+    {
+      "archivo": "src/index.js",
+      "lineas": "15-22",
+      "lineas_codigo": 8,
+      "proposito": "Override de console.info para silenciar libsignal spam",
+      "estado": "ACTIVO_Y_NECESARIO",
+      "accion": "MANTENER"
+    }
+  ],
+  "patrones_positivos": [
+    "Sistema de carga dinámica de comandos previene archivos huérfanos",
+    "Hot-reloading activado permite desarrollo sin reiniciar",
+    "Separación clara de módulos (utils, commands, services, events)",
+    "Uso coherente de pattern exports/requires",
+    "Caché en RAM + persistencia en SQLite bien implementada",
+    "Sistema de queue para mensajes y tareas evita rate limiting"
+  ],
+  "debilidades_encontradas": [
+    "Algunas funciones exportadas pero nunca importadas",
+    "Imports redundantes en algunos archivos",
+    "Posibles wrappers shell redundantes",
+    "Scripts de test/utilities sin estructura clara de carpetas",
+    "No hay linter configurado para detectar código muerto automáticamente",
+    "Algunas funciones internas se re-requieren dentro de funciones en lugar de usar imports del top"
+  ],
+  "recomendaciones_prioritarias": [
+    {
+      "fase": 1,
+      "prioridad": "ALTA",
+      "titulo": "Remover imports muertos",
+      "acciones": [
+        "Remover 'findParticipant' del import en src/commands/admin/mute.js",
+        "Remover 'botAdmin' del import en src/commands/admin/mute.js",
+        "Remover 'fs' import en src/services/ai.js",
+        "Consolidar imports de 'resolveJid' en src/utils/permission.js"
+      ],
+      "tiempo_estimado": "30 minutos",
+      "impacto": "BAJO pero mejora legibilidad y previene confusión"
+    },
+    {
+      "fase": 2,
+      "prioridad": "MEDIA",
+      "titulo": "Revisar y documentar funciones parcialmente usadas",
+      "acciones": [
+        "Validar si 'getSafeJid()' es realmente necesaria o si se puede consolidar",
+        "Validar si 'invalidateMetadataCache()' será usada en el futuro",
+        "Documentar claramente el propósito de 'findParticipant()' si se mantiene"
+      ],
+      "tiempo_estimado": "1 hora",
+      "impacto": "MEDIO - Mejora mantenibilidad"
+    },
+    {
+      "fase": 3,
+      "prioridad": "MEDIA",
+      "titulo": "Reorganizar scripts y utilities",
+      "acciones": [
+        "Crear estructura clara: scripts/test/, scripts/utils/, scripts/legacy/",
+        "Revisar si Telegram integration está activa",
+        "Documentar propósito de cada script"
+      ],
+      "tiempo_estimado": "1 hora",
+      "impacto": "BAJO pero mejora organización"
+    },
+    {
+      "fase": 4,
+      "prioridad": "BAJA",
+      "titulo": "Configurar herramientas de análisis automático",
+      "acciones": [
+        "Instalar ESLint con plugin para detectar variables no usadas",
+        "Configurar pre-commit hooks para linting",
+        "Agregar script de análisis de código muerto en CI/CD"
+      ],
+      "tiempo_estimado": "2 horas",
+      "impacto": "ALTO - Previene futuros acúmulos de código muerto"
+    }
+  ],
+  "lineas_de_codigo_potencialmente_muertas": {
+    "total_revisadas": 15000,
+    "porcentaje_muerto": "< 0.5%",
+    "severidad_general": "BAJA"
+  },
+  "conclusion": "El código está en buen estado general. El código muerto identificado es mínimo y de bajo impacto. Se recomienda implementar las correcciones en fase 1 (alta prioridad) para mejorar mantenibilidad.",
+  "generado_por": "Análisis automático estático del workspace",
+  "version_analisis": "1.0"
+}
