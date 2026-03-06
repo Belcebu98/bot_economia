@@ -1,7 +1,7 @@
 const { playYouTube } = require('../../services/downloader');
 const { professionalResponse } = require("../../utils/group");
 const style = require("../../utils/style");
-const { logger } = require("../../utils/logger");
+const logger = require("../../utils/logger");
 
 module.exports = {
     name: 'play',
@@ -33,7 +33,7 @@ module.exports = {
 
             const sectionTitle = 'YOUTUBE MUSIC';
             const downloadNotice = result.downloadError ? `\n\n${result.downloadError}` : '';
-            
+
             // Footer: Si pidió audio y se descargó mostrar éxito, si no, mostrar cómo descargar
             let footerText = '';
             if (wantsAudio && result.tmpFilePath) {
