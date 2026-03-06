@@ -29,7 +29,7 @@ module.exports = {
             // 3. Actualizar perfiles individuales con nombres de WhatsApp
             let updated = 0;
             for (const p of participants) {
-                const jid = p.id || p.jid;
+                const jid = p.id || p.jid || p.lid;
                 const lid = p.lid;
                 const name = p.notify || p.name || p.verifiedName; // pushName de WhatsApp
 

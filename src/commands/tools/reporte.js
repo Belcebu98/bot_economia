@@ -1,4 +1,4 @@
-const { getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, getSafeJid } = require('../../utils/group');
 const config = require('../../config/index');
 
 module.exports = {
@@ -15,7 +15,8 @@ module.exports = {
         const { resolveJid } = require('../../utils/db');
         const realSender = resolveJid(sender);
 
-        const ownerJid = config.owners[0].includes('@') ? config.owners[0] : config.owners[0] + '@s.whatsapp.net';
+        const ownerJid = getSafeJid(config.owners[0]);
+        if (!ownerJid) return professionalResponse(sock, chat, '⚠️ No se pudo enviar el reporte. Owner no configurado.', [sender], { quoted: m });
         const groupMetadata = chat.endsWith('@g.us') ? await getCachedMetadata(sock, chat) : null;
         const groupName = groupMetadata?.subject || (chat.endsWith('@g.us') ? chat : 'Chat Privado');
 

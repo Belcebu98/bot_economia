@@ -22,7 +22,7 @@ module.exports = {
         // 2. Filtrar Sujeto A de la lista para buscar al Sujeto B (pareja)
         // Usamos getCleanNumber para ignorar sufijos de multidispositivo (:1, :2)
         const cleanA = getCleanNumber(subjectA);
-        const potentialPartners = participants.filter(p => getCleanNumber(p.id || p.jid) !== cleanA);
+        const potentialPartners = participants.filter(p => getCleanNumber(p.id || p.jid || p.lid) !== cleanA);
 
         if (potentialPartners.length === 0) {
             return professionalResponse(sock, chat, '⚠️ No hay nadie más en el grupo para realizar el emparejamiento.', [sender], { quoted: m });

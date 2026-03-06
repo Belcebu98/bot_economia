@@ -1,5 +1,5 @@
 const { updateGlobalConfig, getGlobalConfig, resolveJid } = require('../../utils/db');
-const { isSupremeOwner, isExtraOwner, getCleanNumber, getTarget, professionalResponse, getDisplayNumber } = require('../../utils/group');
+const { isSupremeOwner, isExtraOwner, getCleanNumber, getTarget, professionalResponse, getDisplayNumber, getSafeJid } = require('../../utils/group');
 
 module.exports = {
     name: 'owner',
@@ -24,24 +24,28 @@ module.exports = {
 
             let text = `👑 *Lista de Owners*\n\n`;
             if (envOwners.length > 0) {
-                text += `⭐ *Supremo:* ${getDisplayNumber(envOwners[0] + '@s.whatsapp.net' || "@Desconocido")}\n`;
+                const supremeJid = getSafeJid(envOwners[0]);
+                text += `⭐ *Supremo:* ${supremeJid ? getDisplayNumber(supremeJid) : "@Desconocido"}\n`;
             }
 
             if (envOwners.length > 1) {
                 text += `📝 *Configuración (.env):*\n`;
-                envOwners.slice(1).forEach(o => text += `- ${getDisplayNumber(o + '@s.whatsapp.net' || "@usuario")}\n`);
+                envOwners.slice(1).forEach(o => {
+                    const jid = getSafeJid(o);
+                    text += `- ${jid ? getDisplayNumber(jid) : "@usuario"}\n`;
+                });
             }
 
             if (extras.length > 0) {
                 text += `\n💾 *Extra Owners:*\n`;
-                extras.forEach(o => text += `- ${getDisplayNumber(o + '@s.whatsapp.net' || "@usuario")}\n`);
+                extras.forEach(o => {
+                    const jid = getSafeJid(o);
+                    text += `- ${jid ? getDisplayNumber(jid) : "@usuario"}\n`;
+                });
             }
 
             const mentions = [...envOwners, ...extras]
-                .map(o => {
-                    const clean = getCleanNumber(o);
-                    return clean.length >= 7 ? clean + '@s.whatsapp.net' : null;
-                })
+                .map(o => getSafeJid(o))
                 .filter(Boolean);
 
             return professionalResponse(sock, chat, text, mentions, { quoted: m });
