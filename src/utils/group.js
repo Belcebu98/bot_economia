@@ -101,7 +101,18 @@ const group = {
             // JID explícito
             if (raw.includes('@')) {
                 const resolved = resolveJid(raw);
-                if (resolved) return resolved;
+                if (resolved && resolved.endsWith('@s.whatsapp.net')) return resolved;
+
+                // Si sigue en @lid, intentar resolver con participantes cacheados en m
+                if (raw.endsWith('@lid') || resolved?.endsWith?.('@lid')) {
+                    const lid = raw.endsWith('@lid') ? raw : resolved;
+                    const p = (m?.participants || m?.metadata?.participants || []).find(x => {
+                        const pid = x?.id || x?.jid;
+                        return x?.lid === lid || pid === lid;
+                    });
+                    const candidate = p?.jid || p?.id;
+                    if (candidate && String(candidate).endsWith('@s.whatsapp.net')) return candidate;
+                }
             }
 
             // @numero o numero plano
@@ -147,19 +158,20 @@ const group = {
      */
     getMentionJid: (jid) => {
         if (!jid) return null;
+        const raw = String(jid);
         
         // Priorizar si ya es un JID válido
-        if (jid.endsWith?.('@s.whatsapp.net')) return jid;
+        if (raw.endsWith?.('@s.whatsapp.net')) return raw;
         
-        const resolved = resolveJid(jid);
+        const resolved = resolveJid(raw);
         if (!resolved) return null;
         
         // Si ya es un JID válido, devolverlo
         if (resolved.endsWith('@s.whatsapp.net')) return resolved;
-        if (resolved.endsWith('@lid')) return null;
+        if (resolved.endsWith('@lid') || raw.endsWith('@lid')) return null;
         
         // Si es un número limpio, formarlo como JID (@123 / 123)
-        const clean = getCleanNumber(jid);
+        const clean = getCleanNumber(raw);
         if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
         
         return null;
@@ -170,12 +182,39 @@ const group = {
      * (solicitado para usar arroba en la mayoría de casos)
      */
     getDisplayNumber: (jid, participants = []) => {
+        if (!jid) return '@Desconocido';
+
+        const raw = String(jid);
+
+        // 1) Si llega como LID, intentar resolver primero contra mapa/participantes
+        if (raw.endsWith('@lid')) {
+            const mapped = resolveJid(raw);
+            if (mapped && mapped.endsWith('@s.whatsapp.net')) {
+                const cleanMapped = getCleanNumber(mapped);
+                if (cleanMapped.length >= 7) return `@${cleanMapped}`;
+            }
+
+            const p = (participants || []).find(x => {
+                const pid = x?.id || x?.jid;
+                return x?.lid === raw || pid === raw;
+            });
+
+            const candidate = p?.id || p?.jid;
+            if (candidate && String(candidate).endsWith('@s.whatsapp.net')) {
+                const cleanCandidate = getCleanNumber(candidate);
+                if (cleanCandidate.length >= 7) return `@${cleanCandidate}`;
+            }
+
+            // Si no hay resolución fiable, no mostrar LID ni pseudo-número
+            return '@usuario';
+        }
+
         // Priorizar números limpios siempre
-        const clean = getCleanNumber(jid);
+        const clean = getCleanNumber(raw);
         if (clean.length >= 7) return `@${clean}`;
         
         // Si eso no funciona, resolver y limpiar de nuevo
-        const resolved = resolveJid(jid);
+        const resolved = resolveJid(raw);
         const cleanResolved = getCleanNumber(resolved);
         return cleanResolved.length >= 7 ? `@${cleanResolved}` : '@Desconocido';
     },
@@ -192,7 +231,8 @@ const group = {
             if (!rawText || typeof rawText !== 'string') return '';
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                .replace(/@?(\d{7,20})@lid/gi, '@$1');
+                .replace(/@?(\d{7,20})(?::\d+)?@lid/gi, '@$1')
+                .replace(/[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario');
         };
 
         const extractJidsFromText = (rawText) => {
