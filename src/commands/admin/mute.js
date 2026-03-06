@@ -1,5 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant, botAdmin } = require('../../utils/group');
+const { isAdmin, isOwner, isSupremeOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant, botAdmin } = require('../../utils/group');
 const config = require('../../config/index');
 const style = require('../../utils/style');
 
@@ -31,9 +31,23 @@ module.exports = {
             realVictim = resolveJid(victim);
         }
         const num = getCleanNumber(realVictim);
+        const sender = m.sender || m.key.participant;
 
-        // Solo el owner puede silenciar a otros owners; los admins no pueden silenciar a owners
-        if (isOwner(realVictim, config.owners) && !m.isOwner) return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a Owners.', [m.sender || m.key.participant], { quoted: m });
+        // El owner supremo NUNCA puede ser muteado
+        if (isSupremeOwner(realVictim)) {
+            return professionalResponse(sock, chat, '❌ No se puede silenciar al Owner Supremo.', [sender], { quoted: m });
+        }
+
+        // Solo el owner puede silenciar a otros owners
+        if (isOwner(realVictim, config.owners) && !m.isOwner) {
+            return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a Owners.', [sender], { quoted: m });
+        }
+
+        // Un admin no puede silenciar a otro admin (solo owner puede)
+        const victimIsAdmin = isAdmin(participants, realVictim);
+        if (victimIsAdmin && !m.isOwner) {
+            return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a Administradores.', [sender], { quoted: m });
+        }
 
         const dbConfig = getGroupConfig(chat);
         const mutedUsers = dbConfig.mutedUsers || [];
