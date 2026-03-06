@@ -283,13 +283,29 @@ const group = {
             }
 
             // Múltiples campos de admin (diferentes versiones de Baileys)
-            const isAdmin = !!(
+            let isAdmin = !!(
                 bot.admin === 'admin' || 
                 bot.admin === 'superadmin' || 
                 bot.admin === true ||
                 bot.ismadmin === true || 
                 bot.isAdmin === true
             );
+
+            // AUTOPERCEPCIÓN: Si el campo admin es null/false, intentar una acción de admin para verificar
+            if (!isAdmin) {
+                try {
+                    logger.debug(`[botAdmin] Campo admin es ${bot.admin}, intentando verificación práctica...`);
+                    // Intentar obtener el código de invitación (solo admins pueden hacerlo)
+                    const inviteCode = await sock.groupInviteCode(chat);
+                    if (inviteCode) {
+                        isAdmin = true;
+                        logger.info(`[botAdmin] ✅ Verificación práctica exitosa: Bot SÍ es admin (código: ${inviteCode.substring(0, 10)}...)`);
+                    }
+                } catch (verifyError) {
+                    // Si falla, realmente no es admin
+                    logger.debug(`[botAdmin] Verificación práctica falló: ${verifyError.message}`);
+                }
+            }
 
             logger.info(`[botAdmin] Bot ${botJid}${botLid ? ` (${botLid})` : ''} -> ${isAdmin ? 'ADMIN ✅' : 'NOT ADMIN ❌'} (field: ${bot.admin})`);
             return isAdmin;
