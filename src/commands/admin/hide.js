@@ -19,43 +19,57 @@ module.exports = {
         const quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
 
         if (quoted) {
-            const types = Object.keys(quoted);
-            const mediaType = types.find(t => t.includes('Message') && t !== 'conversation' && t !== 'extendedTextMessage');
+            // Extraer el contenido real si es un mensaje de un solo uso o similar
+            let messageContent = quoted;
+            if (quoted.viewOnceMessageV2) messageContent = quoted.viewOnceMessageV2.message;
+            if (quoted.viewOnceMessage) messageContent = quoted.viewOnceMessage.message;
+            if (quoted.viewOnceMessageV2Extension) messageContent = quoted.viewOnceMessageV2Extension.message;
 
-            if (mediaType) {
-                // Es un mensaje multimedia
-                const messageContent = quoted[mediaType];
+            const types = Object.keys(messageContent);
+            const mediaKey = types.find(t => t.includes('Message') && t !== 'conversation' && t !== 'extendedTextMessage');
 
-                // Intentar descargar el contenido
+            if (mediaKey) {
+                const mediaObject = messageContent[mediaKey];
+
                 try {
                     const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
-                    const type = mediaType.replace('Message', '');
-                    const stream = await downloadContentFromMessage(messageContent, type === 'image' ? 'image' : type === 'video' ? 'video' : type === 'audio' ? 'audio' : 'document');
+
+                    // Mapeo correcto para descargar desde Baileys
+                    let downloadType = 'document';
+                    let sendType = 'document';
+
+                    if (mediaKey === 'imageMessage') { downloadType = 'image'; sendType = 'image'; }
+                    else if (mediaKey === 'videoMessage') { downloadType = 'video'; sendType = 'video'; }
+                    else if (mediaKey === 'audioMessage') { downloadType = 'audio'; sendType = 'audio'; }
+                    else if (mediaKey === 'stickerMessage') { downloadType = 'sticker'; sendType = 'sticker'; }
+                    else if (mediaKey === 'documentMessage') { downloadType = 'document'; sendType = 'document'; }
+
+                    const stream = await downloadContentFromMessage(mediaObject, downloadType);
                     let buffer = Buffer.from([]);
                     for await (const chunk of stream) {
                         buffer = Buffer.concat([buffer, chunk]);
                     }
 
                     attachment = {
-                        [type]: buffer,
-                        mimetype: messageContent.mimetype,
-                        fileName: messageContent.fileName || `hide_${Date.now()}`
+                        [sendType]: buffer,
+                        mimetype: mediaObject.mimetype,
+                        fileName: mediaObject.fileName || `hide_${Date.now()}`
                     };
 
-                    // El texto será el caption si existe
-                    text = text || messageContent.caption || '';
+                    // El texto será el caption si existe (y si el comando no tiene texto propio)
+                    text = text || mediaObject.caption || '';
                 } catch (e) {
                     console.error('Error downloading media for hide:', e);
                 }
             } else if (!text) {
-                // Es texto citado
-                text = quoted.conversation || quoted.extendedTextMessage?.text || '';
+                // Es texto citado simple
+                text = messageContent.conversation || messageContent.extendedTextMessage?.text || '';
             }
         }
 
         if (!text && !attachment) return professionalResponse(sock, chat, '⚠️ Escribe un mensaje o responde a uno.', [m.sender || m.key.participant], { quoted: m });
 
-        // Convertir LIDs a JIDs reales
+        // Convertir LIDs a JIDs reales para las menciones
         const mentions = meta.participants.map(p => {
             const participantId = p.id || p.lid;
             const realJid = resolveJid(participantId);
@@ -64,6 +78,7 @@ module.exports = {
 
         await professionalResponse(sock, chat, text, mentions, { attachment });
 
+        // Intentar borrar el comando original
         try { await sock.sendMessage(chat, { delete: m.key }); } catch (e) { }
     }
 };

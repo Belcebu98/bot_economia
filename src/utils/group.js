@@ -159,21 +159,21 @@ const group = {
     getMentionJid: (jid) => {
         if (!jid) return null;
         const raw = String(jid);
-        
+
         // Priorizar si ya es un JID válido
         if (raw.endsWith?.('@s.whatsapp.net')) return raw;
-        
+
         const resolved = resolveJid(raw);
         if (!resolved) return null;
-        
+
         // Si ya es un JID válido, devolverlo
         if (resolved.endsWith('@s.whatsapp.net')) return resolved;
         if (resolved.endsWith('@lid') || raw.endsWith('@lid')) return null;
-        
+
         // Si es un número limpio, formarlo como JID (@123 / 123)
         const clean = getCleanNumber(raw);
         if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
-        
+
         return null;
     },
 
@@ -212,7 +212,7 @@ const group = {
         // Priorizar números limpios siempre
         const clean = getCleanNumber(raw);
         if (clean.length >= 7) return `@${clean}`;
-        
+
         // Si eso no funciona, resolver y limpiar de nuevo
         const resolved = resolveJid(raw);
         const cleanResolved = getCleanNumber(resolved);
@@ -257,14 +257,14 @@ const group = {
         // Procesar mentions: usar getMentionJid para convertir a JID válido
         for (const m of (Array.isArray(mentions) ? mentions : [mentions])) {
             if (!m) continue;
-            
+
             // Intentar obtener JID válido
             let jid = getMentionJid(m);
             if (!jid) {
                 // Fallback: resolver directamente
                 jid = resolveJid(m);
             }
-            
+
             if (jid && jid.endsWith('@s.whatsapp.net')) {
                 resolvedMentions.push(jid);
             }
@@ -286,7 +286,12 @@ const group = {
 
         if (options.attachment) {
             Object.assign(content, options.attachment);
-            content.caption = content.text;
+            const mediaType = Object.keys(options.attachment).find(k => k !== 'mimetype' && k !== 'fileName' && k !== 'caption');
+
+            // Solo añadir caption si el tipo de media lo soporta
+            if (['image', 'video', 'document'].includes(mediaType)) {
+                content.caption = content.text;
+            }
             delete content.text;
         }
 
@@ -327,7 +332,7 @@ const group = {
             // Intentar mapear el PN del bot a LID
             const isComm = chat.includes('120363'); // Formato de comunidad
             let botLid = null;
-            
+
             if (isComm && global.db?.jidMap) {
                 // Buscar inverso: si existe un LID que mapea a este PN
                 for (const [lid, pn] of Object.entries(global.db.jidMap)) {
@@ -347,11 +352,11 @@ const group = {
                 // Intentar PN directo
                 if (pId === botJid) return true;
                 if (pId.split(':')[0] === botJid.split(':')[0]) return true;
-                
+
                 // Intentar LID si lo tenemos
                 if (botLid && pId === botLid) return true;
                 if (botLid && pId.split(':')[0] === botLid.split(':')[0]) return true;
-                
+
                 // Comparar números limpios (sin @, sin sufijos)
                 const pIdClean = pId.split('@')[0].split(':')[0];
                 const botClean = botJid.split('@')[0].split(':')[0];
@@ -367,10 +372,10 @@ const group = {
 
             // Múltiples campos de admin (diferentes versiones de Baileys)
             let isAdmin = !!(
-                bot.admin === 'admin' || 
-                bot.admin === 'superadmin' || 
+                bot.admin === 'admin' ||
+                bot.admin === 'superadmin' ||
                 bot.admin === true ||
-                bot.ismadmin === true || 
+                bot.ismadmin === true ||
                 bot.isAdmin === true
             );
 
@@ -419,7 +424,7 @@ module.exports = {
             const globalConf = getGlobalConfig();
             const extraOwners = globalConf.extraOwners || [];
             const clean = getCleanNumber(resolveJid(jid));
-            
+
             return extraOwners.some(owner => {
                 const ownerClean = getCleanNumber(owner);
                 return ownerClean === clean;
@@ -435,27 +440,27 @@ module.exports = {
      */
     getSafeJid: (id, participants = []) => {
         if (!id) return null;
-        
+
         const raw = String(id).trim();
         if (!raw) return null;
-        
+
         // Si es LID, resolver primero
         if (raw.endsWith('@lid')) {
             const resolved = resolveJid(raw);
             return resolved?.endsWith('@s.whatsapp.net') ? resolved : null;
         }
-        
+
         // Si ya es JID válido, retornar
         if (raw.endsWith('@s.whatsapp.net')) {
             return raw;
         }
-        
+
         // Si es número limpio, formatear
         const clean = raw.replace(/\D/g, '');
         if (clean.length >= 7 && clean.length <= 15) {
             return `${clean}@s.whatsapp.net`;
         }
-        
+
         return null;
     },
 
