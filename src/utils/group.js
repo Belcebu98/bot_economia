@@ -285,14 +285,16 @@ const group = {
         };
 
         if (options.attachment) {
-            Object.assign(content, options.attachment);
-            const mediaType = Object.keys(options.attachment).find(k => k !== 'mimetype' && k !== 'fileName' && k !== 'caption');
+            const mediaKey = Object.keys(options.attachment).find(k => k !== 'mimetype' && k !== 'fileName' && k !== 'caption');
 
-            // Solo añadir caption si el tipo de media lo soporta
-            if (['image', 'video', 'document'].includes(mediaType)) {
-                content.caption = content.text;
+            if (mediaKey) {
+                // Solo añadir caption si el tipo de media lo soporta
+                if (['image', 'video', 'document'].includes(mediaKey)) {
+                    content.caption = content.text;
+                }
+                delete content.text;
+                Object.assign(content, options.attachment);
             }
-            delete content.text;
         }
 
         return queue.enqueue(sock, chat, content, { quoted: options.quoted });
