@@ -35,7 +35,8 @@ class MessageQueue {
             const { sock, chat, content, options, resolve, reject } = this.queue.shift();
 
             try {
-                const isInstant = options.instant === true || process.env.FAST_RESPONSE === 'true';
+                const config = require('../config');
+                const isInstant = options.instant === true || process.env.FAST_RESPONSE === 'true' || config.performance?.fastResponse === true;
 
                 // 1. Simulación Humana (Solo si no es instantáneo)
                 if (!isInstant) {

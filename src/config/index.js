@@ -26,5 +26,8 @@ module.exports = {
     },
     mongodb: {
         uri: process.env.MONGO_URI || ''
+    },
+    performance: {
+        fastResponse: true // Respuestas instantáneas sin delays
     }
 };
