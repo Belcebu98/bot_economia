@@ -132,6 +132,7 @@ data.json
 yt-dlp.exe
 test_output.txt
 test_*
+!monitoring/scripts/test_monitoring.sh
 *.bak
 *-player-script.js
 check_new_url.js
