@@ -111,7 +111,23 @@ module.exports = async (sock, m) => {
                 if (isMuted || userGlobal.isGlobalMuted) {
                     // Owners pueden mutear a admins, así que borrar mensajes incluso si es admin
                     logger.info(`[MUTE DELETING] Usuario: ${realNum} (admin: ${admin}) en grupo: ${chat}`);
-                    await sock.sendMessage(chat, { delete: m.key }).catch(e => logger.error(`[MUTE DELETE ERROR] ${e.message}`));
+                    
+                    // Asegurar que el key tenga el formato correcto
+                    const deleteKey = {
+                        remoteJid: m.key.remoteJid || chat,
+                        fromMe: m.key.fromMe || false,
+                        id: m.key.id,
+                        participant: m.key.participant || sender
+                    };
+                    
+                    logger.debug(`[MUTE DELETE KEY] ${JSON.stringify(deleteKey)}`);
+                    
+                    try {
+                        await sock.sendMessage(chat, { delete: deleteKey });
+                        logger.info(`[MUTE DELETE] ✅ Mensaje borrado exitosamente`);
+                    } catch (e) {
+                        logger.error(`[MUTE DELETE ERROR] ${e.message}`);
+                    }
                     return true;
                 }
             } else if (isMuted) {
