@@ -236,7 +236,25 @@ function getGroupsContent() {
   }
 }
 
-function getDashboardContent(view = 'stats') {
+function getDashboardContent(view = 'all') {
+  if (view === 'all') {
+    // Dashboard completo con todas las secciones
+    return `${getStatsContent()}
+
+━━━━━━━━━━━━━━━━━━━━
+
+${getBansContent()}
+
+━━━━━━━━━━━━━━━━━━━━
+
+${getWarnsContent()}
+
+━━━━━━━━━━━━━━━━━━━━
+
+${getGroupsContent()}`;
+  }
+  
+  // Vista individual
   switch (view) {
     case 'stats': return getStatsContent();
     case 'bans': return getBansContent();
@@ -246,15 +264,18 @@ function getDashboardContent(view = 'stats') {
   }
 }
 
-function getKeyboard(currentView = 'stats') {
+function getKeyboard(currentView = 'all') {
   return {
     inline_keyboard: [
       [
-        { text: currentView === 'stats' ? '✓ 📊 Stats' : '📊 Stats', callback_data: 'dash:stats' },
-        { text: currentView === 'bans' ? '✓ 🚫 Bans' : '🚫 Bans', callback_data: 'dash:bans' },
-        { text: currentView === 'warns' ? '✓ ⚠️ Warns' : '⚠️ Warns', callback_data: 'dash:warns' }
+        { text: '🔄 Todo', callback_data: 'dash:all' }
       ],
       [
+        { text: currentView === 'stats' ? '✓ 📊 Stats' : '📊 Stats', callback_data: 'dash:stats' },
+        { text: currentView === 'bans' ? '✓ 🚫 Bans' : '🚫 Bans', callback_data: 'dash:bans' }
+      ],
+      [
+        { text: currentView === 'warns' ? '✓ ⚠️ Warns' : '⚠️ Warns', callback_data: 'dash:warns' },
         { text: currentView === 'groups' ? '✓ 📁 Groups' : '📁 Groups', callback_data: 'dash:groups' }
       ]
     ]
@@ -307,35 +328,36 @@ async function handleCallbackQuery(callbackQuery) {
   const { id: cbId, data, message } = callbackQuery;
   if (!message || !data.startsWith('dash:')) return;
 
-  const msgId = message.message_id;
-  const view = data.split(':')[1] || 'stats';
+  const view = data.split(':')[1] || 'all';
   const content = getDashboardContent(view);
   const keyboard = getKeyboard(view);
 
   try {
-    const result = await telegramRequest('editMessageText', {
+    // Enviar NUEVO mensaje en vez de editar
+    const result = await telegramRequest('sendMessage', {
       chat_id: TG_CHAT_ID,
-      message_id: msgId,
       text: content,
       parse_mode: 'HTML',
       reply_markup: keyboard
     });
 
-    if (result.ok) {
+    if (result.ok && result.result?.message_id) {
+      // Responder callback
       await telegramRequest('answerCallbackQuery', {
         callback_query_id: cbId,
-        text: `📊 ${view.toUpperCase()} actualizado`,
+        text: view === 'all' ? '🔄 Vista completa' : `📊 ${view.toUpperCase()}`,
         show_alert: false
       });
 
+      // Actualizar estado con el nuevo mensaje
       const state = getState();
       state.current_view = view;
-      state.msg_id = msgId;
+      state.msg_id = result.result.message_id;
       setState(state);
 
-      log(`✓ Callback: ${view}`);
+      log(`✓ Callback: ${view} (nuevo mensaje)`);
     } else {
-      throw new Error(result.description || 'Edit failed');
+      throw new Error(result.description || 'Send failed');
     }
   } catch (err) {
     log(`✗ Callback error: ${err.message}`);
@@ -381,27 +403,12 @@ async function pollUpdates() {
 
 async function updateDashboard() {
   const state = getState();
-  const view = state.current_view || 'stats';
+  const view = state.current_view || 'all';
   const content = getDashboardContent(view);
   const keyboard = getKeyboard(view);
 
   try {
-    if (state.msg_id) {
-      const result = await telegramRequest('editMessageText', {
-        chat_id: TG_CHAT_ID,
-        message_id: state.msg_id,
-        text: content,
-        parse_mode: 'HTML',
-        reply_markup: keyboard
-      });
-
-      if (result.ok) {
-        log('✓ Dashboard actualizado');
-        return;
-      }
-    }
-
-    // Crear nuevo mensaje
+    // Siempre enviar nuevo mensaje (no editar)
     const result = await telegramRequest('sendMessage', {
       chat_id: TG_CHAT_ID,
       text: content,
@@ -413,7 +420,9 @@ async function updateDashboard() {
       state.msg_id = result.result.message_id;
       state.current_view = view;
       setState(state);
-      log('✓ Dashboard creado');
+      log('✓ Dashboard actualizado (nuevo mensaje)');
+    } else {
+      log(`ERROR: sendMessage failed`);
     }
   } catch (err) {
     log(`✗ Update error: ${err.message}`);
