@@ -67,6 +67,16 @@ function setState(state) {
   fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 }
 
+// Sanitizar texto para Telegram (eliminar caracteres problemáticos)
+function sanitizeText(text) {
+  if (!text) return '';
+  return text
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+    .replace(/[\uD800-\uDFFF]/g, '')
+    .replace(/\uFFFD/g, '')
+    .trim();
+}
+
 // Conectar a BD
 let db;
 try {
@@ -157,8 +167,9 @@ function getBansContent() {
 
     let content = '<b>🚫 BANEADOS (últimos 10)</b>\n\n';
     bans.forEach((u, i) => {
-      const name = u.name ? u.name.substring(0, 30) : '(sin nombre)';
-      content += `${i + 1}. <code>${u.jid}</code>\n   ${name}\n`;
+      const rawName = u.name ? u.name.substring(0, 30) : '(sin nombre)';
+      const name = sanitizeText(rawName);
+      content += `${i + 1}. <code>${u.jid}</code>\n   ${name || '(sin nombre)'}\n`;
     });
     content += `\n📊 Total: <b>${bans.length}</b>`;
     return content;
@@ -181,8 +192,9 @@ function getWarnsContent() {
 
     let content = '<b>⚠️ TOP ADVERTENCIAS (top 10)</b>\n\n';
     warns.forEach((u, i) => {
-      const name = u.name ? u.name.substring(0, 25) : '(sin nombre)';
-      content += `${i + 1}. <b>${u.warn}x</b> ⚠️  ${name}\n`;
+      const rawName = u.name ? u.name.substring(0, 25) : '(sin nombre)';
+      const name = sanitizeText(rawName);
+      content += `${i + 1}. <b>${u.warn}x</b> ⚠️  ${name || '(sin nombre)'}\n`;
     });
     content += `\n📊 Total con warns: <b>${warns.length}</b>`;
     return content;
@@ -204,8 +216,9 @@ function getGroupsContent() {
 
     let content = '<b>📁 GRUPOS</b>\n\n';
     groups.forEach((g, i) => {
-      const subj = g.name ? g.name.substring(0, 40) : '(sin nombre)';
-      content += `${i + 1}. <b>${subj}</b>\n`;
+      const rawName = g.name ? g.name.substring(0, 40) : '(sin nombre)';
+      const subj = sanitizeText(rawName);
+      content += `${i + 1}. <b>${subj || '(sin nombre)'}</b>\n`;
     });
     content += `\n📊 Total: <b>${groups.length}</b>`;
     return content;
