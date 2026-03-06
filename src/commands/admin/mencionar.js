@@ -1,4 +1,5 @@
-const { getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getCachedMetadata, professionalResponse, getDisplayNumber } = require('../../utils/group');
+const { resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -19,12 +20,23 @@ module.exports = {
             customText = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '𝗘𝗟 𝗚𝗥𝗨𝗣𝗢 𝗘𝗦𝗧𝗔 𝗠𝗨𝗥𝗜𝗘𝗡𝗗𝗢 𝗛𝗔𝗕𝗟𝗔𝗥';
         }
 
-        const mentions = meta.participants.map(p => p.id).filter(id => id);
+        // Convertir LIDs a JIDs para menciones correctas
+        const mentions = meta.participants.map(p => {
+            const participantId = p.id || p.jid;
+            // Si es LID, resolver a JID real
+            const realJid = resolveJid(participantId);
+            // Si se resolvió a un JID válido (@s.whatsapp.net), usarlo; si no, intentar p.id
+            return realJid?.endsWith('@s.whatsapp.net') ? realJid : participantId;
+        }).filter(id => id);
 
         let text = `*${customText}*\n\n`;
         text += `╔ Bot - Invencibles\n`;
-        const { getDisplayNumber } = require('../../utils/group');
-        text += meta.participants.map(p => `╟ ${getDisplayNumber(p.id, meta.participants)}`).join('\n');
+        text += meta.participants.map(p => {
+            const participantId = p.id || p.jid;
+            const realJid = resolveJid(participantId);
+            const displayJid = realJid?.endsWith('@s.whatsapp.net') ? realJid : participantId;
+            return `╟ ${getDisplayNumber(displayJid, meta.participants)}`;
+        }).join('\n');
         text += `\n╚ Bot - Invencibles`;
 
         await professionalResponse(sock, chat, text, mentions, { quoted: m });
