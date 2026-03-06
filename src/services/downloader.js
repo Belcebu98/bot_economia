@@ -117,16 +117,16 @@ async function playYouTube(query, downloadRequested = true) {
                             '-o', tmpFile, video.url
                         ], (error) => {
                             if (error) {
-                                console.log('[yt-dlp] Error:', error.message);
+                                logger.debug('[yt-dlp] Error: ' + error.message);
                                 return reject(new Error("Local Block"));
                             }
                             resolve(true);
                         });
                     });
                     success = true;
-                    console.log('[✓] Descarga exitosa con yt-dlp local');
+                    logger.debug('[yt-dlp] Descarga exitosa');
                 } catch (e) {
-                    console.log('[yt-dlp] Falló, intentando APIs...');
+                    logger.debug('[yt-dlp] Falló, intentando APIs...');
                 }
 
                 // NIVEL 2: APIs de Respaldo (Más APIs y mejor logging)
@@ -142,8 +142,6 @@ async function playYouTube(query, downloadRequested = true) {
 
                     for (const api of apis) {
                         try {
-                            console.log(`[API] Intentando ${api.name}...`);
-                            
                             let res;
                             if (api.method === 'POST') {
                                 res = await axios.post(api.url, api.body || { url: video.url }, { headers, timeout: 20000 });
@@ -153,15 +151,14 @@ async function playYouTube(query, downloadRequested = true) {
                             
                             const dl = api.getLink(res.data);
                             if (dl) {
-                                console.log(`[${api.name}] Link obtenido, descargando...`);
                                 const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 40000 });
                                 fs.writeFileSync(tmpFile, Buffer.from(audioRes.data));
                                 success = true;
-                                console.log(`[✓] Descarga exitosa con ${api.name}`);
+                                logger.debug(`[${api.name}] Descarga exitosa`);
                                 break;
                             }
                         } catch (e) {
-                            console.log(`[${api.name}] Falló:`, e.message);
+                            logger.debug(`[${api.name}] Falló: ${e.message}`);
                         }
                     }
                 }

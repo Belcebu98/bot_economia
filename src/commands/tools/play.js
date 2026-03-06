@@ -93,7 +93,7 @@ module.exports = {
             await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
 
         } catch (error) {
-            console.error("[Play Command Error]:", error);
+            logger.error(`[Play Command Error]: ${error.message}`);
             await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
             await professionalResponse(sock, m.key.remoteJid, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [sender], { quoted: m });
         }

@@ -62,7 +62,7 @@ async function generateTextResponse(prompt) {
 
         throw new Error('SDK_MISSING: No hay SDK de Gemini instalado (@google/genai o @google/generative-ai).');
     } catch (error) {
-        console.error('[AI Error - Text]:', error);
+        logger.debug('[AI Error - Text]: ' + error.message);
         // Fallback dinámico si el modelo no está disponible
         if (GoogleGenAI && (error.message?.includes('not found') || error.message?.includes('404'))) {
             const ai = getAIClient();
@@ -94,7 +94,7 @@ async function generateVisionResponse(prompt, buffer, mimeType) {
 
         return response.text;
     } catch (error) {
-        console.error('[AI Error - Vision]:', error);
+        logger.debug('[AI Error - Vision]: ' + error.message);
         throw error;
     }
 }
@@ -120,7 +120,7 @@ async function generateImage(prompt) {
 
         throw new Error("No se generó ninguna imagen en la respuesta.");
     } catch (error) {
-        console.error('[AI Error - ImageGen]:', error);
+        logger.debug('[AI Error - ImageGen]: ' + error.message);
         throw error;
     }
 }

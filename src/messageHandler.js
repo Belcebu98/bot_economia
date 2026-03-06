@@ -221,7 +221,7 @@ async function processSingleMessage(sock, m, type, commands) {
                     await command.execute(sock, m, args);
                 } catch (e) {
                     logger.error(`[EXEC ERROR] Comando "${name}" falló: ${e.message}`);
-                    console.error(e);
+                    logger.debug(e.stack);
                     await professionalResponse(sock, chat, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
                 }
             } else {
