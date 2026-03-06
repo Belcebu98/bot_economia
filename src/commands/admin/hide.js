@@ -1,4 +1,5 @@
 const { getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { resolveJid } = require('../../utils/db');
 
 module.exports = {
     name: 'hide',
@@ -19,7 +20,12 @@ module.exports = {
         }
         if (!text) return professionalResponse(sock, chat, '⚠️ Escribe un mensaje o responde a uno.', [m.sender || m.key.participant], { quoted: m });
 
-        const mentions = meta.participants.map(p => p.id || p.lid);
+        // Convertir LIDs a JIDs reales
+        const mentions = meta.participants.map(p => {
+            const participantId = p.id || p.lid;
+            const realJid = resolveJid(participantId);
+            return realJid?.endsWith('@s.whatsapp.net') ? realJid : participantId;
+        }).filter(id => id);
         await professionalResponse(sock, chat, text, mentions, {});
 
         try { await sock.sendMessage(chat, { delete: m.key }); } catch (e) { }

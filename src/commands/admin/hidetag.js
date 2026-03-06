@@ -1,4 +1,5 @@
 const { getCachedMetadata, professionalResponse, getDisplayNumber } = require('../../utils/group');
+const { resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -19,8 +20,12 @@ module.exports = {
         const userMsg = args.join(' ') || '';
         const mentions = [];
 
+        // Convertir LIDs a JIDs reales
         participants.forEach(p => {
-            if (p.id) mentions.push(p.id);
+            const participantId = p.id || p.lid;
+            const realJid = resolveJid(participantId);
+            const finalJid = realJid?.endsWith('@s.whatsapp.net') ? realJid : participantId;
+            if (finalJid) mentions.push(finalJid);
         });
 
         // HideTag no lista los números en el texto, solo los mete en mentions
