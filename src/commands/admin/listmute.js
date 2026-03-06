@@ -33,13 +33,19 @@ module.exports = {
         if (usersToDisplay.length === 0) {
             content = 'No hay usuarios silenciados en este grupo.';
         } else {
-            // Generar contenido con los números resueltos a PN (@numero)
+            // Generar contenido con los números procesados (convertir a JID seguro primero)
             content = usersToDisplay
-                .map(num => `${getDisplayNumber(num + '@s.whatsapp.net', participants)}`)
+                .map(num => {
+                    const validJid = num.endsWith('@s.whatsapp.net') ? num : num + '@s.whatsapp.net';
+                    return getDisplayNumber(validJid, participants);
+                })
                 .sort()
                 .join('\n');
 
-            mentions = usersToDisplay.map(num => num + '@s.whatsapp.net');
+            // Menciones con validación de formato
+            mentions = usersToDisplay
+                .map(num => num.endsWith('@s.whatsapp.net') ? num : num + '@s.whatsapp.net')
+                .filter(jid => jid.endsWith('@s.whatsapp.net'));
         }
 
         // Limitar menciones para evitar excesos visuales

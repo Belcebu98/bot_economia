@@ -428,6 +428,37 @@ module.exports = {
             return false;
         }
     },
+
+    /**
+     * Obtener JID seguro y validado
+     * Convierte LIDs, números o JIDs en formato @s.whatsapp.net garantizado
+     */
+    getSafeJid: (id, participants = []) => {
+        if (!id) return null;
+        
+        const raw = String(id).trim();
+        if (!raw) return null;
+        
+        // Si es LID, resolver primero
+        if (raw.endsWith('@lid')) {
+            const resolved = resolveJid(raw);
+            return resolved?.endsWith('@s.whatsapp.net') ? resolved : null;
+        }
+        
+        // Si ya es JID válido, retornar
+        if (raw.endsWith('@s.whatsapp.net')) {
+            return raw;
+        }
+        
+        // Si es número limpio, formatear
+        const clean = raw.replace(/\D/g, '');
+        if (clean.length >= 7 && clean.length <= 15) {
+            return `${clean}@s.whatsapp.net`;
+        }
+        
+        return null;
+    },
+
     isOwner,
     isAdmin,
     botAdmin: group.botAdmin

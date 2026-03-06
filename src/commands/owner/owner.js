@@ -1,5 +1,5 @@
 const { updateGlobalConfig, getGlobalConfig, resolveJid } = require('../../utils/db');
-const { isSupremeOwner, isExtraOwner, getCleanNumber, getTarget, professionalResponse } = require('../../utils/group');
+const { isSupremeOwner, isExtraOwner, getCleanNumber, getTarget, professionalResponse, getDisplayNumber } = require('../../utils/group');
 
 module.exports = {
     name: 'owner',
@@ -23,19 +23,28 @@ module.exports = {
             const envOwners = (process.env.OWNER_NUMBER || "").split(',').filter(o => o.trim());
 
             let text = `👑 *Lista de Owners*\n\n`;
-            text += `⭐ *Supremo:* @${getCleanNumber(envOwners[0] || "")}\n`;
+            if (envOwners.length > 0) {
+                text += `⭐ *Supremo:* ${getDisplayNumber(envOwners[0] + '@s.whatsapp.net' || "@Desconocido")}\n`;
+            }
 
             if (envOwners.length > 1) {
                 text += `📝 *Configuración (.env):*\n`;
-                envOwners.slice(1).forEach(o => text += `- @${getCleanNumber(o)}\n`);
+                envOwners.slice(1).forEach(o => text += `- ${getDisplayNumber(o + '@s.whatsapp.net' || "@usuario")}\n`);
             }
 
             if (extras.length > 0) {
                 text += `\n💾 *Extra Owners:*\n`;
-                extras.forEach(o => text += `- @${getCleanNumber(o)}\n`);
+                extras.forEach(o => text += `- ${getDisplayNumber(o + '@s.whatsapp.net' || "@usuario")}\n`);
             }
 
-            return professionalResponse(sock, chat, text, [...envOwners, ...extras].map(o => getCleanNumber(o) + '@s.whatsapp.net'), { quoted: m });
+            const mentions = [...envOwners, ...extras]
+                .map(o => {
+                    const clean = getCleanNumber(o);
+                    return clean.length >= 7 ? clean + '@s.whatsapp.net' : null;
+                })
+                .filter(Boolean);
+
+            return professionalResponse(sock, chat, text, mentions, { quoted: m });
         }
 
         // Para añadir o borrar, solo el Supremo tiene poder total

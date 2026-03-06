@@ -1,6 +1,6 @@
 const Database = require('better-sqlite3');
 const path = require('path');
-const { isSupremeOwner, professionalResponse } = require('../../utils/group');
+const { isSupremeOwner, professionalResponse, getDisplayNumber } = require('../../utils/group');
 const { resolveJid, getCleanNumber } = require('../../utils/resolver');
 const style = require('../../utils/style');
 const logger = require('../../utils/logger');
@@ -56,7 +56,9 @@ module.exports = {
                     examples.forEach((u, i) => {
                         const jidStatus = u.jid ? '✅' : '❌';
                         const lidStatus = u.lid ? '✅' : '❌';
-                        text += `${i + 1}. ${u.name || u.jid || u.lid} | LID ${lidStatus} | JID ${jidStatus}\n`;
+                        // Mostrar el nombre si existe, sino el JID procesado, sino el LID procesado
+                        const displayVal = u.name ? u.name : (u.jid ? getDisplayNumber(u.jid) : getDisplayNumber(u.lid));
+                        text += `${i + 1}. ${displayVal} | LID ${lidStatus} | JID ${jidStatus}\n`;
                     });
                 }
 

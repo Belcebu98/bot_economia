@@ -29,7 +29,13 @@ module.exports = {
         }
 
         // 3. Elegir pareja aleatoria
-        const subjectB = potentialPartners[Math.floor(Math.random() * potentialPartners.length)].id;
+        const partnerObj = potentialPartners[Math.floor(Math.random() * potentialPartners.length)];
+        const subjectB = partnerObj.id || partnerObj.jid || partnerObj.lid;
+        
+        if (!subjectB) {
+            return professionalResponse(sock, chat, '⚠️ Error al seleccionar pareja. Intenta de nuevo.', [sender], { quoted: m });
+        }
+
         const percentage = Math.floor(Math.random() * 101);
 
         let comment = '';

@@ -34,10 +34,16 @@ module.exports = {
         let list = '';
 
         top10.forEach((p, i) => {
-            const jid = p.id || p.jid || p.lid || "";
-            const candidate = jid.includes('@') ? jid : getCleanNumber(jid) + '@s.whatsapp.net';
-            const pn = resolveJid(candidate);
-            if (pn.endsWith('@s.whatsapp.net')) mentions.push(pn);
+            const validJid = p.jid || p.id;
+            if (!validJid) return;
+            
+            let jid = validJid;
+            if (!jid.includes('@')) {
+                jid = getCleanNumber(jid) + '@s.whatsapp.net';
+            }
+            
+            const pn = resolveJid(jid);
+            if (pn && pn.endsWith('@s.whatsapp.net')) mentions.push(pn);
             list += `┃ ${i + 1}. ${getDisplayNumber(pn, participants)}\n`;
         });
 
