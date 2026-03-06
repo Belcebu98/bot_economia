@@ -84,7 +84,27 @@ function getStatsContent() {
     const groups = db.prepare('SELECT COUNT(DISTINCT id) as count FROM groups_v2').get() || {};
     const bans = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE ban = 1').get() || {};
     const warns = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE warn > 0').get() || {};
-    const mutes = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE (mutedUsers IS NOT NULL AND mutedUsers != \'\')').get() || {};
+    
+    // Contar usuarios muteados parseando el JSON de mutedUsers en groups_v2
+    let mutedCount = 0;
+    try {
+      const mutedGroups = db.prepare('SELECT mutedUsers FROM groups_v2 WHERE mutedUsers IS NOT NULL').all() || [];
+      const mutedSet = new Set();
+      mutedGroups.forEach(row => {
+        try {
+          const arr = JSON.parse(row.mutedUsers || '[]');
+          if (Array.isArray(arr)) {
+            arr.forEach(jid => mutedSet.add(jid));
+          }
+        } catch (e) {
+          // ignore parse errors
+        }
+      });
+      mutedCount = mutedSet.size;
+    } catch (e) {
+      // fallback
+      mutedCount = 0;
+    }
 
     let cpu = 0, mem = 0;
     try {
@@ -109,7 +129,7 @@ function getStatsContent() {
 📁 Grupos: <b>${groups.count || 0}</b>
 🚫 Baneados: <b>${bans.count || 0}</b>
 ⚠️ Con warns: <b>${warns.count || 0}</b>
-🔇 Muteados: <b>${mutes.count || 0}</b>
+🔇 Muteados: <b>${mutedCount}</b>
 
 ⚙️ <b>Sistema:</b>
   CPU: <b>${cpu}%</b>
