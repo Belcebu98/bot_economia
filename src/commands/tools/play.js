@@ -13,13 +13,13 @@ module.exports = {
             return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*', [sender], { quoted: m });
         }
 
-        const wantsAudio = args[0].toLowerCase() === 'audio';
-
-        // Si el usuario puso !play audio, sacamos la palabra "audio" de la búsqueda real
-        const cleanArgs = wantsAudio ? args.slice(1) : args;
+        // NUEVA LÓGICA: Por defecto siempre descarga (true)
+        // Solo si el primer arg es "info" entonces NO descarga (false)
+        const onlyInfo = args[0].toLowerCase() === 'info';
+        const cleanArgs = onlyInfo ? args.slice(1) : args;
 
         if (!cleanArgs.length) {
-            return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*\nPara descargar: *.play audio My Universe*', [sender], { quoted: m });
+            return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*\nPara solo info: *.play info My Universe*', [sender], { quoted: m });
         }
 
         const query = cleanArgs.join(' ');
@@ -27,11 +27,21 @@ module.exports = {
 
         try {
             const fs = require('fs');
-            const result = await playYouTube(query, wantsAudio);
+            // TRUE = descarga siempre, excepto si pusieron "info"
+            const result = await playYouTube(query, !onlyInfo);
 
             const sectionTitle = 'YOUTUBE MUSIC';
             const downloadNotice = result.downloadError ? `\n\n${result.downloadError}` : '';
-            const footerText = wantsAudio && result.tmpFilePath ? `✅ Archivo MP3 Enviado` : `💡 Bajar MP3: *.play audio ${query}*`;
+            
+            // Nuevo footer: Si no pidió solo info y se descargó, mostrar que se enviará
+            let footerText = '';
+            if (onlyInfo) {
+                footerText = `💡 Descargar: *.play ${query}*`;
+            } else if (result.tmpFilePath) {
+                footerText = `✅ Enviando Audio MP3...`;
+            } else if (result.downloadError) {
+                footerText = `⚠️ No se pudo descargar`;
+            }
 
             const caption = style.section(
                 sectionTitle,
@@ -68,8 +78,8 @@ module.exports = {
             // Enviar respuesta profesional (Información + Link)
             await professionalResponse(sock, m.key.remoteJid, caption, [sender], options);
 
-            // Si se descargó con éxito, enviar el audio
-            if (wantsAudio && result.tmpFilePath) {
+            // Si se descargó con éxito, enviar el audio (ahora por defecto siempre, excepto si pusieron "info")
+            if (!onlyInfo && result.tmpFilePath) {
                 const audioBuffer = fs.readFileSync(result.tmpFilePath);
                 fs.unlinkSync(result.tmpFilePath);
 

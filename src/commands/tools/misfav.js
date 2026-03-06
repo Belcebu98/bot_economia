@@ -6,9 +6,9 @@ module.exports = {
     aliases: ['favs', 'misfavoritos', 'favoritos'],
     description: 'Muestra tus stickers favoritos y paquetes',
     async execute(sock, m, args) {
-        const userId = m.sender.split('@')[0];
-        const packs = User.getStickerPacks(userId);
-        const favorites = User.getFavoriteStickersList(userId);
+        const userJid = m.sender;
+        const packs = User.getStickerPacks(userJid);
+        const favorites = User.getFavoriteStickersList(userJid);
 
         // Mostrar paquetes si no hay argumentos
         if (args.length === 0) {
