@@ -61,6 +61,134 @@ function parseLimit(text, def = 15, max = 50) {
   return Math.min(Math.floor(n), max);
 }
 
+function buildHelp() {
+  return [
+    '🤖 <b>Bot Monitoring WhatsApp</b>',
+    '',
+    '<b>📊 Estadísticas:</b>',
+    '• <code>/stats</code> - resumen general del bot',
+    '',
+    '<b>👥 Grupos:</b>',
+    '• <code>/groups [n]</code> - listar grupos (def: 15, max: 50)',
+    '• <code>/grup nombre</code> - ver detalles de un grupo',
+    '',
+    '<b>🚫 Moderación:</b>',
+    '• <code>/bans [n]</code> - usuarios baneados',
+    '• <code>/warns [n]</code> - top usuarios con warns',
+    '• <code>/mutes [n]</code> - usuarios muteados',
+    '',
+    '<b>Ejemplos:</b>',
+    '<code>/groups 20</code> - ver 20 grupos',
+    '<code>/grup Administradores</code> - info del grupo',
+    '<code>/bans 10</code> - ver 10 baneados'
+  ].join('\n');
+}
+
+function buildStats(db) {
+  console.log(`  [buildStats] Querying database...`);
+  const users = db.prepare("SELECT COUNT(DISTINCT jid) c FROM users_v2 WHERE jid IS NOT NULL AND jid <> ''").get().c;
+  const groups = db.prepare('SELECT COUNT(*) c FROM groups_v2').get().c;
+  const bans = db.prepare('SELECT COUNT(*) c FROM users_v2 WHERE ban = 1').get().c;
+  const warns = db.prepare('SELECT COALESCE(SUM(warn),0) c FROM users_v2').get().c;
+  const mutedRows = db.prepare("SELECT mutedUsers FROM groups_v2 WHERE mutedUsers IS NOT NULL AND mutedUsers <> ''").all();
+  const muted = mutedRows.reduce((acc, row) => {
+    try {
+      const arr = JSON.parse(row.mutedUsers || '[]');
+      return acc + (Array.isArray(arr) ? arr.length : 0);
+    } catch {
+      return acc;
+    }
+  }, 0);
+
+  console.log(`  [buildStats] Users: ${users}, Groups: ${groups}, Bans: ${bans}, Mutes: ${muted}, Warns: ${warns}`);
+
+  return [
+    '📊 <b>Resumen rápido</b>',
+    `👥 Usuarios: <code>${users}</code>`,
+    `👨‍👩‍👧‍👦 Grupos: <code>${groups}</code>`,
+    `🚫 Baneados: <code>${bans}</code>`,
+    `🔇 Muteados activos: <code>${muted}</code>`,
+    `🧯 Warns totales: <code>${warns}</code>`
+  ].join('\n');
+}
+
+function buildBans(db, limit) {
+  console.log(`  [buildBans] Limit: ${limit}`);
+  const rows = db.prepare(`
+    SELECT jid, name, warn, countMsg
+    FROM users_v2
+    WHERE ban = 1
+    ORDER BY warn DESC, countMsg DESC
+    LIMIT ?
+  `).all(limit);
+
+  console.log(`  [buildBans] Found: ${rows.length} bans`);
+  if (!rows.length) return '✅ <b>No hay usuarios baneados.</b>';
+
+  const lines = rows.map((r, i) => {
+    const who = esc(r.name || numFromJid(r.jid));
+    return `${i + 1}. ${who} · ${numFromJid(r.jid)} · warns:<code>${r.warn || 0}</code>`;
+  });
+
+  return [`🚫 <b>Baneados (${rows.length})</b>`, '', ...lines].join('\n');
+}
+
+function buildWarns(db, limit) {
+  console.log(`  [buildWarns] Limit: ${limit}`);
+  const rows = db.prepare(`
+    SELECT jid, name, warn
+    FROM users_v2
+    WHERE warn > 0
+    ORDER BY warn DESC, countMsg DESC
+    LIMIT ?
+  `).all(limit);
+
+  console.log(`  [buildWarns] Found: ${rows.length} warns`);
+  if (!rows.length) return '✅ <b>No hay warns activos.</b>';
+
+  const lines = rows.map((r, i) => {
+    const who = esc(r.name || numFromJid(r.jid));
+    return `${i + 1}. ${who} · ${numFromJid(r.jid)} · warns:<code>${r.warn}</code>`;
+  });
+
+  return [`🧯 <b>Top warns (${rows.length})</b>`, '', ...lines].join('\n');
+}
+
+function buildMutes(db, limit) {
+  console.log(`  [buildMutes] Limit: ${limit}`);
+  const groups = db.prepare(`
+    SELECT id, name, mutedUsers
+    FROM groups_v2
+    WHERE mutedUsers IS NOT NULL AND mutedUsers <> ''
+  `).all();
+
+  const items = [];
+  for (const g of groups) {
+    let arr = [];
+    try { arr = JSON.parse(g.mutedUsers || '[]'); } catch { arr = []; }
+    if (!Array.isArray(arr) || !arr.length) continue;
+    for (const jid of arr) {
+      items.push({
+        jid,
+        group: g.name || g.id || 'Grupo'
+      });
+    }
+  }
+
+  console.log(`  [buildMutes] Found: ${items.length} mutes`);
+  if (!items.length) return '✅ <b>No hay muteados activos.</b>';
+
+  const top = items.slice(0, limit);
+  const lines = top.map((x, i) => `${i + 1}. ${numFromJid(x.jid)} · <i>${esc(x.group)}</i>`);
+
+  return [
+    `🔇 <b>Muteados (${items.length} total)</b>`,
+    `<i>Mostrando ${top.length}</i>`,
+    '',
+    ...lines
+  ].join('\n');
+}
+
 function buildGroupInfo(db, groupName) {
   console.log(`  [buildGroupInfo] Searching for: "${groupName}"`);
   const row = db.prepare(`
@@ -134,7 +262,11 @@ function routeCommand(db, text) {
   
   if (cmd.startsWith('/help') || cmd.startsWith('/start')) {
     console.log(`  [routeCommand] → /help matched`);
-    return '🤖 <b>Comandos Monitoring</b>\n\n• <code>/groups</code>\n• <code>/grup nombre</code>';
+    return buildHelp();
+  }
+  if (cmd.startsWith('/stats')) {
+    console.log(`  [routeCommand] → /stats matched`);
+    return buildStats(db);
   }
   if (cmd.startsWith('/groups')) {
     console.log(`  [routeCommand] → /groups matched`);
@@ -144,6 +276,18 @@ function routeCommand(db, text) {
     const groupName = String(text || '').slice(6).trim();
     console.log(`  [routeCommand] → /grup matched, name: "${groupName}"`);
     return groupName ? buildGroupInfo(db, groupName) : '❌ <b>Uso:</b> <code>/grup nombre</code>';
+  }
+  if (cmd.startsWith('/bans') || cmd.startsWith('/banlist')) {
+    console.log(`  [routeCommand] → /bans matched`);
+    return buildBans(db, parseLimit(text));
+  }
+  if (cmd.startsWith('/warns')) {
+    console.log(`  [routeCommand] → /warns matched`);
+    return buildWarns(db, parseLimit(text));
+  }
+  if (cmd.startsWith('/mutes')) {
+    console.log(`  [routeCommand] → /mutes matched`);
+    return buildMutes(db, parseLimit(text));
   }
   
   console.log(`  [routeCommand] → No match`);
