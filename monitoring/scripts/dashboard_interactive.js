@@ -106,22 +106,24 @@ function getStatsContent() {
       mutedCount = 0;
     }
 
-    let cpu = 0, mem = 0;
+    let cpu = 0, mem = 0, status = '❓';
     try {
       const { execSync } = require('child_process');
-      const pm2_out = execSync('pm2 list --no-header --format json 2>/dev/null || echo "[]"', { encoding: 'utf8' });
+      const pm2_out = execSync('pm2 jlist 2>/dev/null || echo "[]"', { encoding: 'utf8', timeout: 3000 });
       const pm2_data = JSON.parse(pm2_out);
       const bot = pm2_data.find(p => p.name === 'bot-wa');
-      if (bot && bot.monit) {
-        cpu = bot.monit.cpu || 0;
-        mem = Math.round((bot.monit.memory || 0) / 1048576);
+      if (bot) {
+        cpu = bot.monit?.cpu || 0;
+        mem = Math.round((bot.monit?.memory || 0) / 1048576);
+        status = bot.pm2_env?.status === 'online' ? '🟢' : '🔴';
       }
     } catch (e) {
       // PM2 no disponible, ok
+      status = '❓';
     }
 
     const now = new Date();
-    const timeStr = now.toLocaleTimeString('es-ES');
+    const timeStr = now.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     return `<b>📊 ESTADÍSTICAS DEL BOT</b>
 
@@ -131,7 +133,7 @@ function getStatsContent() {
 ⚠️ Con warns: <b>${warns.count || 0}</b>
 🔇 Muteados: <b>${mutedCount}</b>
 
-⚙️ <b>Sistema:</b>
+⚙️ <b>Sistema:</b> ${status}
   CPU: <b>${cpu}%</b>
   RAM: <b>${mem}MB</b>
 
