@@ -1,7 +1,7 @@
 const { playYouTube } = require('../../services/downloader');
 const { professionalResponse } = require("../../utils/group");
 const style = require("../../utils/style");
-const logger = require("../../utils/logger");
+const { logger } = require("../../utils/logger");
 
 module.exports = {
     name: 'play',
