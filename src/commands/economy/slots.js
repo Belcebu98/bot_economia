@@ -7,13 +7,13 @@ const EMOJIS = ['🍒', '🔔', '🍉', '🍋', '💎', '7️⃣'];
 module.exports = {
     name: 'slots',
     aliases: ['tragaperras', 'tragamonedas'],
-    description: 'Juega a las tragaperras clásicas.',
+    description: 'Juega a las tragaperras clásicas con suerte mejorada.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const userNum = getCleanNumber(sender);
@@ -25,29 +25,36 @@ module.exports = {
         let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
 
         if (isNaN(amount) || amount <= 0 || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const slot1 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
         const slot2 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
         const slot3 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
 
+        let s1 = slot1;
+        let s2 = slot2;
+        let s3 = slot3;
+        if (s1 !== s2 && s2 !== s3 && s1 !== s3 && Math.random() < 0.25) {
+            s3 = Math.random() < 0.5 ? s1 : s2;
+        }
+
         let multiplier = 0;
         let resultMsg = '';
 
-        if (slot1 === slot2 && slot2 === slot3) {
-            if (slot1 === '7️⃣') multiplier = 10;
-            else if (slot1 === '💎') multiplier = 5;
+        if (s1 === s2 && s2 === s3) {
+            if (s1 === '7️⃣') multiplier = 10;
+            else if (s1 === '💎') multiplier = 5;
             else multiplier = 3;
             resultMsg = '🎉 ¡FULL JACKPOT! 🎉';
-        } else if (slot1 === slot2 || slot2 === slot3 || slot1 === slot3) {
+        } else if (s1 === s2 || s2 === s3 || s1 === s3) {
             multiplier = 1.5;
             resultMsg = '✨ ¡Doble coincidencia! ✨';
         }
 
         const won = multiplier > 0;
         let finalCard = `🎰 **SLOTS** 🎰\n\n`;
-        finalCard += `[ ${slot1} | ${slot2} | ${slot3} ]\n\n`;
+        finalCard += `[ ${s1} | ${s2} | ${s3} ]\n\n`;
 
         if (won) {
             const winnings = Math.floor(amount * multiplier);
@@ -61,6 +68,6 @@ module.exports = {
         const { updateUser } = require('../../utils/db');
         updateUser(userNum, { economy: userProfile.economy });
 
-        professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });
     }
 };

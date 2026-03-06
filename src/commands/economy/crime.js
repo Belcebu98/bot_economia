@@ -72,7 +72,16 @@ module.exports = {
                         frase = "Intentaste un atraco pero resbalaste con una cáscara de plátano. Perdiste {M} 🪙 en la huida.";
                         coins = Math.floor(coins / 2);
                     }
-                    userObj.economy.wallet = Math.max(0, userObj.economy.wallet - coins);
+
+                    // Suerte extra: posibilidad de recuperar y convertir fracaso en éxito parcial
+                    if (Math.random() < 0.35) {
+                        fail = false;
+                        coins = Math.floor(coins * 0.7);
+                        frase = "Escapaste por los pelos y aun así conseguiste botín de {M} 🪙";
+                        userObj.economy.wallet += coins;
+                    } else {
+                        userObj.economy.wallet = Math.max(0, userObj.economy.wallet - coins);
+                    }
                 } else {
                     // Éxito
                     userObj.economy.wallet += coins;
@@ -90,6 +99,6 @@ module.exports = {
             }
         );
 
-        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m, instant: true }).catch(() => { });
     }
 };

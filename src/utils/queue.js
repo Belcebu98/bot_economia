@@ -35,14 +35,13 @@ class MessageQueue {
             const { sock, chat, content, options, resolve, reject } = this.queue.shift();
 
             try {
-                const isInstant = options.instant === true;
+                const isInstant = options.instant === true || process.env.FAST_RESPONSE === 'true';
 
                 // 1. Simulación Humana (Solo si no es instantáneo)
-                if (options.quoted?.key) {
-                    sock.readMessages([options.quoted.key]).catch(() => { });
-                }
-
                 if (!isInstant) {
+                    if (options.quoted?.key) {
+                        sock.readMessages([options.quoted.key]).catch(() => { });
+                    }
                     sock.sendPresenceUpdate('composing', chat).catch(() => { });
                     // 2. Delay aleatorio mínimo (solo para evitar colisión de sockets puros)
                     const delayMs = Math.floor(Math.random() * (this.maxDelay - this.minDelay + 1)) + this.minDelay;
