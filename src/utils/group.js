@@ -93,16 +93,53 @@ const group = {
      * Obtiene el JID objetivo de un mensaje (mencionado, citado o remitente).
      */
     getTarget: (m, args = []) => {
-        if (args[0]?.replace(/\D/g, '').length >= 10) {
-            return args[0].replace(/\D/g, '') + '@s.whatsapp.net';
+        const normalize = (value) => {
+            if (!value) return null;
+            const raw = String(value).trim();
+            if (!raw) return null;
+
+            // JID explícito
+            if (raw.includes('@')) {
+                const resolved = resolveJid(raw);
+                if (resolved) return resolved;
+            }
+
+            // @numero o numero plano
+            const clean = raw.replace(/[^\d]/g, '');
+            if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
+
+            return null;
+        };
+
+        const parseBodyArgs = () => {
+            const body = (m?.body || '').trim();
+            if (!body) return [];
+            const parts = body.split(/\s+/);
+            return parts.length > 1 ? parts.slice(1) : [];
+        };
+
+        // 1) Mención directa (prioridad máxima)
+        const mentioned = m?.mentioned?.[0]
+            || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+        const mentionedTarget = normalize(mentioned);
+        if (mentionedTarget) return mentionedTarget;
+
+        // 2) Usuario citado/reply
+        const quoted = m?.quoted?.sender
+            || m?.message?.extendedTextMessage?.contextInfo?.participant;
+        const quotedTarget = normalize(quoted);
+        if (quotedTarget) return quotedTarget;
+
+        // 3) Argumentos del comando (.comando @123 / .comando 123 / .comando 123@s.whatsapp.net)
+        const sourceArgs = (Array.isArray(args) && args.length > 0) ? args : parseBodyArgs();
+        for (const arg of sourceArgs) {
+            const argTarget = normalize(arg);
+            if (argTarget) return argTarget;
         }
-        const quoted = m.message?.extendedTextMessage?.contextInfo?.participant;
-        if (quoted) return quoted;
 
-        const mention = m.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
-        if (mention) return mention;
-
-        return m.sender || m.key.participant || m.participant;
+        // 4) Fallback: remitente
+        return normalize(m?.sender || m?.key?.participant || m?.participant)
+            || (m?.sender || m?.key?.participant || m?.participant);
     },
 
     /**
@@ -119,14 +156,10 @@ const group = {
         
         // Si ya es un JID válido, devolverlo
         if (resolved.endsWith('@s.whatsapp.net')) return resolved;
-        if (resolved.endsWith('@lid')) {
-            // Intentar resolver LID a PN
-            const clean = getCleanNumber(resolved);
-            if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
-        }
+        if (resolved.endsWith('@lid')) return null;
         
-        // Si es un número limpio, formarlo como JID
-        const clean = getCleanNumber(resolved);
+        // Si es un número limpio, formarlo como JID (@123 / 123)
+        const clean = getCleanNumber(jid);
         if (clean.length >= 7) return `${clean}@s.whatsapp.net`;
         
         return null;

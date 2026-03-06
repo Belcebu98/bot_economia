@@ -7,7 +7,7 @@ module.exports = {
     description: 'Simula un divorcio doloroso entre dos personas',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const mentions = m.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+        const mentions = (m.mentioned && Array.isArray(m.mentioned) ? m.mentioned : m.message?.extendedTextMessage?.contextInfo?.mentionedJid) || [];
         const { getTarget } = require('../../utils/group');
 
         let target1, target2;
@@ -19,7 +19,7 @@ module.exports = {
             target1 = m.sender || m.key.participant || m.participant;
             target2 = mentions[0];
         } else {
-            const target = getTarget(m);
+            const target = getTarget(m, args);
             const sender = m.sender || m.key.participant || m.participant;
             if (target && target !== chat && target !== sender) {
                 target1 = sender;

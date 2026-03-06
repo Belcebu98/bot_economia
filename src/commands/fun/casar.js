@@ -7,8 +7,9 @@ module.exports = {
     description: 'Simula una boda entre dos personas',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const mentions = m.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+        const mentions = (m.mentioned && Array.isArray(m.mentioned) ? m.mentioned : m.message?.extendedTextMessage?.contextInfo?.mentionedJid) || [];
         const { getTarget } = require('../../utils/group');
+        const sender = m.sender || m.key.participant || m.participant;
 
         let target1, target2;
 
@@ -16,15 +17,15 @@ module.exports = {
             target1 = mentions[0];
             target2 = mentions[1];
         } else if (mentions.length === 1) {
-            target1 = m.key.participant || m.participant || m.sender;
+            target1 = sender;
             target2 = mentions[0];
         } else {
-            const target = getTarget(m);
-            if (target && target !== chat && target !== (m.key.participant || m.participant || m.sender)) {
-                target1 = m.key.participant || m.participant || m.sender;
+            const target = getTarget(m, args);
+            if (target && target !== chat && target !== sender) {
+                target1 = sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a la persona con la que te quieres casar o a dos novios.', [m.sender || m.key.participant || m.participant], { quoted: m });
+                return professionalResponse(sock, chat, '⚠️ Menciona a la persona con la que te quieres casar o a dos novios.', [sender], { quoted: m });
             }
         }
 
