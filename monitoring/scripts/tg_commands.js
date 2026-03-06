@@ -85,12 +85,13 @@ function buildHelp() {
     '',
     '• <code>/help</code> - ver ayuda',
     '• <code>/stats</code> - resumen rápido',
-    '• <code>/groups [n]</code> - lista de grupos activos',
+    '• <code>/groups [n]</code> - lista de grupos',
+    '• <code>/grup nombre</code> - info de un grupo',
     '• <code>/bans [n]</code> - usuarios baneados',
     '• <code>/warns [n]</code> - top warns',
     '• <code>/mutes [n]</code> - usuarios muteados (grupos)',
     '',
-    '<i>Ejemplo:</i> <code>/groups 20</code>'
+    '<i>Ejemplo:</i> <code>/grup Grupo Principal</code>'
   ].join('\n');
 }
 
@@ -192,7 +193,7 @@ function buildMutes(db, limit) {
 
 function buildGroups(db, limit) {
   const rows = db.prepare(`
-    SELECT id, name, antigp, antilink, antiviewonce, forceviewonce, mutedUsers, warns
+    SELECT name
     FROM groups_v2
     ORDER BY name ASC
     LIMIT ?
@@ -200,27 +201,53 @@ function buildGroups(db, limit) {
 
   if (!rows.length) return '✅ <b>No hay grupos registrados.</b>';
 
-  const lines = rows.map((r, i) => {
-    const name = esc(r.name || 'Grupo');
-    const gid = String(r.id || '').replace(/@g.us|@lid/g, '');
-    let prot = [];
-    if (r.antigp) prot.push('AG');
-    if (r.antilink) prot.push('AL');
-    if (r.antiviewonce) prot.push('AV');
-    if (r.forceviewonce) prot.push('FV');
-    const protStr = prot.length > 0 ? ` [${prot.join(',')}]` : '';
-    let muted = 0;
-    try { muted = JSON.parse(r.mutedUsers || '[]').length || 0; } catch { muted = 0; }
-    let warns = 0;
-    try { warns = Object.keys(JSON.parse(r.warns || '{}')).length || 0; } catch { warns = 0; }
-    return `${i + 1}. <b>${name}</b>${protStr}\n    <code>${gid}</code> · 🔇<code>${muted}</code> · 🧯<code>${warns}</code>`;
-  });
+  const lines = rows.map((r, i) => `${i + 1}. ${esc(r.name || 'Grupo')}`);
 
   return [
     `👨‍👩‍👧‍👦 <b>Grupos (${rows.length})</b>`,
-    `<i>[AG=Anti-GP, AL=Anti-Link, AV=Anti-ViewOnce, FV=Force-ViewOnce]</i>`,
     '',
-    ...lines
+    ...lines,
+    '',
+    '<i>Usa /grup nombre para ver detalles</i>'
+  ].join('\n');
+}
+
+function buildGroupInfo(db, groupName) {
+  const row = db.prepare(`
+    SELECT id, name, antigp, antilink, antiviewonce, forceviewonce, mutedUsers, warns
+    FROM groups_v2
+    WHERE name LIKE ?
+    LIMIT 1
+  `).get(`%${groupName}%`);
+
+  if (!row) return '❌ <b>Grupo no encontrado.</b>';
+
+  const name = esc(row.name || 'Grupo');
+  const gid = String(row.id || '').replace(/@g.us|@lid/g, '');
+  let prot = [];
+  if (row.antigp) prot.push('🚫 Anti-GP');
+  if (row.antilink) prot.push('🔗 Anti-Link');
+  if (row.antiviewonce) prot.push('👀 Anti-ViewOnce');
+  if (row.forceviewonce) prot.push('📌 Force-ViewOnce');
+  const protStr = prot.length > 0 ? prot.join('\n') : '<i>Sin protecciones</i>';
+  
+  let muted = [];
+  try { muted = JSON.parse(row.mutedUsers || '[]'); } catch { muted = []; }
+  
+  let warnObj = {};
+  try { warnObj = JSON.parse(row.warns || '{}'); } catch { warnObj = {}; }
+
+  return [
+    `👨‍👩‍👧‍👦 <b>${name}</b>`,
+    `<code>${gid}</code>`,
+    '',
+    '<b>Protecciones:</b>',
+    protStr,
+    '',
+    '<b>Estadísticas:</b>',
+    `🔇 Muteados: <code>${muted.length}</code>`,
+    `🧯 Warns únicos: <code>${Object.keys(warnObj).length}</code>`,
+    `📊 Total warns: <code>${Object.values(warnObj).reduce((a, b) => a + b, 0)}</code>`
   ].join('\n');
 }
 
@@ -229,6 +256,10 @@ function routeCommand(db, text) {
   if (cmd.startsWith('/help') || cmd.startsWith('/start')) return buildHelp();
   if (cmd.startsWith('/stats')) return buildStats(db);
   if (cmd.startsWith('/groups')) return buildGroups(db, parseLimit(text));
+  if (cmd.startsWith('/grup ')) {
+    const groupName = String(text || '').slice(6).trim();
+    return groupName ? buildGroupInfo(db, groupName) : '❌ <b>Uso:</b> <code>/grup nombre</code>';
+  }
   if (cmd.startsWith('/bans') || cmd.startsWith('/banlist')) return buildBans(db, parseLimit(text));
   if (cmd.startsWith('/warns')) return buildWarns(db, parseLimit(text));
   if (cmd.startsWith('/mutes')) return buildMutes(db, parseLimit(text));
