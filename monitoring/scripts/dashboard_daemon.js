@@ -84,15 +84,15 @@ function getStatsContent() {
   try {
     db = new Database(dbPath, { readonly: true });
     
-    const users = db.prepare("SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE jid IS NOT NULL AND jid <> ''").get() || {};
+    const users = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE jid IS NOT NULL AND jid != ?').get('') || {};
     const groups = db.prepare('SELECT COUNT(*) as count FROM groups_v2').get() || {};
     const bans = db.prepare('SELECT COUNT(*) as count FROM users_v2 WHERE ban = 1').get() || {};
     const warns = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE warn > 0').get() || {};
     const totalWarns = db.prepare('SELECT COALESCE(SUM(warn),0) as total FROM users_v2').get() || {};
     
     // Estadísticas LID
-    const totalLid = db.prepare("SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL AND lid <> ''").get() || {};
-    const unresolved = db.prepare("SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL AND lid <> '' AND (jid IS NULL OR jid = '')").get() || {};
+    const totalLid = db.prepare('SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL AND lid != ?').get('') || {};
+    const unresolved = db.prepare('SELECT COUNT(*) as count FROM users_v2 WHERE lid IS NOT NULL AND lid != ? AND (jid IS NULL OR jid = ?)').get('', '') || {};
     const resolvedPercent = totalLid.count > 0 ? (100 - (unresolved.count * 100 / totalLid.count)).toFixed(1) : '100.0';
     
     // Contar usuarios muteados
