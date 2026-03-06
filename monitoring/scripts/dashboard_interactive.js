@@ -81,10 +81,10 @@ try {
 function getStatsContent() {
   try {
     const users = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2').get() || {};
-    const groups = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM groups_v2').get() || {};
+    const groups = db.prepare('SELECT COUNT(DISTINCT id) as count FROM groups_v2').get() || {};
     const bans = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE ban = 1').get() || {};
-    const warns = db.prepare('SELECT COUNT(*) as count FROM users_v2 WHERE warns > 0').get() || {};
-    const mutes = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE mute = 1').get() || {};
+    const warns = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE warn > 0').get() || {};
+    const mutes = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE (mutedUsers IS NOT NULL AND mutedUsers != \'\')').get() || {};
 
     let cpu = 0, mem = 0;
     try {
@@ -149,8 +149,8 @@ function getBansContent() {
 function getWarnsContent() {
   try {
     const warns = db.prepare(`
-      SELECT jid, name, warns FROM users_v2 WHERE warns > 0
-      ORDER BY warns DESC LIMIT 10
+      SELECT jid, name, warn FROM users_v2 WHERE warn > 0
+      ORDER BY warn DESC LIMIT 10
     `).all() || [];
 
     if (warns.length === 0) {
@@ -160,7 +160,7 @@ function getWarnsContent() {
     let content = '<b>⚠️ TOP ADVERTENCIAS (top 10)</b>\n\n';
     warns.forEach((u, i) => {
       const name = u.name ? u.name.substring(0, 25) : '(sin nombre)';
-      content += `${i + 1}. <b>${u.warns}x</b> ⚠️  ${name}\n`;
+      content += `${i + 1}. <b>${u.warn}x</b> ⚠️  ${name}\n`;
     });
     content += `\n📊 Total con warns: <b>${warns.length}</b>`;
     return content;
@@ -173,7 +173,7 @@ function getWarnsContent() {
 function getGroupsContent() {
   try {
     const groups = db.prepare(`
-      SELECT jid, subject FROM groups_v2 ORDER BY subject ASC LIMIT 15
+      SELECT id, name FROM groups_v2 ORDER BY name ASC LIMIT 15
     `).all() || [];
 
     if (groups.length === 0) {
@@ -182,7 +182,7 @@ function getGroupsContent() {
 
     let content = '<b>📁 GRUPOS</b>\n\n';
     groups.forEach((g, i) => {
-      const subj = g.subject ? g.subject.substring(0, 40) : '(sin nombre)';
+      const subj = g.name ? g.name.substring(0, 40) : '(sin nombre)';
       content += `${i + 1}. <b>${subj}</b>\n`;
     });
     content += `\n📊 Total: <b>${groups.length}</b>`;
