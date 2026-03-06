@@ -91,17 +91,24 @@ async function sendMessage(token, chatId, text) {
 
 function buildHelp() {
   return [
-    '🤖 <b>Comandos Monitoring</b>',
+    '🤖 <b>Bot Monitoring WhatsApp</b>',
     '',
-    '• <code>/help</code> - ver ayuda',
-    '• <code>/stats</code> - resumen rápido',
-    '• <code>/groups [n]</code> - lista de grupos',
-    '• <code>/grup nombre</code> - info de un grupo',
+    '<b>📊 Estadísticas:</b>',
+    '• <code>/stats</code> - resumen general del bot',
+    '',
+    '<b>👥 Grupos:</b>',
+    '• <code>/groups [n]</code> - listar grupos (def: 15, max: 50)',
+    '• <code>/grup nombre</code> - ver detalles de un grupo',
+    '',
+    '<b>🚫 Moderación:</b>',
     '• <code>/bans [n]</code> - usuarios baneados',
-    '• <code>/warns [n]</code> - top warns',
-    '• <code>/mutes [n]</code> - usuarios muteados (grupos)',
+    '• <code>/warns [n]</code> - top usuarios con warns',
+    '• <code>/mutes [n]</code> - usuarios muteados',
     '',
-    '<i>Ejemplo:</i> <code>/grup Grupo Principal</code>'
+    '<b>Ejemplos:</b>',
+    '<code>/groups 20</code> - ver 20 grupos',
+    '<code>/grup Administradores</code> - info del grupo',
+    '<code>/bans 10</code> - ver 10 baneados'
   ].join('\n');
 }
 
