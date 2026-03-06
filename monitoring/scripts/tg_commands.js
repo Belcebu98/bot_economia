@@ -84,12 +84,13 @@ function buildHelp() {
     '🤖 <b>Comandos Monitoring</b>',
     '',
     '• <code>/help</code> - ver ayuda',
-    '• <code>/bans [n]</code> - usuarios baneados',
-    '• <code>/mutes [n]</code> - usuarios muteados (grupos)',
-    '• <code>/warns [n]</code> - top warns',
     '• <code>/stats</code> - resumen rápido',
+    '• <code>/groups [n]</code> - lista de grupos activos',
+    '• <code>/bans [n]</code> - usuarios baneados',
+    '• <code>/warns [n]</code> - top warns',
+    '• <code>/mutes [n]</code> - usuarios muteados (grupos)',
     '',
-    '<i>Ejemplo:</i> <code>/bans 20</code>'
+    '<i>Ejemplo:</i> <code>/groups 20</code>'
   ].join('\n');
 }
 
@@ -189,10 +190,45 @@ function buildMutes(db, limit) {
   ].join('\n');
 }
 
+function buildGroups(db, limit) {
+  const rows = db.prepare(`
+    SELECT id, name, antigp, antilink, antiviewonce, forceviewonce, mutedUsers, warns
+    FROM groups_v2
+    ORDER BY name ASC
+    LIMIT ?
+  `).all(limit);
+
+  if (!rows.length) return '✅ <b>No hay grupos registrados.</b>';
+
+  const lines = rows.map((r, i) => {
+    const name = esc(r.name || 'Grupo');
+    const gid = String(r.id || '').replace(/@g.us|@lid/g, '');
+    let prot = [];
+    if (r.antigp) prot.push('AG');
+    if (r.antilink) prot.push('AL');
+    if (r.antiviewonce) prot.push('AV');
+    if (r.forceviewonce) prot.push('FV');
+    const protStr = prot.length > 0 ? ` [${prot.join(',')}]` : '';
+    let muted = 0;
+    try { muted = JSON.parse(r.mutedUsers || '[]').length || 0; } catch { muted = 0; }
+    let warns = 0;
+    try { warns = Object.keys(JSON.parse(r.warns || '{}')).length || 0; } catch { warns = 0; }
+    return `${i + 1}. <b>${name}</b>${protStr}\n    <code>${gid}</code> · 🔇<code>${muted}</code> · 🧯<code>${warns}</code>`;
+  });
+
+  return [
+    `👨‍👩‍👧‍👦 <b>Grupos (${rows.length})</b>`,
+    `<i>[AG=Anti-GP, AL=Anti-Link, AV=Anti-ViewOnce, FV=Force-ViewOnce]</i>`,
+    '',
+    ...lines
+  ].join('\n');
+}
+
 function routeCommand(db, text) {
   const cmd = String(text || '').trim().toLowerCase();
   if (cmd.startsWith('/help') || cmd.startsWith('/start')) return buildHelp();
   if (cmd.startsWith('/stats')) return buildStats(db);
+  if (cmd.startsWith('/groups')) return buildGroups(db, parseLimit(text));
   if (cmd.startsWith('/bans') || cmd.startsWith('/banlist')) return buildBans(db, parseLimit(text));
   if (cmd.startsWith('/warns')) return buildWarns(db, parseLimit(text));
   if (cmd.startsWith('/mutes')) return buildMutes(db, parseLimit(text));
