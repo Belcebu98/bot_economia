@@ -4,7 +4,8 @@ cd /home/botwhatsapp
 source /home/botwhatsapp/monitoring/config/monitor.env
 
 STATE_FILE="/home/botwhatsapp/monitoring/state/dashboard_state.env"
-mkdir -p /home/botwhatsapp/logs
+LOG_FILE="/home/botwhatsapp/monitoring/logs/dashboard_live.log"
+mkdir -p /home/botwhatsapp/monitoring/logs /home/botwhatsapp/monitoring/state
 
 pm2_json=$(pm2 jlist)
 status=$(echo "$pm2_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d);const p=j.find(x=>x.name==='bot-wa');process.stdout.write(p?.pm2_env?.status||'missing');});")
@@ -15,7 +16,7 @@ uptime_s=$(echo "$pm2_json" | node -e "let d='';process.stdin.on('data',c=>d+=c)
 d=$((uptime_s/86400)); h=$(( (uptime_s%86400)/3600 )); m=$(( (uptime_s%3600)/60 )); s=$((uptime_s%60))
 uptime="${d}d ${h}h ${m}m ${s}s"
 
-db_json=$(node -e "const Database=require('better-sqlite3');const db=new Database('src/database/database.db');const rows=db.prepare(\"SELECT id,jid,lid FROM users_v2 WHERE lid IS NOT NULL AND lid<>''\").all();const c=v=>(v||'').split('@')[0].split(':')[0];const u=rows.filter(r=>c(r.id)===c(r.jid)&&c(r.id)===c(r.lid)).length;const total=rows.length;const users=db.prepare('SELECT count(*) c FROM users_v2').get().c;const groups=db.prepare('SELECT count(*) c FROM groups_v2').get().c;console.log(JSON.stringify({users,groups,unresolved:u,totalLid:total,ratio:((u*100)/(total||1)).toFixed(2)}));")
+db_json=$(node -e "const Database=require('better-sqlite3');const db=new Database('src/database/database.db');const rows=db.prepare(\"SELECT id,jid,lid FROM users_v2 WHERE lid IS NOT NULL AND lid<>''\").all();const c=v=>(v||'').split('@')[0].split(':')[0];const u=rows.filter(r=>c(r.id)===c(r.jid)&&c(r.id)===c(r.lid)).length;const total=rows.length;const users=db.prepare(\"SELECT COUNT(DISTINCT jid) c FROM users_v2 WHERE jid IS NOT NULL AND jid <> ''\").get().c;const groups=db.prepare('SELECT count(*) c FROM groups_v2').get().c;console.log(JSON.stringify({users,groups,unresolved:u,totalLid:total,ratio:((u*100)/(total||1)).toFixed(2)}));")
 users=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).users)));")
 groups=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).groups)));")
 unresolved=$(echo "$db_json" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(String(JSON.parse(d).unresolved)));")
@@ -40,8 +41,10 @@ if [ -n "${MSG_ID:-}" ]; then
     -d parse_mode="HTML" \
     -d text="$msg" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d);process.stdout.write(j.ok?'1':'0')}catch{process.stdout.write('0')}})")
   if [ "$ok" = "1" ]; then
+    echo "$(date -Is) mode=edit ok=1 msg_id=${MSG_ID}" >> "$LOG_FILE"
     exit 0
   fi
+  echo "$(date -Is) mode=edit ok=0 msg_id=${MSG_ID}" >> "$LOG_FILE"
 fi
 
 resp=$(curl -s --max-time 12 -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
@@ -52,4 +55,7 @@ resp=$(curl -s --max-time 12 -X POST "https://api.telegram.org/bot${TG_TOKEN}/se
 new_id=$(echo "$resp" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d);process.stdout.write(String(j.result?.message_id||''))}catch{process.stdout.write('')}})")
 if [ -n "$new_id" ]; then
   echo "MSG_ID=$new_id" > "$STATE_FILE"
+  echo "$(date -Is) mode=send ok=1 msg_id=${new_id}" >> "$LOG_FILE"
+else
+  echo "$(date -Is) mode=send ok=0" >> "$LOG_FILE"
 fi
