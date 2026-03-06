@@ -314,6 +314,8 @@ async function main() {
       const msg = upd.message;
       if (!msg?.text) continue;
       const chatId = String(msg.chat?.id || '');
+      
+      // Only respond in the monitoring chat
       if (chatId !== TG_CHAT_ID) continue;
 
       const reply = routeCommand(db, msg.text);
