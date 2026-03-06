@@ -17,7 +17,7 @@ const https = require('https');
 const isVPS = /botwhatsapp/.test(process.cwd());
 const baseDir = isVPS ? '/home/botwhatsapp' : process.cwd();
 const dbPath = path.join(baseDir, 'src', 'database', 'db.sqlite3');
-const configPath = path.join(baseDir, 'monitoring', 'monitor.env');
+const configPath = path.join(baseDir, 'monitoring', 'config', 'monitor.env');
 const logDir = path.join(baseDir, 'monitoring', 'logs');
 const stateDir = path.join(baseDir, 'monitoring', 'state');
 
