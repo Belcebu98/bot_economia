@@ -109,6 +109,11 @@ const group = {
      * Obtiene el JID válido para menciones (@s.whatsapp.net)
      */
     getMentionJid: (jid) => {
+        if (!jid) return null;
+        
+        // Priorizar si ya es un JID válido
+        if (jid.endsWith?.('@s.whatsapp.net')) return jid;
+        
         const resolved = resolveJid(jid);
         if (!resolved) return null;
         
@@ -132,9 +137,14 @@ const group = {
      * (solicitado para usar arroba en la mayoría de casos)
      */
     getDisplayNumber: (jid, participants = []) => {
+        // Priorizar números limpios siempre
+        const clean = getCleanNumber(jid);
+        if (clean.length >= 7) return `@${clean}`;
+        
+        // Si eso no funciona, resolver y limpiar de nuevo
         const resolved = resolveJid(jid);
-        const clean = getCleanNumber(resolved);
-        return clean.length >= 7 ? `@${clean}` : '@Desconocido';
+        const cleanResolved = getCleanNumber(resolved);
+        return cleanResolved.length >= 7 ? `@${cleanResolved}` : '@Desconocido';
     },
 
     /**

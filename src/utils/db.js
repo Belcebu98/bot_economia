@@ -167,7 +167,22 @@ function resolveJid(jid) {
     if (!jid) return null;
     const s = jid.toString().split(':')[0];
     const full = s.includes('@') ? s : (s + (s.length >= 15 ? '@lid' : '@s.whatsapp.net'));
-    if (full.endsWith('@lid')) return global.db.jidMap?.[full] || full;
+    
+    // PRIORIZAR JID siempre que sea válido (@s.whatsapp.net)
+    if (full.endsWith('@s.whatsapp.net')) {
+        return full; // Ya es un JID válido, usarlo directamente
+    }
+    
+    // Si es LID, buscar el mapeo a JID
+    if (full.endsWith('@lid')) {
+        const mapped = global.db.jidMap?.[full];
+        if (mapped && mapped.endsWith('@s.whatsapp.net')) {
+            return mapped; // Retornar el JID mapeado
+        }
+        // Si no tiene mapeo, devolver el LID tal cual
+        return full;
+    }
+    
     return full;
 }
 
