@@ -1,4 +1,5 @@
 const axios = require('axios');
+const logger = require('../utils/logger');
 
 /**
  * Servicio genérico para descargas de redes sociales (Titan Mesh V2)
@@ -148,7 +149,7 @@ async function playYouTube(query, downloadRequested = true) {
                             } else {
                                 res = await axios.get(api.url, { headers, timeout: 15000 });
                             }
-                            
+
                             const dl = api.getLink(res.data);
                             if (dl) {
                                 const audioRes = await axios.get(dl, { responseType: 'arraybuffer', headers, timeout: 40000 });
