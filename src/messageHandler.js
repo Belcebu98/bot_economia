@@ -50,6 +50,13 @@ async function handleMessages(sock, { messages, type }, commands) {
         m.msgType = parsed.msgType;
         m.mentioned = parsed.mentionedJids;
 
+        // Inyectar quote de forma robusta para comandos
+        if (parsed.quotedParticipant) {
+            m.quoted = { sender: parsed.quotedParticipant };
+        } else {
+            m.quoted = null;
+        }
+
         // --- 🛡️ SEGURIDAD INSTANTÁNEA (Pre-Cola) ---
         if (!m.key.fromMe) {
             try {

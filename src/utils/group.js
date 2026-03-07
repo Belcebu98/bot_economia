@@ -126,14 +126,15 @@ const group = {
                 const resolved = resolveJid(raw);
                 if (resolved && resolved.endsWith('@s.whatsapp.net')) return resolved;
 
-                // Si sigue en @lid, intentar resolver con participantes cacheados en m
-                if (raw.endsWith('@lid') || resolved?.endsWith?.('@lid')) {
-                    const lid = raw.endsWith('@lid') ? raw : resolved;
-                    const p = (m?.participants || m?.metadata?.participants || []).find(x => {
-                        const pid = x?.id || x?.jid;
+                // Si sigue en @lid o es un ID interno, intentar resolver con participantes
+                const lid = (raw.endsWith('@lid') || resolved?.endsWith?.('@lid')) ? (raw.endsWith('@lid') ? raw : resolved) : null;
+                if (lid) {
+                    const participants = m?.participants || m?.metadata?.participants || [];
+                    const p = participants.find(x => {
+                        const pid = x?.id || x?.jid || x?.participant;
                         return x?.lid === lid || pid === lid;
                     });
-                    const candidate = p?.jid || p?.id;
+                    const candidate = p?.jid || p?.id || p?.participant;
                     if (candidate && String(candidate).endsWith('@s.whatsapp.net')) return candidate;
                 }
             }
@@ -158,9 +159,13 @@ const group = {
         const mentionedTarget = normalize(mentioned);
         if (mentionedTarget) return mentionedTarget;
 
-        // 2) Usuario citado/reply
+        // 2) Usuario citado/reply (Búsqueda profunda)
         const quoted = m?.quoted?.sender
-            || m?.message?.extendedTextMessage?.contextInfo?.participant;
+            || m?.message?.extendedTextMessage?.contextInfo?.participant
+            || m?.message?.imageMessage?.contextInfo?.participant
+            || m?.message?.videoMessage?.contextInfo?.participant
+            || m?.message?.stickerMessage?.contextInfo?.participant
+            || m?.message?.documentMessage?.contextInfo?.participant;
         const quotedTarget = normalize(quoted);
         if (quotedTarget) return quotedTarget;
 
