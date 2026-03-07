@@ -88,10 +88,8 @@ module.exports = {
 
             // Si pidió audio y se descargó con éxito, enviar el audio
             if (wantsAudio && result.tmpFilePath) {
-                const audioStream = fs.createReadStream(result.tmpFilePath);
-
                 await sock.sendMessage(m.key.remoteJid, {
-                    audio: audioStream,
+                    audio: { url: result.tmpFilePath },
                     mimetype: 'audio/mpeg',
                     ptt: false
                 }, { quoted: m });
