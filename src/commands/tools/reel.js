@@ -29,7 +29,7 @@ module.exports = {
 
             await sock.sendMessage(chat, {
                 video: mediaSource,
-                caption: style.section('Instagram Downloader', `📝 *Instagram Content*`),
+                caption: style.createCard('Instagram Reel', `📸 Contenido de Instagram\n✨ Calidad: Alta`),
                 mimetype: 'video/mp4'
             }, { quoted: m });
 

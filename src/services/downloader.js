@@ -215,9 +215,11 @@ async function universalDownload(url) {
             // Limitamos a 720p o menos y mp4 para que WhatsApp no sufra
             execFile(binPath, [
                 '--no-warnings', '--user-agent', headers['User-Agent'],
-                '-f', 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best',
+                // Forzamos H.264 y AAC para máxima compatibilidad con WhatsApp
+                '-f', 'bestvideo[height<=720][vcodec^=avc1]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best',
+                '--merge-output-format', 'mp4',
                 '--ffmpeg-location', ffmpegPath,
-                '--max-filesize', '50M', // Límite de 50MB para no tumbar el VPS
+                '--max-filesize', '50M',
                 '--no-playlist',
                 '-o', tmpFile, url
             ], (error) => {

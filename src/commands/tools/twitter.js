@@ -29,7 +29,7 @@ module.exports = {
 
             await sock.sendMessage(chat, {
                 video: mediaSource,
-                caption: style.section('Twitter Downloader', `📝 *X Content*`),
+                caption: style.createCard('Twitter / X', `🐦 Video de Twitter/X\n✨ Calidad: Estándar`),
                 mimetype: 'video/mp4'
             }, { quoted: m });
 

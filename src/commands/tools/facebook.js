@@ -29,7 +29,7 @@ module.exports = {
 
             await sock.sendMessage(chat, {
                 video: mediaSource,
-                caption: style.section('Descargador Facebook', `📝 *Título:* ${result.title}`),
+                caption: style.createCard('Facebook Video', `📝 Título: ${result.title}\n✨ Fuente: Facebook`),
                 mimetype: 'video/mp4'
             }, { quoted: m });
 

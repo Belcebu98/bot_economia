@@ -28,9 +28,9 @@ module.exports = {
             const mediaSource = result.tmpPath ? { url: result.tmpPath } : { url: result.url };
 
             if (result.type === 'video') {
-                await sock.sendMessage(chat, { video: mediaSource, caption: style.section('Pinterest', `📌 Video de Pinterest`) }, { quoted: m });
+                await sock.sendMessage(chat, { video: mediaSource, caption: style.createCard('Pinterest Video', `📌 Video de Pinterest`) }, { quoted: m });
             } else {
-                await sock.sendMessage(chat, { image: mediaSource, caption: style.section('Pinterest', `📌 Imagen de Pinterest`) }, { quoted: m });
+                await sock.sendMessage(chat, { image: mediaSource, caption: style.createCard('Pinterest Image', `📌 Imagen de Pinterest`) }, { quoted: m });
             }
 
             if (result.tmpPath) {
