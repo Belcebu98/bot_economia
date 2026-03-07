@@ -36,6 +36,7 @@ module.exports = {
             'lastCrime',
             5, // 5 Minutos de cooldown
             (result) => {
+                const { fail, frase, coins, totalCoins } = result;
                 let b = fail ? `🚔 ${frase.replace('{M}', coins)}\n\n` : `🦹 ${frase.replace('{M}', coins)}\n\n`;
                 b += `💳 Billetera Total: ${totalCoins} 🪙`;
 

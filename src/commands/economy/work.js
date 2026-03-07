@@ -39,6 +39,7 @@ module.exports = {
             'lastWork',
             5, // 5 Minutos
             (result) => {
+                const { frase, coins, totalCoins } = result;
                 const b = `👷 ${frase.replace('{M}', coins)}\n\n💳 Billetera Total: ${totalCoins} 🪙`;
 
                 const contextStr = `[ 💼 Empleado: ${getDisplayNumber(realSender, participants)} ]`;
