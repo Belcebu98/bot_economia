@@ -37,7 +37,7 @@ const getAIClient = () => {
 
 const DEFAULT_MODEL = "gemini-2.0-flash";
 const FALLBACK_MODEL = "gemini-1.5-flash";
-const IMAGE_GEN_MODEL = "gemini-2.0-flash-exp-image-generation";
+const IMAGE_GEN_MODEL = "imagen-3.0-generate-001"; // Actualizado a Imagen 3.0
 
 /**
  * Función principal para conversar con Gemini (Texto)
