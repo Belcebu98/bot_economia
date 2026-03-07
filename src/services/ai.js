@@ -31,7 +31,7 @@ const getAIClient = () => {
 
     return new GoogleGenAI({
         apiKey,
-        httpOptions: { apiVersion: "v1alpha" }
+        httpOptions: { apiVersion: "v1beta" }
     });
 };
 
