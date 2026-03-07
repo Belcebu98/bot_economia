@@ -133,7 +133,14 @@ module.exports = {
             'work': 'Trabajar',
             'slut': 'Ganar dinero... "alternativo"',
             'steal': 'Robar dinero a un usuario',
-            'economyinfo': 'Info económica del grupo'
+            'economyinfo': 'Info económica del grupo',
+            'facebook': 'Descargar video de Facebook',
+            'mediafire': 'Descargar archivo MediaFire',
+            'mp4': 'Descargar video de YouTube',
+            'pinterest': 'Descargar de Pinterest',
+            'reel': 'Descargar de Instagram',
+            'twitter': 'Descargar de Twitter/X',
+            'ytsearch': 'Buscar en YouTube'
         };
 
         const owners = [
@@ -167,6 +174,10 @@ module.exports = {
         const economy = [
             'baltop', 'bank', 'bet (cantidad)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
             'economyinfo', 'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'slut', 'steal @user', 'weekly', 'withdraw (cantidad)', 'work'
+        ].sort();
+
+        const downloads = [
+            'facebook (link)', 'mediafire (link)', 'mp4 (link)', 'pinterest (link)', 'reel (link)', 'twitter (link)', 'ytsearch (texto)', 'tiktok (link)', 'play (texto)'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());
@@ -223,6 +234,7 @@ module.exports = {
         text += formatCategory('🛠️', 'HERRAMIENTAS', tools);
         text += formatCategory('🎮', 'DIVERSIÓN', fun);
         text += formatCategory('💰', 'ECONOMÍA', economy);
+        text += formatCategory('📥', 'DESCARGAS', downloads);
 
         // Footer
         text += `\n╠═══════════════════════════╣\n`;

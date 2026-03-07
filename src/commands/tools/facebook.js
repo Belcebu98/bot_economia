@@ -1,0 +1,36 @@
+const { universalDownload } = require('../../services/downloader');
+const { professionalResponse, getCachedMetadata, resolveIdentity } = require("../../utils/group");
+const style = require("../../utils/style");
+const logger = require('../../utils/logger');
+
+module.exports = {
+    name: 'facebook',
+    aliases: ['fb', 'facebookdl'],
+    description: 'Descarga un video de Facebook.',
+    async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant;
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const realSender = resolveIdentity(sender, participants);
+
+        if (!args[0] || (!args[0].includes('facebook') && !args[0].includes('fb.watch'))) {
+            return professionalResponse(sock, chat, '⚠️ *Uso Incorrecto:*\nEnvía el enlace válido de un video de Facebook.', [realSender], { quoted: m });
+        }
+
+        await sock.sendMessage(chat, { react: { text: '🔄', key: m.key } });
+
+        try {
+            const result = await universalDownload(args[0]);
+            await sock.sendMessage(chat, {
+                video: { url: result.url },
+                caption: style.section('Descargador Facebook', `📝 *Título:* ${result.title}`),
+                mimetype: 'video/mp4'
+            }, { quoted: m });
+            await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
+        } catch (error) {
+            logger.error(`[Facebook Command Error]: ${error.message}`);
+            await professionalResponse(sock, chat, `❌ *Error:* No se pudo descargar el video.`, [realSender], { quoted: m });
+        }
+    }
+};

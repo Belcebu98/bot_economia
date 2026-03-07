@@ -182,8 +182,78 @@ async function playYouTube(query, downloadRequested = true) {
     }
 }
 
+/**
+ * Descargador Universal (Usa Cobalt API)
+ * Soporta: Twitter, Instagram, Facebook, Pinterest, etc.
+ */
+async function universalDownload(url) {
+    const headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+    };
+
+    try {
+        // Opción 1: Cobalt
+        const cobaltRes = await axios.post('https://api.cobalt.tools/api/json', {
+            url: url,
+            vQuality: '720',
+            aFormat: 'mp3',
+            isAudioOnly: false
+        }, { headers, timeout: 20000 });
+
+        if (cobaltRes.data?.url) {
+            return {
+                url: cobaltRes.data.url,
+                title: cobaltRes.data.filename || "Archivo descargado",
+                type: cobaltRes.data.url.includes('.mp3') || cobaltRes.data.url.includes('.ogg') ? 'audio' : 'video'
+            };
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - Universal - Cobalt]: ${e.message}`);
+    }
+
+    // Opción 2: Lolhuman (Fallback)
+    try {
+        const apis = [
+            { name: 'facebook', rx: /facebook\.com|fb\.watch/i, api: `https://api.lolhuman.xyz/api/facebook?apikey=free&url=${encodeURIComponent(url)}` },
+            { name: 'twitter', rx: /twitter\.com|x\.com/i, api: `https://api.lolhuman.xyz/api/twitter?apikey=free&url=${encodeURIComponent(url)}` },
+            { name: 'instagram', rx: /instagram\.com/i, api: `https://api.lolhuman.xyz/api/instagram?apikey=free&url=${encodeURIComponent(url)}` },
+            { name: 'pinterest', rx: /pinterest\.com|pin\.it/i, api: `https://api.lolhuman.xyz/api/pinterest?apikey=free&url=${encodeURIComponent(url)}` }
+        ];
+
+        const match = apis.find(a => a.rx.test(url));
+        if (match) {
+            const res = await axios.get(match.api);
+            const dl = res.data?.result;
+            if (dl) {
+                return {
+                    url: typeof dl === 'string' ? dl : (dl.link || dl.url || dl[0]),
+                    title: `Descarga de ${match.name}`,
+                    type: 'video'
+                };
+            }
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - Universal - Fallback]: ${e.message}`);
+    }
+
+    throw new Error("No se pudo extraer el contenido de este enlace. Prueba con otro.");
+}
+
+/**
+ * Solo búsqueda de YouTube
+ */
+async function searchYouTube(query) {
+    const ytSearch = require('yt-search');
+    const res = await ytSearch(query);
+    return res.videos.slice(0, 5);
+}
+
 module.exports = {
     downloadTikTok,
     downloadSpotify,
-    playYouTube
+    playYouTube,
+    universalDownload,
+    searchYouTube
 };

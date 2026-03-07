@@ -6,7 +6,7 @@ const config = require('../../config/index');
 
 module.exports = {
     name: 'play',
-    aliases: ['ytmp3', 'cancion', 'musica'],
+    aliases: ['ytmp3', 'cancion', 'musica', 'yt', 'ytaudio', 'playaudio'],
     description: 'Busca y descarga el audio de un video de YouTube (.mp3).',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;

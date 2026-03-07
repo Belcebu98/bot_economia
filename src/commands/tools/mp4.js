@@ -1,0 +1,36 @@
+const { universalDownload } = require('../../services/downloader');
+const { professionalResponse, getCachedMetadata, resolveIdentity } = require("../../utils/group");
+const style = require("../../utils/style");
+const logger = require('../../utils/logger');
+
+module.exports = {
+    name: 'mp4',
+    aliases: ['ytvideo', 'ytmp4', 'mp4doc'],
+    description: 'Descarga un video de YouTube (.mp4).',
+    async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant;
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const realSender = resolveIdentity(sender, participants);
+
+        if (!args[0] || !args[0].includes('youtu')) {
+            return professionalResponse(sock, chat, '⚠️ *Uso Incorrecto:*\nEnvía el enlace de YouTube.\nEj: *!mp4 https://youtube.com/watch...*', [realSender], { quoted: m });
+        }
+
+        await sock.sendMessage(chat, { react: { text: '🎥', key: m.key } });
+
+        try {
+            const result = await universalDownload(args[0]);
+            await sock.sendMessage(chat, {
+                video: { url: result.url },
+                caption: style.section('YouTube Video', `📝 *Título:* ${result.title}`),
+                mimetype: 'video/mp4'
+            }, { quoted: m });
+            await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
+        } catch (error) {
+            logger.error(`[MP4 Command Error]: ${error.message}`);
+            await professionalResponse(sock, chat, `❌ *Error:* No se pudo descargar el video.`, [realSender], { quoted: m });
+        }
+    }
+};
