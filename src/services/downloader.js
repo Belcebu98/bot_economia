@@ -217,11 +217,15 @@ async function universalDownload(url) {
                 '-f', 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best',
                 '--ffmpeg-location', ffmpegPath,
                 '--max-filesize', '50M', // Límite de 50MB para no tumbar el VPS
+                '--timeout', '60', // Máximo 60 segundos de descarga
                 '-o', tmpFile, url
             ], (error) => {
                 if (error) {
                     if (error.message.includes('File is larger than max-filesize')) {
                         return reject(new Error("El video es demasiado grande (máx 50MB)."));
+                    }
+                    if (error.code === 'ETIMEDOUT' || error.message.includes('timeout')) {
+                        return reject(new Error("La descarga tardó demasiado. Intenta con otro enlace."));
                     }
                     return reject(error);
                 }

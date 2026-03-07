@@ -23,7 +23,9 @@ module.exports = {
         try {
             const fs = require('fs');
             const result = await universalDownload(args[0]);
-            const mediaSource = result.tmpPath ? fs.readFileSync(result.tmpPath) : { url: result.url };
+
+            // Usamos Stream
+            const mediaSource = result.tmpPath ? fs.createReadStream(result.tmpPath) : { url: result.url };
 
             if (result.type === 'video') {
                 await sock.sendMessage(chat, { video: mediaSource, caption: style.section('Pinterest', `📌 Video de Pinterest`) }, { quoted: m });
@@ -31,7 +33,11 @@ module.exports = {
                 await sock.sendMessage(chat, { image: mediaSource, caption: style.section('Pinterest', `📌 Imagen de Pinterest`) }, { quoted: m });
             }
 
-            if (result.tmpPath && fs.existsSync(result.tmpPath)) fs.unlinkSync(result.tmpPath);
+            if (result.tmpPath) {
+                setTimeout(() => {
+                    if (fs.existsSync(result.tmpPath)) fs.unlinkSync(result.tmpPath);
+                }, 10000);
+            }
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[Pinterest Command Error]: ${error.message}`);
