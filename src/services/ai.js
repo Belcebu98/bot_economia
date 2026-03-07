@@ -66,8 +66,12 @@ async function generateTextResponse(prompt) {
     } catch (error) {
         logger.debug('[AI Error - Text]: ' + error.message);
         // Fallback dinámico si el modelo no está disponible
-        if (GoogleGenAI && (error.message?.includes('not found') || error.message?.includes('404') || error.message?.includes('INVALID_ARGUMENT'))) {
-            logger.warn(`[AI] Modelo ${DEFAULT_MODEL} no disponible, usando fallback ${FALLBACK_MODEL}`);
+        const is429 = error.message?.includes('429') || error.message?.toLowerCase().includes('quota') || error.message?.includes('RESOURCE_EXHAUSTED');
+        const is404 = error.message?.includes('not found') || error.message?.includes('404') || error.message?.includes('INVALID_ARGUMENT');
+
+        if (GoogleGenAI && (is404 || is429)) {
+            const reason = is429 ? 'Límite de cuota alcanzado' : 'Modelo no encontrado';
+            logger.warn(`[AI] ${reason} en ${DEFAULT_MODEL}, usando fallback ${FALLBACK_MODEL}`);
             const ai = getAIClient();
             const res = await ai.models.generateContent({ model: FALLBACK_MODEL, contents: prompt });
             return res.text;
@@ -98,6 +102,24 @@ async function generateVisionResponse(prompt, buffer, mimeType) {
         return response.text;
     } catch (error) {
         logger.debug('[AI Error - Vision]: ' + error.message);
+        const is429 = error.message?.includes('429') || error.message?.toLowerCase().includes('quota') || error.message?.includes('RESOURCE_EXHAUSTED');
+        if (GoogleGenAI && is429) {
+            logger.warn(`[AI Vision] Cuota excedida en ${DEFAULT_MODEL}, usando fallback ${FALLBACK_MODEL}`);
+            const ai = getAIClient();
+            const response = await ai.models.generateContent({
+                model: FALLBACK_MODEL,
+                contents: [
+                    prompt || "Describe esta imagen",
+                    {
+                        inlineData: {
+                            data: buffer.toString("base64"),
+                            mimeType: mimeType || "image/jpeg"
+                        }
+                    }
+                ]
+            });
+            return response.text;
+        }
         throw error;
     }
 }
