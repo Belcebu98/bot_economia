@@ -22,16 +22,19 @@ module.exports = {
 
         try {
             const fs = require('fs');
+            // PASO 1: Respuesta instantánea para no bloquear
+            await professionalResponse(sock, chat, style.createCard('YouTube Video', `⏳ *Buscando y preparando video...*\n🔗 ${args[0]}`), [realSender], { quoted: m });
+
             const result = await universalDownload(args[0]);
 
-            // Usamos formato URL para que Baileys lo maneje sin saturar memoria ni dar error toString
+            // PASO 2: Enviar el archivo
             const mediaSource = result.tmpPath ? { url: result.tmpPath } : { url: result.url };
 
             await sock.sendMessage(chat, {
                 video: mediaSource,
                 caption: style.createCard('YouTube Video',
                     `📝 Título: ${result.title}\n` +
-                    `📺 Calidad: 720p\n` +
+                    `📺 Calidad: Máxima ✨\n` +
                     `⏱️ Duración: ${result.duration}\n` +
                     `👁️ Vistas: ${result.views}\n` +
                     `🔗 Enlace: ${result.url}`
@@ -39,7 +42,6 @@ module.exports = {
                 mimetype: 'video/mp4'
             }, { quoted: m });
 
-            // Pequeño delay antes de borrar para asegurar que Baileys terminó de leer el stream
             if (result.tmpPath) {
                 setTimeout(() => {
                     if (fs.existsSync(result.tmpPath)) fs.unlinkSync(result.tmpPath);
@@ -48,7 +50,7 @@ module.exports = {
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[MP4 Command Error]: ${error.message}`);
-            await professionalResponse(sock, chat, `❌ *Error:* No se pudo descargar el video.`, [realSender], { quoted: m });
+            await professionalResponse(sock, chat, `❌ *Error:* No se pudo descargar el video. Verifica el enlace o intenta más tarde.`, [realSender], { quoted: m });
         }
     }
 };
