@@ -21,12 +21,17 @@ module.exports = {
         await sock.sendMessage(chat, { react: { text: '🐦', key: m.key } });
 
         try {
+            const fs = require('fs');
             const result = await universalDownload(args[0]);
+            const mediaSource = result.tmpPath ? fs.readFileSync(result.tmpPath) : { url: result.url };
+
             await sock.sendMessage(chat, {
-                video: { url: result.url },
+                video: mediaSource,
                 caption: style.section('Twitter Downloader', `📝 *X Content*`),
                 mimetype: 'video/mp4'
             }, { quoted: m });
+
+            if (result.tmpPath && fs.existsSync(result.tmpPath)) fs.unlinkSync(result.tmpPath);
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[Twitter Command Error]: ${error.message}`);

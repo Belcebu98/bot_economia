@@ -193,8 +193,49 @@ async function universalDownload(url) {
         'Content-Type': 'application/json'
     };
 
+    // --- NIVEL 0: yt-dlp Local (POTENCIA MÁXIMA) ---
     try {
-        // Opción 1: Cobalt
+        const { execFile } = require('child_process');
+        const path = require('path');
+        const fs = require('fs');
+
+        const isWin = process.platform === 'win32';
+        const binName = isWin ? 'yt-dlp.exe' : 'yt-dlp';
+        let binPath = path.resolve(__dirname, '../../', binName);
+        if (!fs.existsSync(binPath)) binPath = binName;
+
+        const tmpFile = path.resolve(__dirname, '../../tmp', `media_${Date.now()}.mp4`);
+        const tmpDir = path.dirname(tmpFile);
+        if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+
+        const ffmpegPath = require('ffmpeg-static');
+
+        await new Promise((resolve, reject) => {
+            // Bajamos en mp4 para asegurar compatibilidad
+            execFile(binPath, [
+                '--no-warnings', '--user-agent', headers['User-Agent'],
+                '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+                '--ffmpeg-location', ffmpegPath,
+                '-o', tmpFile, url
+            ], (error) => {
+                if (error) return reject(error);
+                resolve(true);
+            });
+        });
+
+        if (fs.existsSync(tmpFile)) {
+            return {
+                tmpPath: tmpFile,
+                title: "Media Local",
+                type: 'video'
+            };
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - Universal - Local]: ${e.message}`);
+    }
+
+    // --- NIVEL 1: Cobalt API ---
+    try {
         const cobaltRes = await axios.post('https://api.cobalt.tools/api/json', {
             url: url,
             vQuality: '720',

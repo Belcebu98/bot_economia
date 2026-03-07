@@ -21,12 +21,17 @@ module.exports = {
         await sock.sendMessage(chat, { react: { text: '📌', key: m.key } });
 
         try {
+            const fs = require('fs');
             const result = await universalDownload(args[0]);
+            const mediaSource = result.tmpPath ? fs.readFileSync(result.tmpPath) : { url: result.url };
+
             if (result.type === 'video') {
-                await sock.sendMessage(chat, { video: { url: result.url }, caption: style.section('Pinterest', `📌 Video de Pinterest`) }, { quoted: m });
+                await sock.sendMessage(chat, { video: mediaSource, caption: style.section('Pinterest', `📌 Video de Pinterest`) }, { quoted: m });
             } else {
-                await sock.sendMessage(chat, { image: { url: result.url }, caption: style.section('Pinterest', `📌 Imagen de Pinterest`) }, { quoted: m });
+                await sock.sendMessage(chat, { image: mediaSource, caption: style.section('Pinterest', `📌 Imagen de Pinterest`) }, { quoted: m });
             }
+
+            if (result.tmpPath && fs.existsSync(result.tmpPath)) fs.unlinkSync(result.tmpPath);
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[Pinterest Command Error]: ${error.message}`);
