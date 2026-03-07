@@ -1,4 +1,4 @@
-const { universalDownload } = require('../../services/downloader');
+const { universalDownload, searchPinterest } = require('../../services/downloader');
 const { professionalResponse, getCachedMetadata, resolveIdentity } = require("../../utils/group");
 const style = require("../../utils/style");
 const logger = require('../../utils/logger');
