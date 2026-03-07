@@ -211,14 +211,20 @@ async function universalDownload(url) {
         const ffmpegPath = require('ffmpeg-static');
 
         await new Promise((resolve, reject) => {
-            // Bajamos en mp4 para asegurar compatibilidad
+            // Limitamos a 720p o menos y mp4 para que WhatsApp no sufra
             execFile(binPath, [
                 '--no-warnings', '--user-agent', headers['User-Agent'],
-                '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+                '-f', 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best',
                 '--ffmpeg-location', ffmpegPath,
+                '--max-filesize', '50M', // Límite de 50MB para no tumbar el VPS
                 '-o', tmpFile, url
             ], (error) => {
-                if (error) return reject(error);
+                if (error) {
+                    if (error.message.includes('File is larger than max-filesize')) {
+                        return reject(new Error("El video es demasiado grande (máx 50MB)."));
+                    }
+                    return reject(error);
+                }
                 resolve(true);
             });
         });

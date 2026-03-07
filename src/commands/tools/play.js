@@ -88,14 +88,18 @@ module.exports = {
 
             // Si pidió audio y se descargó con éxito, enviar el audio
             if (wantsAudio && result.tmpFilePath) {
-                const audioBuffer = fs.readFileSync(result.tmpFilePath);
-                fs.unlinkSync(result.tmpFilePath);
+                const audioStream = fs.createReadStream(result.tmpFilePath);
 
                 await sock.sendMessage(m.key.remoteJid, {
-                    audio: audioBuffer,
+                    audio: audioStream,
                     mimetype: 'audio/mpeg',
                     ptt: false
                 }, { quoted: m });
+
+                // Delay antes de borrar
+                setTimeout(() => {
+                    if (fs.existsSync(result.tmpFilePath)) fs.unlinkSync(result.tmpFilePath);
+                }, 10000);
             }
 
             await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
