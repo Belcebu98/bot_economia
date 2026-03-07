@@ -310,6 +310,33 @@ async function universalDownload(url) {
 }
 
 /**
+ * Búsqueda de imágenes en Pinterest
+ */
+async function searchPinterest(query) {
+    const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
+    try {
+        // Intento con Botcahx (Suele ser gratuito y estable para Pinterest)
+        const res = await axios.get(`https://api.botcahx.eu.org/api/search/pinterest?query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        const results = res.data?.result || res.data?.data;
+        if (results && results.length > 0) {
+            return results; // Retornamos array de URLs
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - Pinterest Search]: ${e.message}`);
+    }
+
+    // Fallback con Lolhuman
+    try {
+        const res = await axios.get(`https://api.lolhuman.xyz/api/pinterest?apikey=free&query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        if (res.data?.status === 200 && res.data?.result) {
+            return res.data.result;
+        }
+    } catch (e) { }
+
+    throw new Error("No se encontraron resultados en Pinterest.");
+}
+
+/**
  * Solo búsqueda de YouTube
  */
 async function searchYouTube(query) {
@@ -323,5 +350,6 @@ module.exports = {
     downloadSpotify,
     playYouTube,
     universalDownload,
-    searchYouTube
+    searchYouTube,
+    searchPinterest
 };
