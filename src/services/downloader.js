@@ -264,29 +264,35 @@ async function universalDownload(url) {
         logger.debug(`[Downloader - Universal - Cobalt]: ${e.message}`);
     }
 
-    // Opción 2: Lolhuman (Fallback)
+    // --- NIVEL 2: APIs Multivía (Loop de respaldo) ---
     try {
         const apis = [
             { name: 'facebook', rx: /facebook\.com|fb\.watch/i, api: `https://api.lolhuman.xyz/api/facebook?apikey=free&url=${encodeURIComponent(url)}` },
             { name: 'twitter', rx: /twitter\.com|x\.com/i, api: `https://api.lolhuman.xyz/api/twitter?apikey=free&url=${encodeURIComponent(url)}` },
             { name: 'instagram', rx: /instagram\.com/i, api: `https://api.lolhuman.xyz/api/instagram?apikey=free&url=${encodeURIComponent(url)}` },
-            { name: 'pinterest', rx: /pinterest\.com|pin\.it/i, api: `https://api.lolhuman.xyz/api/pinterest?apikey=free&url=${encodeURIComponent(url)}` }
+            { name: 'pinterest', rx: /pinterest\.com|pin\.it/i, api: `https://api.lolhuman.xyz/api/pinterest?apikey=free&url=${encodeURIComponent(url)}` },
+            { name: 'youtube_lol', rx: /youtu\.be|youtube\.com/i, api: `https://api.lolhuman.xyz/api/ytvideo?apikey=free&url=${encodeURIComponent(url)}` },
+            { name: 'youtube_bot', rx: /youtu\.be|youtube\.com/i, api: `https://api.botcahx.eu.org/api/dowloader/ytmp4?url=${encodeURIComponent(url)}` }
         ];
 
-        const match = apis.find(a => a.rx.test(url));
-        if (match) {
-            const res = await axios.get(match.api);
-            const dl = res.data?.result;
-            if (dl) {
-                return {
-                    url: typeof dl === 'string' ? dl : (dl.link || dl.url || dl[0]),
-                    title: `Descarga de ${match.name}`,
-                    type: 'video'
-                };
+        const matches = apis.filter(a => a.rx.test(url));
+        for (const match of matches) {
+            try {
+                const res = await axios.get(match.api, { timeout: 15000 });
+                const dl = res.data?.result || res.data?.data?.url || res.data?.data?.dl;
+                if (dl) {
+                    return {
+                        url: typeof dl === 'string' ? dl : (dl.link || dl.url || dl[0]),
+                        title: `Descarga de ${match.name}`,
+                        type: 'video'
+                    };
+                }
+            } catch (e) {
+                logger.debug(`[Downloader - Universal - API ${match.name}]: ${e.message}`);
             }
         }
     } catch (e) {
-        logger.debug(`[Downloader - Universal - Fallback]: ${e.message}`);
+        logger.debug(`[Downloader - Universal - Fallback Loop]: ${e.message}`);
     }
 
     throw new Error("No se pudo extraer el contenido de este enlace. Prueba con otro.");
