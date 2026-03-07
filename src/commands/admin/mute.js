@@ -20,17 +20,17 @@ module.exports = {
         if (!victim || !hasExplicitTarget || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para silenciar.', [m.sender || m.key.participant], { quoted: m });
 
         const realVictim = resolveIdentity(victim, participants);
-        const num = getCleanNumber(realVictim);
         const sender = m.sender || m.key.participant;
 
         // El owner supremo NUNCA puede ser muteado
+        const { isSupremeOwner, isOwner } = require('../../utils/group');
         if (isSupremeOwner(realVictim)) {
             return professionalResponse(sock, chat, '❌ No se puede silenciar al Owner Supremo.', [sender], { quoted: m });
         }
 
         // Solo el owner puede silenciar a otros owners
         if (isOwner(realVictim) && !m.isOwner) {
-            return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a Owners.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a otros Owners.', [sender], { quoted: m });
         }
 
         // Un admin no puede silenciar a otro admin (solo owner puede)
@@ -42,20 +42,41 @@ module.exports = {
         const dbConfig = getGroupConfig(chat);
         const mutedUsers = dbConfig.mutedUsers || [];
 
+        // --- 🔎 IDENTIFICACIÓN MULTI-ID PARA MÚXIMA EFICACIA ---
         const targetClean = getCleanNumber(realVictim);
-        const isAlreadyMuted = mutedUsers.some(u => {
-            const uClean = getCleanNumber(u);
-            const uJid = resolveJid(u);
-            const uCleanResolved = getCleanNumber(uJid);
-            return u === victim || u === realVictim || uClean === targetClean || uCleanResolved === targetClean || uJid === realVictim;
+
+        // Buscamos todas las identidades posibles del usuario en el grupo para silenciarlas todas
+        const targetIdentities = new Set([realVictim, victim]);
+        const pMatch = participants.find(p => {
+            const pid = p.id || p.jid || p.lid;
+            return pid === realVictim || p.lid === realVictim || getCleanNumber(pid) === targetClean;
         });
 
-        if (isAlreadyMuted) return professionalResponse(sock, chat, '⚠️ Este usuario ya está silenciado.', [m.sender || m.key.participant], { quoted: m });
+        if (pMatch) {
+            if (pMatch.id || pMatch.jid) targetIdentities.add(pMatch.id || pMatch.jid);
+            if (pMatch.lid) targetIdentities.add(pMatch.lid);
+        }
 
-        mutedUsers.push(realVictim);
+        // Verificar si alguno ya está silenciado
+        let alreadyInList = false;
+        targetIdentities.forEach(id => {
+            if (mutedUsers.includes(id)) alreadyInList = true;
+        });
+
+        if (alreadyInList && mutedUsers.length > 0) {
+            // Si ya está pero el usuario dice que no va, lo re-añadimos por si acaso
+            logger.warn(`[Mute] Usuario ${targetClean} ya estaba en lista, re-asegurando identidades.`);
+        }
+
+        // Añadir todas las identidades que no estén
+        targetIdentities.forEach(id => {
+            if (!mutedUsers.includes(id)) mutedUsers.push(id);
+        });
+
         await updateGroupConfig(chat, { mutedUsers });
 
-        const text = style.createCard('Usuario Silenciado', `🔇 ${getDisplayNumber(realVictim, participants)} ha sido silenciado. Sus mensajes serán eliminados.`, '');
+        const displayJid = getDisplayNumber(realVictim, participants);
+        const text = style.createCard('Usuario Silenciado', `🔇 ${displayJid} ha sido silenciado.\n\n✅ Se han bloqueado todas sus identidades (Número + ID Interno) para asegurar eficacia total.`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, m.sender]).catch(() => { });
     }
 };

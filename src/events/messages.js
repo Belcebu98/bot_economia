@@ -59,7 +59,8 @@ module.exports = async (sock, m) => {
         owner = isOwner(realJid);
         const num = getCleanNumber(sender);
         const userGlobal = getUser(realNum);
-        if (userGlobal.ban && !owner) return true;
+        // NO retornar aquí si está baneado todavía, primero hay que ver si hay que borrar el mensaje por MUTE
+        const isBanned = userGlobal.ban && !owner;
 
         // Usamos m.body ya parseado por messageHandler
         const lowerBody = (m.body || '').toLowerCase();
@@ -193,6 +194,14 @@ module.exports = async (sock, m) => {
                     return true;
                 }
             }
+        }
+
+        // --- 🚫 BLOQUEO FINAL DE BANEADOS ---
+        // Si llegó aquí y está baneado pero no fue borrado por mute (o el bot no es admin),
+        // simplemente cortamos el flujo para que no se ejecuten comandos.
+        if (isBanned) {
+            logger.debug(`[BAN BLOCK] Bloqueando comandos para baneado: ${realNum}`);
+            return true;
         }
 
         return false;

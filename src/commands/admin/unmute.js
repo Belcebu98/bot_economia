@@ -26,17 +26,30 @@ module.exports = {
 
         const targetClean = getCleanNumber(realVictim);
 
+        // Identificar todas las identidades que pertenecen a este usuario
+        const targetIdentities = new Set([realVictim, victim]);
+        const pMatch = participants.find(p => {
+            const pid = p.id || p.jid || p.lid;
+            return pid === realVictim || p.lid === realVictim || getCleanNumber(pid) === targetClean;
+        });
+
+        if (pMatch) {
+            if (pMatch.id || pMatch.jid) targetIdentities.add(pMatch.id || pMatch.jid);
+            if (pMatch.lid) targetIdentities.add(pMatch.lid);
+        }
+
         const after = before.filter(u => {
             const uClean = getCleanNumber(u);
             const uJid = resolveJid(u);
             const uCleanResolved = getCleanNumber(uJid);
 
-            // No filtrar (mantener) si no coincide con nada de la víctima
-            return u !== victim &&
-                u !== realVictim &&
-                uClean !== targetClean &&
-                uCleanResolved !== targetClean &&
-                uJid !== realVictim;
+            // Eliminar si es cualquiera de las identidades detectadas o coincide el número limpio
+            const isMatch = targetIdentities.has(u) ||
+                uClean === targetClean ||
+                uCleanResolved === targetClean ||
+                targetIdentities.has(uJid);
+
+            return !isMatch; // Keep if NOT a match
         });
 
         if (before.length === after.length) return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant], { quoted: m });
