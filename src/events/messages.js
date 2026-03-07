@@ -45,6 +45,12 @@ module.exports = async (sock, m) => {
         let meta = getCachedMetadataOnly(chat);
         let participants = meta?.participants || [];
 
+        // Si no hay participantes en RAM y el remitente es LID, forzar carga de metadata (crítico para muteo)
+        if (participants.length === 0 && (sender.includes('@lid') || (m.key.participant || '').includes('@lid'))) {
+            meta = await getCachedMetadata(sock, chat);
+            participants = meta?.participants || [];
+        }
+
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (USANDO HELPER UNIFICADO) ---
         const { resolveIdentity } = require('../utils/group');
         const realJid = resolveIdentity(sender, participants);
@@ -62,28 +68,19 @@ module.exports = async (sock, m) => {
         const linkRx = /(https?:\/\/[^\s]+\.[^\s]{2,})|(www\.[^\s]+\.[^\s]{2,})|(chat\.whatsapp\.com\/[^\s]{10,})/i;
         const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
 
-        // --- 🛡️ ENFORCEMENT ---
-        // Búsqueda robusta de muted: comparar TODOS los formatos posibles
-        const isMuted = !!(dbConf.mutedUsers && dbConf.mutedUsers.length > 0 && dbConf.mutedUsers.some(u => {
-            // Limpieza de ambos lados
-            const uResolvedClean = getCleanNumber(resolveJid(u));
-            const realJidClean = getCleanNumber(realJid);
-            const senderClean = getCleanNumber(sender);
+        // --- 🛡️ ENFORCEMENT (MEJORADO) ---
+        const mutedJids = (dbConf.mutedUsers || []).map(u => resolveIdentity(u, participants));
+        const isMuted = mutedJids.some(u => {
+            const uClean = getCleanNumber(u);
+            return u === sender || u === realJid || uClean === realNum || uClean === num;
+        });
 
-            // Comparaciones
-            const directMatch = (u === sender || u === realJid);
-            const numMatch = (uResolvedClean === realJidClean || uResolvedClean === senderClean);
+        const isGlobalMuted = !!userGlobal.isGlobalMuted;
+        const isRestricted = isMuted || isGlobalMuted;
 
-            const matches = directMatch || numMatch;
-
-            if (matches) {
-                logger.info(`[MUTE FOUND] Stored: ${u} | Sender: ${sender} | RealJid: ${realJid} | NumCompare: ${uResolvedClean} vs ${realJidClean}`);
-            }
-
-            return matches;
-        }));
-
-        if (!owner && !admin && (isMuted || userGlobal.isGlobalMuted || containsLink)) {
+        // Regla: No se aplica a Owners. Se aplica a Admins SOLO si están Muteados explícitamente.
+        // Antienlace NO se aplica a Admins.
+        if (!owner && (isRestricted || (!admin && containsLink))) {
             const hasAdminMod = await botAdmin(sock, chat);
             if (hasAdminMod) {
                 if (containsLink) {
@@ -97,7 +94,7 @@ module.exports = async (sock, m) => {
                     }
                 }
 
-                if (isMuted || userGlobal.isGlobalMuted) {
+                if (isRestricted) {
                     // Owners pueden mutear a admins, así que borrar mensajes incluso si es admin
                     logger.info(`[MUTE DELETING] Usuario: ${realNum} (admin: ${admin}) en grupo: ${chat}`);
 
