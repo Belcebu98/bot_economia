@@ -32,9 +32,8 @@ module.exports = {
 
         const tools = [
             'ia (pregunta)', 'ping', 'play (canción)', 'feedback (texto)',
-            'sticker (imagen/gif)', 'banana (texto)', 'toimg (sticker)', 'tiktok (link)',
-            'facebook (link)', 'mediafire (link)', 'mp4 (link)', 'pinterest (link)',
-            'reel (link)', 'twitter (link)', 'ytsearch (texto)'
+            'sticker (imagen/gif)', 'banana (texto)', 'toimg (sticker)',
+            'mp4 (link)', 'pinterest (link)', 'spotify (link/txt)', 'ytsearch (texto)'
         ].sort();
 
         const fun = [
