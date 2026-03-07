@@ -24,8 +24,8 @@ module.exports = {
             const fs = require('fs');
             const result = await universalDownload(args[0]);
 
-            // Usamos Stream
-            const mediaSource = result.tmpPath ? fs.createReadStream(result.tmpPath) : { url: result.url };
+            // Usamos formato URL estable
+            const mediaSource = result.tmpPath ? { url: result.tmpPath } : { url: result.url };
 
             if (result.type === 'video') {
                 await sock.sendMessage(chat, { video: mediaSource, caption: style.section('Pinterest', `📌 Video de Pinterest`) }, { quoted: m });

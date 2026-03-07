@@ -24,8 +24,8 @@ module.exports = {
             const fs = require('fs');
             const result = await universalDownload(args[0]);
 
-            // Usamos Stream para no bloquear el bot con archivos grandes
-            const mediaSource = result.tmpPath ? fs.createReadStream(result.tmpPath) : { url: result.url };
+            // Usamos formato URL para que Baileys lo maneje sin saturar memoria ni dar error toString
+            const mediaSource = result.tmpPath ? { url: result.tmpPath } : { url: result.url };
 
             await sock.sendMessage(chat, {
                 video: mediaSource,
