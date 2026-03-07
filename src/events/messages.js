@@ -65,71 +65,78 @@ module.exports = async (sock, m) => {
         const lowerBody = (m.body || '').toLowerCase();
         let admin = isAdmin(participants, realJid);
 
-        const linkRx = /(https?:\/\/[^\s]+\.[^\s]{2,})|(www\.[^\s]+\.[^\s]{2,})|(chat\.whatsapp\.com\/[^\s]{10,})/i;
+        const linkRx = /(https?:\/\/[^\s]+\.[^\s]{2,})|(www\.[^\s]+\.[^\s]{2,})|(chat\.whatsapp.com\/[^\s]{10,})/i;
         const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
 
         // --- 🛡️ ENFORCEMENT (MEJORADO: LID + PN COMPATIBLE) ---
         const mutedList = dbConf.mutedUsers || [];
-        const isMuted = mutedList.some(mutedJid => {
-            const resolvedMuted = resolveIdentity(mutedJid, participants);
-            const cleanMuted = getCleanNumber(mutedJid);
-            const cleanResolvedMuted = getCleanNumber(resolvedMuted);
+        let isMuted = false;
 
-            return (
-                mutedJid === sender ||
-                mutedJid === realJid ||
-                resolvedMuted === sender ||
-                resolvedMuted === realJid ||
-                (cleanMuted && (cleanMuted === num || cleanMuted === realNum)) ||
-                (cleanResolvedMuted && (cleanResolvedMuted === num || cleanResolvedMuted === realNum))
-            );
-        });
+        if (mutedList.length > 0) {
+            isMuted = mutedList.some(mutedJid => {
+                const resolvedMuted = resolveIdentity(mutedJid, participants);
+                const cleanMuted = getCleanNumber(mutedJid);
+                const cleanResolvedMuted = getCleanNumber(resolvedMuted);
 
-        const isGlobalMuted = !!userGlobal.ban; // En este bot isGlobalMuted se mapea a 'ban'
+                const matches = (
+                    mutedJid === sender ||
+                    mutedJid === realJid ||
+                    resolvedMuted === sender ||
+                    resolvedMuted === realJid ||
+                    (cleanMuted && (cleanMuted === num || cleanMuted === realNum)) ||
+                    (cleanResolvedMuted && (cleanResolvedMuted === num || cleanResolvedMuted === realNum))
+                );
+
+                if (matches) {
+                    logger.debug(`[MUTE MATCH] MutedJid: ${mutedJid} | ResolvedMuted: ${resolvedMuted} | Sender: ${sender} | RealJid: ${realJid}`);
+                }
+                return matches;
+            });
+        }
+
+        const isGlobalMuted = !!userGlobal.ban;
         const isRestricted = isMuted || isGlobalMuted;
 
-        // Regla: No se aplica a Owners. Se aplica a Admins SOLO si están Muteados explícitamente.
-        // Antienlace NO se aplica a Admins.
-        if (!owner && (isRestricted || (!admin && containsLink))) {
+        // Regla: No se aplica a Owners.
+        if (!owner && isRestricted) {
+            const hasAdminMod = await botAdmin(sock, chat);
+
+            // Si el bot es admin, borramos el mensaje
+            if (hasAdminMod) {
+                logger.info(`[MUTE DELETING] Usuario: ${realNum} (admin: ${admin}) en grupo: ${chat}`);
+
+                const deleteKey = {
+                    remoteJid: chat,
+                    fromMe: m.key.fromMe || false,
+                    id: m.key.id,
+                    participant: m.key.participant || sender
+                };
+
+                try {
+                    await sock.sendMessage(chat, { delete: deleteKey });
+                    return true; // Mensaje manejado (borrado)
+                } catch (e) {
+                    logger.error(`[MUTE DELETE ERROR] ${e.message}`);
+                }
+            } else {
+                // Si el bot NO es admin, simplemente ignoramos el mensaje (no procesamos comandos)
+                logger.warn(`[MUTE SKIP] Usuario silenciado ${realNum}, bot no es admin en ${chat}`);
+                return true;
+            }
+        }
+
+        // --- 🛡️ ANTIENLACE (Para no admins) ---
+        if (!owner && !admin && containsLink) {
             const hasAdminMod = await botAdmin(sock, chat);
             if (hasAdminMod) {
-                if (containsLink) {
-                    const isGp = lowerBody.includes('chat.whatsapp.com');
-                    const rule = (dbConf.antigp && isGp) ? 'ANTIGRUPOS' : (dbConf.antilink ? 'ANTIENLACES' : null);
-                    if (rule) {
-                        sock.sendMessage(chat, { delete: m.key }).catch(() => { });
-                        sock.groupParticipantsUpdate(chat, [sender], 'remove').catch(() => { });
-                        professionalResponse(sock, chat, `🚫 *${rule}*\n👤 ${getDisplayNumber(sender, participants)} expulsado.`, [sender]).catch(() => { });
-                        return true;
-                    }
-                }
-
-                if (isRestricted) {
-                    // Owners pueden mutear a admins, así que borrar mensajes incluso si es admin
-                    logger.info(`[MUTE DELETING] Usuario: ${realNum} (admin: ${admin}) en grupo: ${chat}`);
-
-                    // Asegurar que el key tenga el formato correcto
-                    const deleteKey = {
-                        remoteJid: m.key.remoteJid || chat,
-                        fromMe: m.key.fromMe || false,
-                        id: m.key.id,
-                        participant: m.key.participant || sender
-                    };
-
-                    logger.debug(`[MUTE DELETE KEY] ${JSON.stringify(deleteKey)}`);
-
-                    try {
-                        await sock.sendMessage(chat, { delete: deleteKey });
-                        logger.info(`[MUTE DELETE] ✅ Mensaje borrado exitosamente`);
-                    } catch (e) {
-                        logger.error(`[MUTE DELETE ERROR] ${e.message}`);
-                    }
+                const isGp = lowerBody.includes('chat.whatsapp.com');
+                const rule = (dbConf.antigp && isGp) ? 'ANTIGRUPOS' : (dbConf.antilink ? 'ANTIENLACES' : null);
+                if (rule) {
+                    sock.sendMessage(chat, { delete: m.key }).catch(() => { });
+                    sock.groupParticipantsUpdate(chat, [sender], 'remove').catch(() => { });
+                    professionalResponse(sock, chat, `🚫 *${rule}*\n👤 ${getDisplayNumber(sender, participants)} expulsado.`, [sender]).catch(() => { });
                     return true;
                 }
-            } else if (isMuted) {
-                // Si el bot NO es admin pero el usuario está muteado, bloqueamos sin borrar
-                logger.warn(`[MUTE NO DELETE] Usuario ${realNum} muteado, bot no es admin en ${chat}`);
-                return true;
             }
         }
 

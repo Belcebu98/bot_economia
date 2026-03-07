@@ -96,16 +96,28 @@ const group = {
      */
     resolveIdentity: (jid, participants = []) => {
         if (!jid) return null;
+
+        // 1. Limpiar y resolver vía DB (jidMap) - ES EL MÉTODO MÁS FIABLE
         const resolved = resolveJid(jid);
 
-        // Si ya es un JID de WhatsApp normal, devolverlo
-        if (resolved.endsWith('@s.whatsapp.net')) return resolved;
+        // Si ya es un JID de WhatsApp normal (@s.whatsapp.net), devolverlo inmediatamente
+        if (resolved && resolved.endsWith('@s.whatsapp.net')) return resolved;
 
-        // Si es un LID, intentar buscar su ID real en el grupo
-        if (resolved.endsWith('@lid') && Array.isArray(participants)) {
-            const p = participants.find(x => x.lid === resolved || (x.id || x.jid) === resolved);
-            if (p && (p.id || p.jid)?.endsWith('@s.whatsapp.net')) {
-                return p.id || p.jid;
+        // 2. Si sigue siendo un LID, intentar buscar en los participantes del grupo
+        if (resolved && resolved.endsWith('@lid') && Array.isArray(participants) && participants.length > 0) {
+            const p = participants.find(x => {
+                const pid = x?.id || x?.jid || x?.participant;
+                return x?.lid === resolved || pid === resolved;
+            });
+
+            const candidate = p?.id || p?.jid || p?.participant || p?.jidMap;
+            if (candidate && String(candidate).endsWith('@s.whatsapp.net')) {
+                // Si lo encontramos en el grupo, lo guardamos en el mapa global para la próxima
+                if (global.db) {
+                    const { saveJidMap } = require('./db');
+                    saveJidMap(resolved, candidate);
+                }
+                return candidate;
             }
         }
 
@@ -157,17 +169,27 @@ const group = {
         const mentioned = m?.mentioned?.[0]
             || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
         const mentionedTarget = normalize(mentioned);
-        if (mentionedTarget) return mentionedTarget;
+        if (mentionedTarget) {
+            logger.debug(`[getTarget] Encontrado por Mención: ${mentionedTarget}`);
+            return mentionedTarget;
+        }
 
         // 2) Usuario citado/reply (Búsqueda profunda)
+        // Revisamos tanto el objeto inyectado por messageHandler (m.quoted) como el nativo de Baileys
         const quoted = m?.quoted?.sender
             || m?.message?.extendedTextMessage?.contextInfo?.participant
             || m?.message?.imageMessage?.contextInfo?.participant
             || m?.message?.videoMessage?.contextInfo?.participant
             || m?.message?.stickerMessage?.contextInfo?.participant
-            || m?.message?.documentMessage?.contextInfo?.participant;
+            || m?.message?.documentMessage?.contextInfo?.participant
+            || m?.message?.audioMessage?.contextInfo?.participant
+            || m?.message?.contactMessage?.contextInfo?.participant;
+
         const quotedTarget = normalize(quoted);
-        if (quotedTarget) return quotedTarget;
+        if (quotedTarget) {
+            logger.debug(`[getTarget] Encontrado por Citado: ${quotedTarget}`);
+            return quotedTarget;
+        }
 
         // 3) Argumentos del comando (.comando @123 / .comando 123 / .comando 123@s.whatsapp.net)
         const sourceArgs = (Array.isArray(args) && args.length > 0) ? args : parseBodyArgs();
