@@ -206,16 +206,19 @@ async function processSingleMessage(sock, m, type, commands) {
                 if (userStats.ban && !owner) return;
 
                 logger.debug(`[EXEC] ${name} por ${getCleanNumber(realSender)}`);
-                try {
-                    const execStart = Date.now();
-                    await command.execute(sock, m, args);
+
+                // --- ⚡️ EJECUCIÓN NO BLOQUEANTE ---
+                // No usamos await aquí para que la cola de mensajes pueda seguir procesando otros comandos (como .bal)
+                // mientras los comandos pesados (como descargas) corren en segundo plano.
+                const execStart = Date.now();
+                command.execute(sock, m, args).then(() => {
                     const elapsed = Date.now() - execStart;
                     logger.info(`[EXEC OK] ${name} por ${getCleanNumber(realSender)} en ${elapsed}ms`);
-                } catch (e) {
+                }).catch((e) => {
                     logger.error(`[EXEC ERROR] Comando "${name}" falló: ${e.message}`);
                     logger.debug(e.stack);
-                    await professionalResponse(sock, chat, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
-                }
+                    professionalResponse(sock, chat, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
+                });
             } else {
                 logger.debug(`[SKIP] Comando no encontrado: ${name}`);
             }
