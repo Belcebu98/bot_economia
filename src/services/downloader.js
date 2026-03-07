@@ -211,23 +211,30 @@ async function universalDownload(url) {
 
         const ffmpegPath = require('ffmpeg-static');
 
+        let metadata = {};
+        try {
+            // PASO 1: Obtener metadatos con yt-dlp (Rápido)
+            metadata = await new Promise((resolve, reject) => {
+                execFile(binPath, ['--dump-json', '--no-warnings', url], (error, stdout) => {
+                    if (error) return resolve({});
+                    try { resolve(JSON.parse(stdout)); } catch (e) { resolve({}); }
+                });
+            });
+        } catch (e) { logger.debug(`[Downloader - JSON]: ${e.message}`); }
+
         await new Promise((resolve, reject) => {
-            // Limitamos a 720p o menos y mp4 para que WhatsApp no sufra
+            // Calidad máxima: Priorizamos mejor video (hasta 2160p) + mejor audio compatible
             execFile(binPath, [
                 '--no-warnings', '--user-agent', headers['User-Agent'],
-                // Forzamos H.264 y AAC para máxima compatibilidad con WhatsApp
-                '-f', 'bestvideo[height<=720][vcodec^=avc1]+bestaudio[acodec^=mp4a]/best[height<=720][ext=mp4]/best',
+                // Intentamos 1080p, si no lo que sea mejor, pero siempre H.264/AAC para WhatsApp
+                '-f', 'bestvideo[vcodec^=avc1]+bestaudio[acodec^=mp4a]/best[ext=mp4]/best',
                 '--merge-output-format', 'mp4',
                 '--ffmpeg-location', ffmpegPath,
-                '--max-filesize', '50M',
                 '--no-playlist',
                 '-o', tmpFile, url
             ], (error) => {
                 if (error) {
                     logger.error(`[yt-dlp Local Error]: ${error.message}`);
-                    if (error.message.includes('File is larger than max-filesize')) {
-                        return reject(new Error("El video es demasiado grande (máx 50MB)."));
-                    }
                     return reject(error);
                 }
                 resolve(true);
@@ -236,8 +243,11 @@ async function universalDownload(url) {
 
         if (fs.existsSync(tmpFile)) {
             return {
+                url,
                 tmpPath: tmpFile,
-                title: "Media Local",
+                title: metadata.title || 'Video Local',
+                views: metadata.view_count ? metadata.view_count.toLocaleString() : 'N/A',
+                duration: metadata.duration_string || 'N/A',
                 type: 'video'
             };
         }
