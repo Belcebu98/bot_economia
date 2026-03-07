@@ -22,9 +22,8 @@ module.exports = {
 
         try {
             const fs = require('fs');
-            // PASO 1: Respuesta instantánea para no bloquear
-            await professionalResponse(sock, chat, style.createCard('YouTube Video', `⏳ *Buscando y preparando video...*\n🔗 ${args[0]}`), [realSender], { quoted: m });
 
+            // Descarga en segundo plano
             const result = await universalDownload(args[0]);
 
             // PASO 2: Enviar el archivo
