@@ -68,14 +68,24 @@ module.exports = async (sock, m) => {
         const linkRx = /(https?:\/\/[^\s]+\.[^\s]{2,})|(www\.[^\s]+\.[^\s]{2,})|(chat\.whatsapp\.com\/[^\s]{10,})/i;
         const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
 
-        // --- 🛡️ ENFORCEMENT (MEJORADO) ---
-        const mutedJids = (dbConf.mutedUsers || []).map(u => resolveIdentity(u, participants));
-        const isMuted = mutedJids.some(u => {
-            const uClean = getCleanNumber(u);
-            return u === sender || u === realJid || uClean === realNum || uClean === num;
+        // --- 🛡️ ENFORCEMENT (MEJORADO: LID + PN COMPATIBLE) ---
+        const mutedList = dbConf.mutedUsers || [];
+        const isMuted = mutedList.some(mutedJid => {
+            const resolvedMuted = resolveIdentity(mutedJid, participants);
+            const cleanMuted = getCleanNumber(mutedJid);
+            const cleanResolvedMuted = getCleanNumber(resolvedMuted);
+
+            return (
+                mutedJid === sender ||
+                mutedJid === realJid ||
+                resolvedMuted === sender ||
+                resolvedMuted === realJid ||
+                (cleanMuted && (cleanMuted === num || cleanMuted === realNum)) ||
+                (cleanResolvedMuted && (cleanResolvedMuted === num || cleanResolvedMuted === realNum))
+            );
         });
 
-        const isGlobalMuted = !!userGlobal.isGlobalMuted;
+        const isGlobalMuted = !!userGlobal.ban; // En este bot isGlobalMuted se mapea a 'ban'
         const isRestricted = isMuted || isGlobalMuted;
 
         // Regla: No se aplica a Owners. Se aplica a Admins SOLO si están Muteados explícitamente.
