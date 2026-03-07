@@ -24,16 +24,19 @@ module.exports = {
             const fs = require('fs');
             const result = await universalDownload(args[0]);
 
-            // Usamos formato URL estable
             const mediaSource = result.tmpPath ? { url: result.tmpPath } : { url: result.url };
 
             await sock.sendMessage(chat, {
                 video: mediaSource,
-                caption: style.createCard('Facebook Video', `📝 Título: ${result.title}\n✨ Fuente: Facebook`),
+                caption: style.createCard('Facebook Video',
+                    `📝 Título: ${result.title || 'Video de Facebook'}\n` +
+                    `📺 Calidad: Máxima ✨\n` +
+                    `⏱️ Duración: ${result.duration || 'N/A'}\n` +
+                    `🔗 Enlace: ${args[0]}`
+                ),
                 mimetype: 'video/mp4'
             }, { quoted: m });
 
-            // Delay antes de borrar para asegurar envío completo
             if (result.tmpPath) {
                 setTimeout(() => {
                     if (fs.existsSync(result.tmpPath)) fs.unlinkSync(result.tmpPath);
