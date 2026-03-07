@@ -221,6 +221,7 @@ async function universalDownload(url) {
                 '-o', tmpFile, url
             ], (error) => {
                 if (error) {
+                    logger.error(`[yt-dlp Local Error]: ${error.message}`);
                     if (error.message.includes('File is larger than max-filesize')) {
                         return reject(new Error("El video es demasiado grande (máx 50MB)."));
                     }

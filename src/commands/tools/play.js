@@ -35,30 +35,21 @@ module.exports = {
 
         try {
             const fs = require('fs');
-            // TRUE = descarga solo si pusieron "audio"
-            const result = await playYouTube(query, wantsAudio);
+            // PASO 1: Solo metadatos (Rápido)
+            const result = await playYouTube(query, false);
 
             const sectionTitle = 'YOUTUBE MUSIC';
-            const downloadNotice = result.downloadError ? `\n\n${result.downloadError}` : '';
 
-            // Footer: Si pidió audio y se descargó mostrar éxito, si no, mostrar cómo descargar
-            let footerText = '';
-            if (wantsAudio && result.tmpFilePath) {
-                footerText = `✅ Enviando Audio MP3...`;
-            } else if (wantsAudio && result.downloadError) {
-                footerText = `⚠️ No se pudo descargar`;
-            } else if (!wantsAudio) {
-                footerText = `💡 Descargar MP3: *${mainPrefix}play audio ${query}*`;
-            }
+            // Footer: Mostrar estado inicial
+            let footerText = wantsAudio ? `⏳ Descargando Audio...` : `💡 Descargar MP3: *${mainPrefix}play audio ${query}*`;
 
-            const caption = style.section(
+            const infoCaption = style.section(
                 sectionTitle,
                 `📝 *Título:* ${result.title}\n` +
                 `🕒 *Publicado:* ${result.published || 'Desconocido'}\n` +
                 `👁️ *Vistas:* ${result.views}\n` +
                 `⏱️ *Duración:* ${result.duration}\n` +
-                `🔗 *Enlace:* ${result.url}` +
-                `${downloadNotice}\n\n` +
+                `🔗 *Enlace:* ${result.url}\n\n` +
                 `${footerText}`
             );
 
@@ -83,24 +74,30 @@ module.exports = {
                 }
             };
 
-            // Enviar respuesta profesional (Información + Link)
-            await professionalResponse(sock, chat, caption, [realSender], options);
+            // Enviar respuesta inicial RÁPIDAMENTE
+            await professionalResponse(sock, chat, infoCaption, [realSender], options);
 
-            // Si pidió audio y se descargó con éxito, enviar el audio
-            if (wantsAudio && result.tmpFilePath) {
-                await sock.sendMessage(m.key.remoteJid, {
-                    audio: { url: result.tmpFilePath },
-                    mimetype: 'audio/mpeg',
-                    ptt: false
-                }, { quoted: m });
+            // PASO 2: Si pidió audio, ahora descargamos (Lento)
+            if (wantsAudio) {
+                const downloadResult = await playYouTube(query, true);
 
-                // Delay antes de borrar
-                setTimeout(() => {
-                    if (fs.existsSync(result.tmpFilePath)) fs.unlinkSync(result.tmpFilePath);
-                }, 10000);
+                if (downloadResult.tmpFilePath) {
+                    await sock.sendMessage(m.key.remoteJid, {
+                        audio: { url: downloadResult.tmpFilePath },
+                        mimetype: 'audio/mpeg',
+                        ptt: false
+                    }, { quoted: m });
+
+                    // Delay antes de borrar
+                    setTimeout(() => {
+                        if (fs.existsSync(downloadResult.tmpFilePath)) fs.unlinkSync(downloadResult.tmpFilePath);
+                    }, 10000);
+
+                    await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
+                } else if (downloadResult.downloadError) {
+                    await professionalResponse(sock, chat, downloadResult.downloadError, [realSender], { quoted: m });
+                }
             }
-
-            await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
 
         } catch (error) {
             logger.error(`[Play Command Error]: ${error.message}`);
