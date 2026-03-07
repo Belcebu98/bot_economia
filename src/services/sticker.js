@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 const ffmpegStatic = require('ffmpeg-static');
 const webp = require('node-webpmux');
 
@@ -51,7 +51,7 @@ async function buildSticker(inputPath, type, packname = "Jaime Premium", author 
         // MÁXIMA CALIDAD: lossless=1, q:v=100, preset=5 (máximo)
         let filter = '';
         let qualityFlags = '';
-        
+
         if (type === 'image') {
             // Escala a 512px manteniendo aspecto (sin crop)
             filter = "scale=512:-1";
@@ -64,9 +64,19 @@ async function buildSticker(inputPath, type, packname = "Jaime Premium", author 
             qualityFlags = "-lossless 0 -q:v 85";
         }
 
-        const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "${filter}" ${qualityFlags} -loop 0 -preset 5 -an -fps_mode passthrough "${outputPath}"`;
+        const args = [
+            '-i', inputPath,
+            '-vcodec', 'libwebp',
+            '-filter:v', filter,
+            ...qualityFlags.split(' ').filter(Boolean),
+            '-loop', '0',
+            '-preset', '5',
+            '-an',
+            '-fps_mode', 'passthrough',
+            outputPath
+        ];
 
-        exec(cmd, async (err) => {
+        execFile(ffmpegStatic, args, async (err) => {
             if (fs.existsSync(inputPath)) fs.unlinkSync(inputPath); // Siempre limpiar src
 
             if (err) {

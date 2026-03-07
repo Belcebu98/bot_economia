@@ -5,7 +5,7 @@ const config = require('../../config/index');
 
 module.exports = {
     name: 'fixwarns',
-    aliases: ['repararwarns', 'sanitizar'],
+    aliases: ['repararwarns', 'reparar'],
     description: 'Sincroniza y repara los warns con los usuarios reales del grupo',
     adminOnly: true,
     async execute(sock, m, args) {

@@ -1,6 +1,6 @@
 const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { resolveJid, getUser } = require('../../utils/db');
-const config = require('../../config/index');
+const { resolveJid, getUser, updateUser } = require('../../utils/db');
+const { executeTransactionSafe } = require('../../utils/economy');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -11,7 +11,7 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        if (!isOwner(sender, config.owners)) {
+        if (!isOwner(sender)) {
             return professionalResponse(sock, chat, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [sender], { quoted: m });
         }
 
@@ -44,26 +44,25 @@ module.exports = {
 
         const victimNum = getCleanNumber(realVictim);
 
-        // Modificar Economía
+        // Modificar Economía (con lock atómico)
         const userObj = getUser(victimNum);
         if (!userObj) return;
 
-        if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
+        let finalAmount = 0;
+        await executeTransactionSafe(victimNum, async (user) => {
+            if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
+            finalAmount = Math.min(amount, user.economy.wallet);
+            user.economy.wallet -= finalAmount;
+            updateUser(victimNum, { economy: user.economy });
+            return user;
+        });
 
-        // Evitar saldos negativos
-        const currentWallet = userObj.economy.wallet;
-        const finalAmount = Math.min(amount, currentWallet);
-
-        userObj.economy.wallet -= finalAmount;
-
-        // Persistencia explícita
-        const { updateUser } = require('../../utils/db');
-        updateUser(victimNum, { economy: userObj.economy });
+        const updatedUser = getUser(victimNum);
 
         // Responder
         const content = `💰 **Usuario:** ${getDisplayNumber(realVictim, participants)}\n` +
             `📉 **Retirado:** -${finalAmount.toLocaleString()} 🪙\n` +
-            `💳 **Billetera Actual:** ${userObj.economy.wallet.toLocaleString()} 🪙\n\n` +
+            `💳 **Billetera Actual:** ${(updatedUser?.economy?.wallet || 0).toLocaleString()} 🪙\n\n` +
             `[ 💼 Acción por: ${getDisplayNumber(sender, participants)} ]`;
 
         const text = style.createCard('Retirada de Capital', content, 'Administración de Economía');

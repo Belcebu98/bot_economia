@@ -22,7 +22,7 @@ module.exports = {
         }
         const num = getCleanNumber(realVictim);
 
-        if (isOwner(realVictim, config.owners)) return professionalResponse(sock, chat, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
+        if (isOwner(realVictim)) return professionalResponse(sock, chat, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
 
         const { getUser, updateUser } = require('../../utils/db');
         const user = getUser(num);

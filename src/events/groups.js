@@ -36,21 +36,6 @@ module.exports = async (sock, update) => {
 
         if (action !== 'add') return;
 
-        const dbConf = getGroupConfig(id);
-        if (!dbConf.welcome) return;
-
-        await sock.sendPresenceUpdate('composing', id);
-        await delay(Math.floor(Math.random() * 1000) + 1000);
-
-        const list = participants.map(p => `• ${getDisplayNumber(p, meta.participants)}`).join('\n');
-        let text = `👋 *¡BIENVENIDOS AL GRUPO!*\n\n${list}\n\n🏰 *Grupo:* ${meta.subject}\n✨ ¡Disfrutad vuestra estancia!`;
-
-        if (dbConf.welcomeMsg?.includes('@desc')) {
-            text += `\n\n📝 *Reglas:*\n${meta.desc?.toString() || 'Sin descripción'}`;
-        }
-
-        await sock.sendPresenceUpdate('paused', id);
-        await sock.sendMessage(id, { text, mentions: participants });
     } catch (e) {
         logger.error(`Group Event Error: ${e.message}`);
     }

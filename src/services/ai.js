@@ -1,4 +1,5 @@
 const fs = require('fs');
+const logger = require('../utils/logger');
 
 let GoogleGenAI = null;
 try {
@@ -34,8 +35,9 @@ const getAIClient = () => {
     });
 };
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
-const IMAGE_GEN_MODEL = "gemini-3.1-flash-image-preview";
+const DEFAULT_MODEL = "gemini-2.0-flash";
+const FALLBACK_MODEL = "gemini-1.5-flash";
+const IMAGE_GEN_MODEL = "gemini-2.0-flash-exp-image-generation";
 
 /**
  * Función principal para conversar con Gemini (Texto)
@@ -64,9 +66,10 @@ async function generateTextResponse(prompt) {
     } catch (error) {
         logger.debug('[AI Error - Text]: ' + error.message);
         // Fallback dinámico si el modelo no está disponible
-        if (GoogleGenAI && (error.message?.includes('not found') || error.message?.includes('404'))) {
+        if (GoogleGenAI && (error.message?.includes('not found') || error.message?.includes('404') || error.message?.includes('INVALID_ARGUMENT'))) {
+            logger.warn(`[AI] Modelo ${DEFAULT_MODEL} no disponible, usando fallback ${FALLBACK_MODEL}`);
             const ai = getAIClient();
-            const res = await ai.models.generateContent({ model: "gemini-1.5-flash", contents: prompt });
+            const res = await ai.models.generateContent({ model: FALLBACK_MODEL, contents: prompt });
             return res.text;
         }
         throw error;

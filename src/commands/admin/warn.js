@@ -1,6 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
 const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse, findParticipant } = require('../../utils/group');
-const config = require('../../config/index');
 const style = require('../../utils/style');
 const logger = require('../../utils/logger');
 
@@ -36,27 +35,28 @@ module.exports = {
         const num = getCleanNumber(realVictim);
 
         if (num === getCleanNumber(sender)) return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [sender], { quoted: m });
-        if (isOwner(realVictim, config.owners) || isAdmin(participants, realVictim)) return professionalResponse(sock, chat, '❌ No puedes advertir a Admins u Owners.', [sender], { quoted: m });
+        if (isOwner(realVictim) || isAdmin(participants, realVictim)) return professionalResponse(sock, chat, '❌ No puedes advertir a Admins u Owners.', [sender], { quoted: m });
 
         const dbConfig = getGroupConfig(chat);
+        const maxWarns = Math.max(1, parseInt(dbConfig.maxWarns, 10) || 3);
         const warns = dbConfig.warns || {};
         const count = (warns[num] || 0) + 1;
         warns[num] = count;
 
-        if (count >= 3) {
+        if (count >= maxWarns) {
             try {
                 await sock.groupParticipantsUpdate(chat, [realVictim], 'remove');
                 delete warns[num];
                 await updateGroupConfig(chat, { warns });
                 invalidateMetadataCache(chat);
-                professionalResponse(sock, chat, style.createCard('Expulsado por Warns', `🔥 ${getDisplayNumber(realVictim, participants)} fue expulsado (3/3 advertencias).`, ''), [victim, realVictim, sender]).catch(() => { });
+                professionalResponse(sock, chat, style.createCard('Expulsado por Warns', `🔥 ${getDisplayNumber(realVictim, participants)} fue expulsado (${maxWarns}/${maxWarns} advertencias).`, ''), [victim, realVictim, sender]).catch(() => { });
             } catch (e) {
                 await updateGroupConfig(chat, { warns });
-                professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} llegó a 3/3 advertencias pero no pude expulsarlo: ${e.message}`).catch(() => { });
+                professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} llegó a ${maxWarns}/${maxWarns} advertencias pero no pude expulsarlo: ${e.message}`).catch(() => { });
             }
         } else {
             await updateGroupConfig(chat, { warns });
-            const text = style.createCard('Advertencia', `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${count}/3`, '¡Cumple las reglas!');
+            const text = style.createCard('Advertencia', `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${count}/${maxWarns}`, '¡Cumple las reglas!');
             professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
         }
     }

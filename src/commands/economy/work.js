@@ -1,7 +1,8 @@
 const { getCachedMetadataOnly, getDisplayNumber, professionalResponse, resolveJid, getCleanNumber } = require('../../utils/group');
 const { economyCommand } = require('../../middlewares/economyLimiter');
-const { getUser, addUserEconomy } = require('../../utils/db');
+const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
+const { executeTransactionSafe } = require('../../utils/economy');
 
 const TRABAJOS = [
     "Programaste un sistema bancario en Cobol y lograste {M} 🪙",
@@ -47,8 +48,7 @@ module.exports = {
                 const coins = 100 + Math.floor(Math.random() * 200);
                 const fraseObj = TRABAJOS[Math.floor(Math.random() * TRABAJOS.length)];
 
-                // Usar la nueva API segura para añadir dinero
-                const newEconomy = addUserEconomy(userNum, { wallet: coins });
+                const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });
 
                 return {
                     coins,

@@ -1,6 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
 const { isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
-const config = require('../../config/index');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -32,11 +31,13 @@ module.exports = {
         }
         const num = getCleanNumber(realVictim);
 
-        if (num === getCleanNumber(sender) && !isOwner(sender, config.owners)) {
+        if (num === getCleanNumber(sender) && !isOwner(sender)) {
             return professionalResponse(sock, chat, '❌ No puedes quitarte advertencias a ti mismo.', [sender], { quoted: m });
         }
 
-        const warns = getGroupConfig(chat).warns || {};
+        const groupConfig = getGroupConfig(chat);
+        const maxWarns = Math.max(1, parseInt(groupConfig.maxWarns, 10) || 3);
+        const warns = groupConfig.warns || {};
         const count = warns[num] || 0;
 
         if (count <= 0) return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias.', [sender], { quoted: m });
@@ -48,7 +49,7 @@ module.exports = {
         await updateGroupConfig(chat, { warns });
 
         const text = style.createCard('Advertencia Removida',
-            `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${newCount}/3${newCount === 0 ? '\n🎉 ¡Sin advertencias!' : ''}`, '');
+            `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${newCount}/${maxWarns}${newCount === 0 ? '\n🎉 ¡Sin advertencias!' : ''}`, '');
         professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

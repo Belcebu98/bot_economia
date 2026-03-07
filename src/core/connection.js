@@ -55,7 +55,6 @@ const validateEnv = () => {
     const required = ['OWNER_NUMBER'];
     const missing = required.filter(key => !process.env[key]);
     if (missing.length > 0) {
-        console.error(`Faltan variables críticas en el .env: ${missing.join(', ')}`);
         logger.error(`Faltan variables críticas en el .env: ${missing.join(', ')}`);
         process.exit(1);
     }

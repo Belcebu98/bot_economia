@@ -1,4 +1,4 @@
-const { isAdmin, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { isAdmin, isOwner, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const { getGroupConfig } = require('../../utils/db');
 const style = require('../../utils/style');
 
@@ -14,11 +14,12 @@ module.exports = {
         const participants = metadata?.participants || [];
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
-        if (!isAdmin(participants, sender)) {
+        if (!isAdmin(participants, sender) && !isOwner(sender)) {
             return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const dbConfig = getGroupConfig(chat);
+        const maxWarns = Math.max(1, parseInt(dbConfig.maxWarns, 10) || 3);
         const rawWarns = dbConfig.warns || {};
 
         // Agrega con max() en vez de suma para evitar contar duplicados (mismo user guardado como LID y PN)
@@ -46,7 +47,7 @@ module.exports = {
             const jid = u.jid;
             mentions.push(jid);
             const medal = medals[i] || '•';
-            return `${medal} ${getDisplayNumber(jid, participants)} : *${u.count}/3*`;
+            return `${medal} ${getDisplayNumber(jid, participants)} : *${u.count}/${maxWarns}*`;
         });
 
         const listText = lines.join('\n');

@@ -30,14 +30,14 @@ module.exports = async (sock, m) => {
 
         // --- 🔎 METADATA Y CONFIG (INSTANTÁNEO DESDE RAM) ---
         const dbConf = getGroupConfig(chat);
-        
+
         // El m.sender ya viene parseado correctamente desde messageHandler (es PN)
         // Si no, hacemos fallback al procesamiento manual
         let sender = m.sender || m.key.participant || m.participant;
         if (!sender || !sender.includes('@')) {
             sender = (m.key.participant || m.participant || m.key.remoteJid) + (sender && !sender.includes('@') ? '@s.whatsapp.net' : '');
         }
-        
+
         let owner = isOwner(sender);
 
         if (dbConf.botEnabled === false && !owner) return false;
@@ -61,7 +61,7 @@ module.exports = async (sock, m) => {
         }
 
         const realNum = getCleanNumber(realJid);
-        owner = isOwner(realJid, config.owners);
+        owner = isOwner(realJid);
         const num = getCleanNumber(sender);
         const userGlobal = getUser(realNum);
         if (userGlobal.ban && !owner) return true;
@@ -80,17 +80,17 @@ module.exports = async (sock, m) => {
             const uResolvedClean = getCleanNumber(resolveJid(u));
             const realJidClean = getCleanNumber(realJid);
             const senderClean = getCleanNumber(sender);
-            
+
             // Comparaciones
             const directMatch = (u === sender || u === realJid);
             const numMatch = (uResolvedClean === realJidClean || uResolvedClean === senderClean);
-            
+
             const matches = directMatch || numMatch;
-            
+
             if (matches) {
                 logger.info(`[MUTE FOUND] Stored: ${u} | Sender: ${sender} | RealJid: ${realJid} | NumCompare: ${uResolvedClean} vs ${realJidClean}`);
             }
-            
+
             return matches;
         }));
 
@@ -111,7 +111,7 @@ module.exports = async (sock, m) => {
                 if (isMuted || userGlobal.isGlobalMuted) {
                     // Owners pueden mutear a admins, así que borrar mensajes incluso si es admin
                     logger.info(`[MUTE DELETING] Usuario: ${realNum} (admin: ${admin}) en grupo: ${chat}`);
-                    
+
                     // Asegurar que el key tenga el formato correcto
                     const deleteKey = {
                         remoteJid: m.key.remoteJid || chat,
@@ -119,9 +119,9 @@ module.exports = async (sock, m) => {
                         id: m.key.id,
                         participant: m.key.participant || sender
                     };
-                    
+
                     logger.debug(`[MUTE DELETE KEY] ${JSON.stringify(deleteKey)}`);
-                    
+
                     try {
                         await sock.sendMessage(chat, { delete: deleteKey });
                         logger.info(`[MUTE DELETE] ✅ Mensaje borrado exitosamente`);

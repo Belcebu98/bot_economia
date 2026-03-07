@@ -1,5 +1,5 @@
 const { getCleanNumber, getTarget, isOwner, isAdmin, formatPhoneNumber, getCachedMetadata, professionalResponse, getDisplayNumber } = require('../../utils/group');
-const { getUser, getGroupConfig, resolveJid } = require('../../utils/db');
+const { getUserFresh, getGroupConfig, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
 const config = require('../../config/index');
 
@@ -20,8 +20,8 @@ module.exports = {
             return professionalResponse(sock, chat, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        // 3. Obtener Datos Globales y Locales
-        const userGlobal = getUser(targetNumber);
+        // 3. Obtener Datos Globales y Locales (FRESH desde SQLite)
+        const userGlobal = getUserFresh(targetNumber);
         const dbConfig = getGroupConfig(chat);
         const warns = dbConfig.warns || {};
 

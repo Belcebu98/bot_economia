@@ -24,9 +24,6 @@ module.exports = {
         gemini: process.env.GEMINI_KEY,
         banana: process.env.BANANA_KEY
     },
-    mongodb: {
-        uri: process.env.MONGO_URI || ''
-    },
     performance: {
         fastResponse: true // Respuestas instantáneas sin delays
     }

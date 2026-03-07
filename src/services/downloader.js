@@ -25,7 +25,7 @@ async function downloadTikTok(url) {
             audioUrl: data.data.music
         };
     } catch (error) {
-        console.error("[Downloader - TikTok]:", error.message);
+        logger.error(`[Downloader - TikTok]: ${error.message}`);
         throw new Error("No se pudo extraer el TikTok.");
     }
 }
@@ -177,7 +177,7 @@ async function playYouTube(query, downloadRequested = true) {
         return result;
 
     } catch (error) {
-        console.error(`[Downloader - Play]`, error.message);
+        logger.error(`[Downloader - Play] ${error.message}`);
         throw error;
     }
 }

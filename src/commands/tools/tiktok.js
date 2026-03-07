@@ -1,6 +1,7 @@
 const { downloadTikTok } = require('../../services/downloader');
 const { professionalResponse } = require("../../utils/group");
 const style = require("../../utils/style");
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'tiktok',
@@ -35,7 +36,7 @@ module.exports = {
             await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
 
         } catch (error) {
-            console.error("[TikTok Command Error]:", error);
+            logger.error(`[TikTok Command Error]: ${error.message || error}`);
             try { await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } }); } catch (e) { }
             return professionalResponse(sock, m.key.remoteJid, `❌ *Error:*\n${error.message || "No se pudo descargar el video."}`, [sender], { quoted: m });
         }

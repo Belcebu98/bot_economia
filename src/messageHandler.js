@@ -155,7 +155,10 @@ async function processSingleMessage(sock, m, type, commands) {
         const allPrefixes = Array.from(new Set([...(config.prefix || []), ...(globalConf.prefixes || [])]));
         const prefix = allPrefixes.find(p => m.body.startsWith(p));
 
-        updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid, null);
+        // ✅ SOLO contar mensajes de USUARIOS (no del bot)
+        if (!fromMe) {
+            updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid);
+        }
 
         // (Seguridad ahora se procesa en handleMessages antes de entrar a la cola)
 
@@ -192,7 +195,7 @@ async function processSingleMessage(sock, m, type, commands) {
                     return await professionalResponse(sock, chat, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
                 }
 
-                if (command.botAdminRequired && isGroup && !m.isAdmin && !owner) {
+                if (command.botAdminRequired && isGroup && !owner) {
                     const hasBotAdmin = await botAdmin(sock, chat);
                     if (!hasBotAdmin) {
                         return await professionalResponse(sock, chat, '❌ *Permiso faltante:*\nNecesito ser *administrador del grupo* para ejecutar este comando.', [realSender], { quoted: m });
@@ -204,7 +207,10 @@ async function processSingleMessage(sock, m, type, commands) {
 
                 logger.debug(`[EXEC] ${name} por ${getCleanNumber(realSender)}`);
                 try {
+                    const execStart = Date.now();
                     await command.execute(sock, m, args);
+                    const elapsed = Date.now() - execStart;
+                    logger.info(`[EXEC OK] ${name} por ${getCleanNumber(realSender)} en ${elapsed}ms`);
                 } catch (e) {
                     logger.error(`[EXEC ERROR] Comando "${name}" falló: ${e.message}`);
                     logger.debug(e.stack);

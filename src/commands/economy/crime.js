@@ -2,6 +2,7 @@ const { getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalRes
 const { economyCommand } = require('../../middlewares/economyLimiter');
 const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
+const { executeTransactionSafe } = require('../../utils/economy');
 
 const CRIMES = [
     { text: "Hackeaste los servidores de un casino online y extrajiste {M} 🪙", min: 500, max: 1500, prob: 0.6 },
@@ -78,17 +79,20 @@ module.exports = {
                         fail = false;
                         coins = Math.floor(coins * 0.7);
                         frase = "Escapaste por los pelos y aun así conseguiste botín de {M} 🪙";
-                        userObj.economy.wallet += coins;
+                        const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });
+                        userObj.economy = newEconomy;
                     } else {
-                        userObj.economy.wallet = Math.max(0, userObj.economy.wallet - coins);
+                        const penalty = Math.min(coins, userObj.economy.wallet || 0);
+                        const newEconomy = penalty > 0
+                            ? await executeTransactionSafe(userNum, { wallet: -penalty })
+                            : userObj.economy;
+                        userObj.economy = newEconomy;
                     }
                 } else {
                     // Éxito
-                    userObj.economy.wallet += coins;
+                    const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });
+                    userObj.economy = newEconomy;
                 }
-
-                const { updateUser } = require('../../utils/db');
-                updateUser(userNum, { economy: userObj.economy });
 
                 return {
                     coins,

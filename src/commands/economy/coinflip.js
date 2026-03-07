@@ -1,6 +1,6 @@
 const { professionalResponse, getCleanNumber } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
+const { getUserEconomy, parseAmount, executeTransactionSafe, getContextInfo } = require('../../utils/economy');
 
 module.exports = {
     name: 'coinflip',
@@ -20,14 +20,14 @@ module.exports = {
         }
 
         const userNum = getCleanNumber(sender);
-        const userProfile = getUser(userNum);
+        const userProfile = getUserEconomy(userNum);
 
         if (!userProfile || !userProfile.economy) return;
         const wallet = userProfile.economy.wallet;
 
-        let amount = args[1].toLowerCase() === 'all' ? wallet : parseInt(args[1]);
+        const amount = parseAmount(args[1], wallet);
 
-        if (isNaN(amount) || amount <= 0 || amount > wallet) {
+        if (amount === null || amount > wallet) {
             return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
@@ -35,28 +35,21 @@ module.exports = {
         const won = Math.random() < winChance;
         const coinResult = won ? choice : (choice === 'cara' ? 'cruz' : 'cara');
 
-        const { getDisplayNumber } = require('../../utils/group');
-        let participants = [];
-        if (chat.endsWith('@g.us')) {
-            const { getCachedMetadataOnly } = require('../../utils/group');
-            participants = getCachedMetadataOnly(chat)?.participants || [];
-        }
+        const { displayName } = getContextInfo(sender, chat);
+        const contextStr = `[ 🎲 Jugador: ${displayName} ]`;
 
-        const contextStr = `[ 🎲 Jugador: ${getDisplayNumber(sender, participants)} ]`;
+        let newEconomy;
 
         if (won) {
-            userProfile.economy.wallet += amount;
+            newEconomy = await executeTransactionSafe(userNum, { wallet: amount });
         } else {
-            userProfile.economy.wallet -= amount;
+            newEconomy = await executeTransactionSafe(userNum, { wallet: -amount });
         }
 
-        const { updateUser } = require('../../utils/db');
-        updateUser(userNum, { economy: userProfile.economy });
-
         if (won) {
-            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🪙 La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m, instant: true }).catch(() => { });
+            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🪙 La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m, instant: true }).catch(() => { });
         } else {
-            professionalResponse(sock, chat, style.createCard('PERDISTE', `🪙 La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m, instant: true }).catch(() => { });
+            professionalResponse(sock, chat, style.createCard('PERDISTE', `🪙 La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`, '', contextStr), [sender], { quoted: m, instant: true }).catch(() => { });
         }
     }
 };

@@ -1,5 +1,5 @@
 const { getTarget, getCleanNumber, formatPhoneNumber, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
+const { getUserFresh } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -17,7 +17,7 @@ module.exports = {
             participants = meta?.participants || [];
         }
 
-        const user = getUser(victimClean);
+        const user = getUserFresh(victimClean);
         if (!user) {
             return professionalResponse(sock, chat, '❌ Usuario no encontrado en la base de datos.', [victimJid], { quoted: m });
         }

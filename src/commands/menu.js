@@ -12,7 +12,7 @@ module.exports = {
         const isGroup = chat.endsWith('@g.us');
         const sender = m.sender || m.key.participant || m.participant || chat;
         const num = getCleanNumber(sender);
-        const owner = checkOwner(sender, config.owners);
+        const owner = checkOwner(sender);
         const ping = Math.abs(Date.now() - (m.messageTimestamp * 1000));
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
@@ -70,8 +70,6 @@ module.exports = {
             'sugerencia': 'Enviar sugerencia',
             'toimg': 'Convertir sticker a foto',
             'tiktok': 'Descargar TikTok',
-            'debugme': 'Depurar usuario',
-            'misfav': 'Mis favoritos',
             'abrazo': 'Dar abrazo',
             'attp': 'Texto artístico',
             'bailar': 'Bailar',
@@ -106,6 +104,21 @@ module.exports = {
             'tetona': 'Acción tetona',
             'tonto': 'Llamar tonto',
             'troll': 'Ser troll',
+            'trolleo': '--- 🎭 TROLLEO ---',
+            'gordo': 'Acción gordo',
+            'virgen': 'Acción virgen',
+            'puta': 'Acción puta',
+            'chancla': 'Dar chanclazo',
+            'violar': 'Acción violar',
+            'trapo': 'Acción trapo',
+            'estupido': 'Acción estúpido',
+            'rata': 'Acción rata',
+            'toxico': 'Acción tóxico',
+            'idiota': 'Acción idiota',
+            'manco': 'Acción manco',
+            'pobre': 'Acción pobre',
+            'retrasado': 'Acción retrasado',
+            'cornudo': 'Acción cornudo',
             'baltop': 'Top de dinero',
             'bank': 'Ver banco',
             'bet': 'Apostar dinero',
@@ -136,7 +149,7 @@ module.exports = {
         ].sort();
 
         const tools = [
-            'debugme', 'ia (pregunta)', 'misfav', 'ping', 'play (canción)', 'reporte (texto)',
+            'ia (pregunta)', 'ping', 'play (canción)', 'reporte (texto)',
             'sticker (imagen/gif)', 'sugerencia (texto)', 'toimg (sticker)', 'tiktok (link)'
         ].sort();
 

@@ -1,6 +1,5 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
 const { isAdmin, isOwner, isSupremeOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant, botAdmin } = require('../../utils/group');
-const config = require('../../config/index');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -39,7 +38,7 @@ module.exports = {
         }
 
         // Solo el owner puede silenciar a otros owners
-        if (isOwner(realVictim, config.owners) && !m.isOwner) {
+        if (isOwner(realVictim) && !m.isOwner) {
             return professionalResponse(sock, chat, '❌ Solo el Owner puede silenciar a Owners.', [sender], { quoted: m });
         }
 

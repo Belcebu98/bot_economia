@@ -1,5 +1,5 @@
 const config = require('../config/index');
-const { resolveJid } = require('./resolver');
+const { resolveJid } = require('./db');
 
 /**
  * Utilidades de Permisos y Rangos
@@ -16,7 +16,7 @@ const permission = {
         // El bot siempre es "dueño" de sus propias acciones
         if (typeof jid === 'object' && (jid.fromMe || jid.key?.fromMe)) return true;
 
-        const { resolveJid } = require('./resolver');
+        const { resolveJid } = require('./db');
         const resolved = resolveJid(jid);
         const clean = resolved.split('@')[0].split(':')[0].replace(/\D/g, '');
 
@@ -33,7 +33,7 @@ const permission = {
             const { getGlobalConfig } = require('./db');
             const globalConf = getGlobalConfig();
             const extraOwners = globalConf.extraOwners || [];
-            
+
             for (const owner of extraOwners) {
                 const ownerClean = owner.split('@')[0].split(':')[0].replace(/\D/g, '');
                 if (ownerClean === clean) return true;

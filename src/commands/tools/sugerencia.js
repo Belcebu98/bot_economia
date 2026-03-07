@@ -1,5 +1,7 @@
 const { getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, getSafeJid } = require('../../utils/group');
+const { resolveJid } = require('../../utils/db');
 const config = require('../../config/index');
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'sugerencia',
@@ -12,7 +14,6 @@ module.exports = {
 
         if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, escribe tu sugerencia.\nEj: *!sugerencia añadir comando de juegos*', [sender], { quoted: m });
 
-        const { resolveJid } = require('../../utils/db');
         const realSender = resolveJid(sender);
 
         const ownerJid = getSafeJid(config.owners[0]);
@@ -29,7 +30,7 @@ module.exports = {
             await sock.sendMessage(ownerJid, { text: suggestMsg, mentions: [realSender] });
             await professionalResponse(sock, chat, '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.', [realSender], { quoted: m });
         } catch (e) {
-            console.error('[SUGERENCIA ERROR]:', e);
+            logger.error(`[SUGERENCIA ERROR]: ${e.message || e}`);
             await professionalResponse(sock, chat, '❌ No se pudo enviar la sugerencia.', [realSender], { quoted: m });
         }
     }

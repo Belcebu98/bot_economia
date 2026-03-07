@@ -1,5 +1,6 @@
 const { isOwner, professionalResponse } = require('../../utils/group');
 const config = require('../../config/index');
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'leave',
@@ -17,7 +18,7 @@ module.exports = {
         try {
             await sock.groupLeave(chat);
         } catch (e) {
-            console.error('[LEAVE ERROR]:', e);
+            logger.error(`[LEAVE ERROR]: ${e.message || e}`);
         }
     }
 };

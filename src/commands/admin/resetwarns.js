@@ -1,6 +1,5 @@
 const { isAdmin, isOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant } = require('../../utils/group');
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
-const config = require('../../config/index');
 
 module.exports = {
     name: 'resetwarns',
@@ -41,7 +40,7 @@ module.exports = {
 
         if (!num) return professionalResponse(sock, chat, '⚠️ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
-        if (num === getCleanNumber(sender) && !isOwner(sender, config.owners)) {
+        if (num === getCleanNumber(sender) && !isOwner(sender)) {
             return professionalResponse(sock, chat, '❌ Los Administradores no pueden limpiar sus propias advertencias. Solo un Dueño puede hacerlo.', [sender], { quoted: m });
         }
 

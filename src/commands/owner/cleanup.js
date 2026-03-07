@@ -1,7 +1,6 @@
-const { isOwner, getCleanNumber, professionalResponse } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
+const { professionalResponse } = require('../../utils/group');
 const style = require('../../utils/style');
-const config = require('../../config/index');
+const Group = require('../../database/models/Group');
 
 module.exports = {
     name: 'cleanup',
@@ -10,18 +9,28 @@ module.exports = {
     ownerOnly: true,
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
+
+        const confirmation = (args[0] || '').toLowerCase();
+        if (confirmation !== 'confirm') {
+            return professionalResponse(
+                sock,
+                chat,
+                '⚠️ Este comando es sensible. Para ejecutarlo usa: *!cleanup confirm*',
+                [m.sender || m.key.participant || m.participant],
+                { quoted: m }
+            );
+        }
+
         await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
 
         let groupCount = 0;
-        let cleanedBans = 0;
         let cleanedMutes = 0;
         let cleanedWarns = 0;
 
-        const groups = global.db?.groups || {};
+        const groups = Group.getAll();
 
-        for (const jid in groups) {
+        for (const group of groups) {
             groupCount++;
-            const group = groups[jid];
 
             // 1. Limpiar campos obsoletos (Migración silenciosa)
             delete group.bannedUsers;
@@ -62,6 +71,8 @@ module.exports = {
                 }
                 group.warns = newWarns;
             }
+
+            Group.upsert(group);
         }
 
         const content = `🧹 *MANTENIMIENTO COMPLETADO*\n\n🏢 *Grupos procesados:* ${groupCount}\n🔇 *Mutes saneados:* ${cleanedMutes}\n⚠️ *Warns corregidos:* ${cleanedWarns}\n\n✨ Registros migrados al nuevo esquema limpio.`;

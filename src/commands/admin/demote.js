@@ -1,6 +1,5 @@
 const { isAdmin, isOwner, botAdmin, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, invalidateMetadataCache, professionalResponse, findParticipant } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
-const config = require('../../config/index');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -49,7 +48,7 @@ module.exports = {
         }
 
         // Protección: no degradar Owners del bot
-        if (isOwner(realVictim, config.owners)) {
+        if (isOwner(realVictim)) {
             return professionalResponse(sock, chat, '❌ No puedes quitar el admin al Owner del bot.', [victim, realVictim], { quoted: m });
         }
 

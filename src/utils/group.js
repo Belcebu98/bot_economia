@@ -1,5 +1,6 @@
 const config = require('../config/index');
-const { getCleanNumber, resolveJid, formatPhoneNumber } = require('./resolver');
+const { getCleanNumber, formatPhoneNumber, resolveJid } = require('./db');
+// resolveJid se importa de db.js que tiene la versión más completa (prioriza @s.whatsapp.net)
 const { isOwner, isAdmin } = require('./permission');
 const logger = require('./logger');
 

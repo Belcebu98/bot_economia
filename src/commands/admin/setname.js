@@ -7,6 +7,7 @@ module.exports = {
     aliases: ['nombregrupo'],
     description: 'Cambia el nombre del grupo',
     adminOnly: true,
+    botAdminRequired: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 
@@ -14,6 +15,7 @@ module.exports = {
 
         const newName = args.join(' ');
         if (!newName) return professionalResponse(sock, chat, '⚠️ Indica el nuevo nombre para el grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (newName.length > 100) return professionalResponse(sock, chat, '⚠️ El nombre no puede superar 100 caracteres.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         try {
             await sock.groupUpdateSubject(chat, newName);

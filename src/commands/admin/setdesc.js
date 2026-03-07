@@ -7,6 +7,7 @@ module.exports = {
     aliases: ['descripciongrupo', 'descrip'],
     description: 'Cambia la descripción del grupo',
     adminOnly: true,
+    botAdminRequired: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 
@@ -14,6 +15,7 @@ module.exports = {
 
         const newDesc = args.join(' ');
         if (!newDesc) return professionalResponse(sock, chat, '⚠️ Indica la nueva descripción.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (newDesc.length > 512) return professionalResponse(sock, chat, '⚠️ La descripción no puede superar 512 caracteres.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         try {
             await sock.groupUpdateDescription(chat, newDesc);

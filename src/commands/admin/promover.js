@@ -50,7 +50,7 @@ module.exports = {
         }
 
         // Protección: no promover Owners (no tiene sentido)
-        if (isOwner(realVictim, config.owners)) {
+        if (isOwner(realVictim)) {
             return professionalResponse(sock, chat, '⚠️ El Owner del bot ya tiene todos los privilegios.', [victim, realVictim], { quoted: m });
         }
 

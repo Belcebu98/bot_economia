@@ -1,6 +1,6 @@
 const { getCleanNumber, isOwner, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { resolveJid, getUser } = require('../../utils/db');
-const config = require('../../config/index');
+const { resolveJid, getUser, updateUser } = require('../../utils/db');
+const { executeTransactionSafe } = require('../../utils/economy');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -40,22 +40,23 @@ module.exports = {
 
         const victimNum = getCleanNumber(realVictim);
 
-        // Modificar Economía
+        // Modificar Economía (con lock atómico para evitar race conditions)
         const userObj = getUser(victimNum);
         if (!userObj) return;
 
-        if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
+        await executeTransactionSafe(victimNum, async (user) => {
+            if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
+            user.economy.wallet += amount;
+            updateUser(victimNum, { economy: user.economy });
+            return user;
+        });
 
-        userObj.economy.wallet += amount;
-
-        // Persistencia explícita
-        const { updateUser } = require('../../utils/db');
-        updateUser(victimNum, { economy: userObj.economy });
+        const updatedUser = getUser(victimNum);
 
         // Responder
         const content = `💰 **Usuario:** ${getDisplayNumber(realVictim, participants)}\n` +
             `✨ **Añadido:** +${amount.toLocaleString()} 🪙\n` +
-            `💳 **Billetera Actual:** ${userObj.economy.wallet.toLocaleString()} 🪙\n\n` +
+            `💳 **Billetera Actual:** ${(updatedUser?.economy?.wallet || 0).toLocaleString()} 🪙\n\n` +
             `[ 💼 Inyectado por: ${getDisplayNumber(sender, participants)} ]`;
 
         const text = style.createCard('Inyección de Capital', content, 'Administración de Economía');

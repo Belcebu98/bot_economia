@@ -1,6 +1,7 @@
-const { professionalResponse, getCleanNumber, getDisplayNumber, getCachedMetadataOnly } = require('../../utils/group');
-const { getUser, addUserEconomy, updateUser } = require('../../utils/db');
+const { professionalResponse, getCleanNumber } = require('../../utils/group');
+const { getUser } = require('../../utils/db');
 const { createCard } = require('../../utils/style');
+const { getUserEconomy, parseAmount, executeTransactionSafe, getContextInfo } = require('../../utils/economy');
 
 module.exports = {
     name: 'deposit',
@@ -15,45 +16,32 @@ module.exports = {
         }
 
         const userNum = getCleanNumber(sender);
-        const userProfile = getUser(userNum);
+        const userProfile = getUserEconomy(userNum);
 
-        if (!userProfile || !userProfile.economy) return;
+        if (!userProfile) return;
 
         const wallet = userProfile.economy.wallet;
 
         if (wallet <= 0) {
-            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [sender], { quoted: m });
         }
 
-        let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
+        const amount = parseAmount(args[0], wallet);
 
-        if (isNaN(amount) || amount <= 0) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (amount === null) {
+            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [sender], { quoted: m });
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [sender], { quoted: m });
         }
 
-        // Transacción Atómica persistente en SQLite + RAM
-        const newEconomy = addUserEconomy(userNum, {
-            wallet: -amount,
-            bank: amount
-        });
+        // Transacción atómica via helper
+        const newEconomy = await executeTransactionSafe(userNum, { wallet: -amount, bank: amount });
 
-        // Persistencia inmediata
-        updateUser(userNum, { economy: newEconomy });
-
-        // Aseguramos que el perfil en cache tenga el valor actualizado para respuestas
-        userProfile.economy = newEconomy;
-        const cacheKey = userProfile.lid || userProfile.jid;
-        global.db.users[cacheKey] = userProfile;
-
-        let participants = [];
-        if (chat.endsWith('@g.us')) participants = getCachedMetadataOnly(chat)?.participants || [];
-
-        const contextStr = `[ 🏛️ Ingreso de: ${getDisplayNumber(sender, participants)} ]`;
-        const content = `✅ Has depositado **${amount.toLocaleString()} 🪙** en el banco.\n\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}\n🏦 Banco: ${userProfile.economy.bank.toLocaleString()}`;
+        const { displayName, participants } = getContextInfo(sender, chat);
+        const contextStr = `[ 🏛️ Ingreso de: ${displayName} ]`;
+        const content = `✅ Has depositado **${amount.toLocaleString()} 🪙** en el banco.\n\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}\n🏦 Banco: ${newEconomy.bank.toLocaleString()}`;
 
         professionalResponse(sock, chat, createCard('DEPOSITO EXITOSO', content, '', contextStr), [sender], { quoted: m }).catch(() => { });
     }

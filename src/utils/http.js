@@ -1,4 +1,5 @@
 const axios = require('axios');
+const logger = require('./logger');
 
 /**
  * Función genérica de petición con Backoff Exponencial
@@ -24,7 +25,7 @@ async function requestWithBackoff(method, url, options = {}, data = null, maxRet
 
             if ((isRateLimit || isServerBusy) && retryCount < maxRetries) {
                 retryCount++;
-                console.error(`⚠️ [HTTP ${error.response.status}] Error en ${url}. Reintento ${retryCount}/${maxRetries} en ${delay}ms...`);
+                logger.warn(`⚠️ [HTTP ${error.response.status}] Error en ${url}. Reintento ${retryCount}/${maxRetries} en ${delay}ms...`);
 
                 await new Promise(resolve => setTimeout(resolve, delay));
                 delay *= 2; // Duplicamos el tiempo de espera (Exponencial)

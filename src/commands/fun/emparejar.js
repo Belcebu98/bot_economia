@@ -3,7 +3,7 @@ const style = require('../../utils/style');
 
 module.exports = {
     name: 'emparejar',
-    aliases: ['pareja', 'shippear'],
+    aliases: ['pareja'],
     description: 'Empareja a un usuario (o a ti mismo) con alguien aleatorio del grupo',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
@@ -31,7 +31,7 @@ module.exports = {
         // 3. Elegir pareja aleatoria
         const partnerObj = potentialPartners[Math.floor(Math.random() * potentialPartners.length)];
         const subjectB = partnerObj.id || partnerObj.jid || partnerObj.lid;
-        
+
         if (!subjectB) {
             return professionalResponse(sock, chat, '⚠️ Error al seleccionar pareja. Intenta de nuevo.', [sender], { quoted: m });
         }

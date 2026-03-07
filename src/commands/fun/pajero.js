@@ -1,5 +1,6 @@
-const { getCleanNumber, getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
+const { getTarget, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../../utils/group');
 const style = require('../../utils/style');
+const { resolveJid } = require('../../utils/db');
 
 module.exports = {
     name: 'pajero',
@@ -8,6 +9,19 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const victim = getTarget(m);
+
+        let participants = [];
+        if (chat.endsWith('@g.us')) {
+            const meta = await getCachedMetadata(sock, chat);
+            participants = meta?.participants || [];
+        }
+
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---
+        let realVictim = resolveJid(victim);
+        if (realVictim.endsWith('@lid') && participants.length > 0) {
+            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
+            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        }
         const usedCommand = m.body.slice(1).trim().split(' ')[0].toLowerCase();
 
         const isFeminine = usedCommand.endsWith('a');
@@ -100,15 +114,11 @@ module.exports = {
         else if (percentage < 95) result = comments.p4[Math.floor(Math.random() * comments.p4.length)];
         else result = comments.p5[Math.floor(Math.random() * comments.p5.length)];
 
-        let participants = [];
-        if (chat.endsWith('@g.us')) {
-            const meta = await getCachedMetadata(sock, chat);
-            participants = meta?.participants || [];
-        }
 
-        const content = `👤 USUARIO: ${getDisplayNumber(victim, participants)}\n📊 NIVEL: ${percentage}%\n📝 VEREDICTO: ${result}`;
+        const content = `👤 USUARIO: ${getDisplayNumber(realVictim, participants)}\n📊 NIVEL: ${percentage}%\n📝 VEREDICTO: ${result}`;
         const text = style.createCard(title, content);
 
-        await professionalResponse(sock, chat, text, [victim], { quoted: m });
+        const sender = m.sender || m.key.participant || m.participant || chat;
+        await professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m });
     }
 };

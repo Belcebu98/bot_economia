@@ -2,6 +2,7 @@ const { getCachedMetadata, getDisplayNumber, professionalResponse } = require('.
 const { economyCommand } = require('../../middlewares/economyLimiter');
 const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
+const { executeTransactionSafe } = require('../../utils/economy');
 
 module.exports = {
     name: 'weekly',
@@ -48,13 +49,7 @@ module.exports = {
             async (userObj) => {
                 const coins = 1500 + Math.floor(Math.random() * 1000);
                 const gems = 1 + Math.floor(Math.random() * 3);
-
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
-                userObj.economy.wallet += coins;
-                userObj.economy.gems += gems;
-
-                const { updateUser } = require('../../utils/db');
-                updateUser(userNum, { economy: userObj.economy });
+                await executeTransactionSafe(userNum, { wallet: coins, gems });
 
                 return {
                     coins,

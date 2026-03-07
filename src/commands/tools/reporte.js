@@ -1,5 +1,7 @@
 const { getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, getSafeJid } = require('../../utils/group');
+const { resolveJid } = require('../../utils/db');
 const config = require('../../config/index');
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'reporte',
@@ -12,7 +14,6 @@ module.exports = {
 
         if (!text) return professionalResponse(sock, chat, '⚠️ Por favor, especifica el error o comando que falla.\nEj: *!reporte el comando sticker no carga*', [sender], { quoted: m });
 
-        const { resolveJid } = require('../../utils/db');
         const realSender = resolveJid(sender);
 
         const ownerJid = getSafeJid(config.owners[0]);
@@ -29,7 +30,7 @@ module.exports = {
             await sock.sendMessage(ownerJid, { text: reportMsg, mentions: [realSender] });
             await professionalResponse(sock, chat, '✅ Tu reporte ha sido enviado al creador. ¡Gracias!', [realSender], { quoted: m });
         } catch (e) {
-            console.error('[REPORTE ERROR]:', e);
+            logger.error(`[REPORTE ERROR]: ${e.message || e}`);
             await professionalResponse(sock, chat, '❌ No se pudo enviar el reporte en este momento.', [realSender], { quoted: m });
         }
     }

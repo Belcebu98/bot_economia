@@ -1,6 +1,7 @@
 const { getCleanNumber, getCachedMetadata, professionalResponse, getDisplayNumber, isAdmin } = require('../../utils/group');
 const { resolveJid } = require('../../utils/db');
 const { safeGet } = require('../../utils/http');
+const logger = require('../../utils/logger');
 const fs = require('fs');
 const path = require('path');
 
@@ -12,20 +13,20 @@ module.exports = {
     adminOnly: true,
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
         if (!chat.endsWith('@g.us')) return;
 
         const topic = args.join(' ');
-        if (!topic) return professionalResponse(sock, chat, '⚠️ Escribe el tema del top.\nEj: *.top borrachos*', [m.sender], { quoted: m });
+        if (!topic) return professionalResponse(sock, chat, '⚠️ Escribe el tema del top.\nEj: !top borrachos', [sender], { quoted: m });
 
         const groupMetadata = await getCachedMetadata(sock, chat);
         const participants = groupMetadata?.participants || [];
 
-        // Fix: sender no estaba definido, usamos m.sender
-        if (!isAdmin(participants, m.sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar este comando.', [m.sender], { quoted: m });
+        if (!isAdmin(participants, sender)) {
+            return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar este comando.', [sender], { quoted: m });
         }
 
-        if (participants.length === 0) return professionalResponse(sock, chat, '❌ No pude obtener la lista del grupo.', [m.sender], { quoted: m });
+        if (participants.length === 0) return professionalResponse(sock, chat, '❌ No pude obtener la lista del grupo.', [sender], { quoted: m });
 
         const shuffled = [...participants].sort(() => 0.5 - Math.random());
         const top10 = shuffled.slice(0, 10);
@@ -76,7 +77,7 @@ module.exports = {
                 }
                 global.topThumbCache = thumb; // Guardar en RAM para siempre
             } catch (e) {
-                console.error('[TOP THUMB ERROR]:', e.message);
+                logger.error(`[TOP THUMB ERROR]: ${e.message || e}`);
             }
         }
 

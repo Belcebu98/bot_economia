@@ -1,6 +1,6 @@
 const { professionalResponse, getCleanNumber } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
+const { getUserEconomy, parseAmount, executeTransactionSafe } = require('../../utils/economy');
 
 const EMOJIS = ['🍒', '🔔', '🍉', '🍋', '💎', '7️⃣'];
 
@@ -17,14 +17,14 @@ module.exports = {
         }
 
         const userNum = getCleanNumber(sender);
-        const userProfile = getUser(userNum);
+        const userProfile = getUserEconomy(userNum);
 
         if (!userProfile || !userProfile.economy) return;
         const wallet = userProfile.economy.wallet;
 
-        let amount = args[0].toLowerCase() === 'all' ? wallet : parseInt(args[0]);
+        const amount = parseAmount(args[0], wallet);
 
-        if (isNaN(amount) || amount <= 0 || amount > wallet) {
+        if (amount === null || amount > wallet) {
             return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
@@ -55,18 +55,16 @@ module.exports = {
         const won = multiplier > 0;
         let finalCard = `🎰 **SLOTS** 🎰\n\n`;
         finalCard += `[ ${s1} | ${s2} | ${s3} ]\n\n`;
+        let newEconomy;
 
         if (won) {
             const winnings = Math.floor(amount * multiplier);
-            userProfile.economy.wallet += (winnings - amount);
-            finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`;
+            newEconomy = await executeTransactionSafe(userNum, { wallet: (winnings - amount) });
+            finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`;
         } else {
-            userProfile.economy.wallet -= amount;
-            finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}`;
+            newEconomy = await executeTransactionSafe(userNum, { wallet: -amount });
+            finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`;
         }
-
-        const { updateUser } = require('../../utils/db');
-        updateUser(userNum, { economy: userProfile.economy });
 
         professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });
     }

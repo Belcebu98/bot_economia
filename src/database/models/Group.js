@@ -50,6 +50,29 @@ const Group = {
         }
     },
 
+    getAll() {
+        try {
+            const rows = db.prepare('SELECT * FROM groups_v2').all();
+            return rows.map(row => ({
+                id: row.id,
+                name: row.name,
+                description: row.description || '',
+                antigp: Boolean(row.antigp),
+                antilink: Boolean(row.antilink),
+                antiviewonce: Boolean(row.antiviewonce),
+                forceviewonce: Boolean(row.forceviewonce),
+                botEnabled: Boolean(row.botEnabled),
+                onlyAdmins: Boolean(row.onlyAdmins),
+                maxWarns: row.maxWarns,
+                mutedUsers: JSON.parse(row.mutedUsers || '[]'),
+                warns: JSON.parse(row.warns || '{}')
+            }));
+        } catch (e) {
+            logger.error(`[Model Group] Error getAll: ${e.message}`);
+            return [];
+        }
+    },
+
     upsert(g) {
         const stmt = db.prepare(`
             INSERT OR REPLACE INTO groups_v2 (id, name, description, antigp, antilink, antiviewonce, forceviewonce, botEnabled, onlyAdmins, maxWarns, mutedUsers, warns)

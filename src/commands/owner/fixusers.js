@@ -1,7 +1,7 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 const { isSupremeOwner, professionalResponse, getDisplayNumber } = require('../../utils/group');
-const { resolveJid, getCleanNumber } = require('../../utils/resolver');
+const { resolveJid, getCleanNumber } = require('../../utils/db');
 const style = require('../../utils/style');
 const logger = require('../../utils/logger');
 
@@ -50,7 +50,7 @@ module.exports = {
                 let text = `📊 *ANÁLISIS DE MAPEO JID*\n\n`;
                 text += `⚠️  Usuarios sin JID: ${sinJid.count}\n`;
                 text += `🗺️  Usuarios solo con LID: ${soloLid.count}\n\n`;
-                
+
                 if (examples.length > 0) {
                     text += `*Primeros 10 sin JID:*\n`;
                     examples.forEach((u, i) => {
@@ -72,7 +72,7 @@ module.exports = {
                 await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
 
                 const jidMap = global.db?.jidMap || {};
-                
+
                 // Obtener todos los usuarios sin JID pero con LID
                 const toFix = db.prepare(`
                     SELECT jid, lid, name 
@@ -119,7 +119,7 @@ module.exports = {
                 let text = `✅ *MAPEO COMPLETADO*\n\n`;
                 text += `🔄 Usuarios mapeados: ${mapped}\n`;
                 text += `❌ No pudieron resolverse: ${noResolved}\n`;
-                text += `✨ Estado: ${noResolved === 0 ? '✅ TODOS MAPEADOS' : '⚠️  '+ noResolved + ' pendientes'}`;
+                text += `✨ Estado: ${noResolved === 0 ? '✅ TODOS MAPEADOS' : '⚠️  ' + noResolved + ' pendientes'}`;
 
                 await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
                 logger.info(`[fixusers] Mapeo: ${mapped} usuarios arreglados, ${noResolved} sin resolver`);

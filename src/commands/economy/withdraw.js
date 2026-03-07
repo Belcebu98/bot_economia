@@ -1,5 +1,7 @@
 const { professionalResponse, getCleanNumber } = require('../../utils/group');
 const { getUser } = require('../../utils/db');
+const { createCard } = require('../../utils/style');
+const { getUserEconomy, parseAmount, executeTransactionSafe, getContextInfo } = require('../../utils/economy');
 
 module.exports = {
     name: 'withdraw',
@@ -14,43 +16,32 @@ module.exports = {
         }
 
         const userNum = getCleanNumber(sender);
-        const userProfile = getUser(userNum);
+        const userProfile = getUserEconomy(userNum);
 
-        if (!userProfile || !userProfile.economy) return;
+        if (!userProfile) return;
 
         const bank = userProfile.economy.bank;
 
         if (bank <= 0) {
-            return professionalResponse(sock, chat, '❌ No tienes saldo en el banco.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '❌ No tienes saldo en el banco.', [sender], { quoted: m });
         }
 
-        let amount = args[0].toLowerCase() === 'all' ? bank : parseInt(args[0]);
+        const amount = parseAmount(args[0], bank);
 
-        if (isNaN(amount) || amount <= 0) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (amount === null) {
+            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [sender], { quoted: m });
         }
 
         if (amount > bank) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${bank} 🪙 en el banco.`, [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Solo tienes ${bank} 🪙 en el banco.`, [sender], { quoted: m });
         }
 
-        // Ejecutar Transacción
-        userProfile.economy.bank -= amount;
-        userProfile.economy.wallet += amount;
+        // Transacción atómica via helper
+        const newEconomy = await executeTransactionSafe(userNum, { wallet: amount, bank: -amount });
 
-        const { updateUser } = require('../../utils/db');
-        updateUser(userNum, { economy: userProfile.economy });
-
-        const { getDisplayNumber } = require('../../utils/group');
-        let participants = [];
-        if (chat.endsWith('@g.us')) {
-            const { getCachedMetadataOnly } = require('../../utils/group');
-            participants = getCachedMetadataOnly(chat)?.participants || [];
-        }
-
-        const contextStr = `[ 💸 Retiro de: ${getDisplayNumber(sender, participants)} ]`;
-        const content = `✅ Has retirado **${amount.toLocaleString()} 🪙** del banco.\n\n💳 Billetera: ${userProfile.economy.wallet.toLocaleString()}\n🏦 Banco: ${userProfile.economy.bank.toLocaleString()}`;
-        const { createCard } = require('../../utils/style');
+        const { displayName, participants } = getContextInfo(sender, chat);
+        const contextStr = `[ 💸 Retiro de: ${displayName} ]`;
+        const content = `✅ Has retirado **${amount.toLocaleString()} 🪙** del banco.\n\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}\n🏦 Banco: ${newEconomy.bank.toLocaleString()}`;
 
         professionalResponse(sock, chat, createCard('RETIRO EXITOSO', content, '', contextStr), [sender], { quoted: m }).catch(() => { });
     }

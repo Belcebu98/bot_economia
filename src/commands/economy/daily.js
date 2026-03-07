@@ -1,7 +1,8 @@
 const { getCachedMetadata, getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
-const { economyCommand, addXP } = require('../../middlewares/economyLimiter');
+const { economyCommand } = require('../../middlewares/economyLimiter');
 const { getUser, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
+const { executeTransactionSafe } = require('../../utils/economy');
 
 module.exports = {
     name: 'daily',
@@ -47,18 +48,11 @@ module.exports = {
             async (userObj) => {
                 // Cálculo de Recompensas
                 const coins = 250 + Math.floor(Math.random() * 250); // 250 - 500
-
-                // Agregar a DB
-                if (!userObj.economy) userObj.economy = { wallet: 0, bank: 0, gems: 0 };
-                userObj.economy.wallet += coins;
-
-                // Actualizar via API segura para persistencia inmediata
-                const { updateUser } = require('../../utils/db');
-                updateUser(userNum, { economy: userObj.economy });
+                const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });
 
                 return {
                     coins,
-                    totalCoins: userObj.economy.wallet
+                    totalCoins: newEconomy.wallet
                 };
             }
         );

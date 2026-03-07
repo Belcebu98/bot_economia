@@ -3,6 +3,7 @@ const { generateTextResponse, generateVisionResponse, generateImage } = require(
 const { professionalResponse } = require("../../utils/group");
 const style = require("../../utils/style");
 const { iaQueue } = require("../../utils/queue");
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'ia',
@@ -58,7 +59,7 @@ module.exports = {
                 await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
             } catch (error) {
-                console.error("[IA Command Error]:", error);
+                logger.error(`[IA Command Error]: ${error.message || error}`);
                 await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
 
                 let errorMsg = '❌ *Error Interno:* Los servidores de Google AI no están respondiendo.';

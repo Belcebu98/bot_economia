@@ -1,7 +1,7 @@
 const { professionalResponse, getCleanNumber, getTarget, getDisplayNumber, getCachedMetadata } = require('../../utils/group');
 const { getUser, resolveJid } = require('../../utils/db');
-const User = require('../../database/models/User');
 const style = require('../../utils/style');
+const { executeTransfer, parseAmount } = require('../../utils/economy');
 
 module.exports = {
     name: 'pay',
@@ -61,9 +61,9 @@ module.exports = {
         }
 
         const wallet = senderProfile.economy.wallet;
-        let amount = amountArg.toLowerCase() === 'all' ? wallet : parseInt(amountArg, 10);
+        const amount = parseAmount(amountArg, wallet);
 
-        if (isNaN(amount) || amount <= 0) {
+        if (amount === null) {
             return await professionalResponse(sock, chat, '❌ Cantidad inválida. Debe ser un número positivo.', [sender], { quoted: m });
         }
 
@@ -76,23 +76,15 @@ module.exports = {
         if (!targetProfile) {
             return await professionalResponse(sock, chat, '❌ El usuario no existe en la base de datos.', [sender], { quoted: m });
         }
-        
-        // Garantizar objeto economy
-        if (!targetProfile.economy) targetProfile.economy = { wallet: 0, bank: 0, gems: 0 };
 
-        senderProfile.economy.wallet -= amount;
-        targetProfile.economy.wallet += amount;
-
-        // Actualizar en DB y en RAM cache
-        User.upsert(senderProfile);
-        User.upsert(targetProfile);
-        
-        // Actualizar también en el hot cache global.db.users
-        if (global.db?.users) {
-            const senderCacheKey = senderProfile.lid || senderProfile.jid;
-            const targetCacheKey = targetProfile.lid || targetProfile.jid;
-            global.db.users[senderCacheKey] = senderProfile;
-            global.db.users[targetCacheKey] = targetProfile;
+        let transferResult;
+        try {
+            transferResult = await executeTransfer(senderNum, victimNum, amount);
+        } catch (e) {
+            if (e.message === 'INSUFFICIENT_FUNDS') {
+                return await professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} 🪙`, [sender], { quoted: m });
+            }
+            return await professionalResponse(sock, chat, '❌ No se pudo procesar la transferencia. Inténtalo de nuevo.', [sender], { quoted: m });
         }
 
         // 4. Informe de Éxito
@@ -105,7 +97,7 @@ module.exports = {
             `👤 **Emisor:** ${senderName}\n` +
             `👤 **Receptor:** ${targetName}\n` +
             `💰 **Monto:** ${amount.toLocaleString()} 🪙\n\n` +
-            `💳 Mi Billetera: ${senderProfile.economy.wallet.toLocaleString()} 🪙`;
+            `💳 Mi Billetera: ${transferResult.fromEconomy.wallet.toLocaleString()} 🪙`;
 
         const contextStr = `[ 💸 Pago realizado por: ${senderName} ]`;
         const card = style.createCard('SISTEMA DE PAGOS', content, 'Transferencia Instantánea', contextStr);

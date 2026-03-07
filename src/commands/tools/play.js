@@ -2,6 +2,7 @@ const { playYouTube } = require('../../services/downloader');
 const { professionalResponse } = require("../../utils/group");
 const style = require("../../utils/style");
 const logger = require("../../utils/logger");
+const config = require('../../config/index');
 
 module.exports = {
     name: 'play',
@@ -10,8 +11,9 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
+        const mainPrefix = (config.prefix && config.prefix[0]) || '!';
         if (!args.length) {
-            return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*', [sender], { quoted: m });
+            return professionalResponse(sock, m.key.remoteJid, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [sender], { quoted: m });
         }
 
         // LÓGICA: Por defecto solo muestra info (false)
@@ -20,7 +22,7 @@ module.exports = {
         const cleanArgs = wantsAudio ? args.slice(1) : args;
 
         if (!cleanArgs.length) {
-            return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *.play My Universe Coldplay*\nPara descargar: *.play audio My Universe*', [sender], { quoted: m });
+            return professionalResponse(sock, m.key.remoteJid, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [sender], { quoted: m });
         }
 
         const query = cleanArgs.join(' ');
@@ -41,7 +43,7 @@ module.exports = {
             } else if (wantsAudio && result.downloadError) {
                 footerText = `⚠️ No se pudo descargar`;
             } else if (!wantsAudio) {
-                footerText = `💡 Descargar MP3: *.play audio ${query}*`;
+                footerText = `💡 Descargar MP3: *${mainPrefix}play audio ${query}*`;
             }
 
             const caption = style.section(

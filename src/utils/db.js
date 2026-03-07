@@ -6,7 +6,24 @@ const logger = require('./logger');
 // Modelos (Tablas Estructurales)
 const User = require('../database/models/User');
 const Group = require('../database/models/Group');
-const { getCleanNumber } = require('./resolver');
+
+/**
+ * Limpia un JID o número para obtener solo los dígitos.
+ */
+function getCleanNumber(jid) {
+    if (!jid) return '';
+    const raw = typeof jid === 'object' ? (jid.id || jid.lid || jid.jid || '') : jid.toString();
+    return raw.split('@')[0].split(':')[0].replace(/\D/g, '');
+}
+
+/**
+ * Formatea un número o JID a un formato legible por humanos.
+ */
+function formatPhoneNumber(jid) {
+    const num = getCleanNumber(jid);
+    if (!num) return 'Desconocido';
+    return `+${num}`;
+}
 
 // --- 📂 CONFIGURACIÓN ---
 const basePath = path.join(process.cwd(), 'src', 'database');
@@ -125,7 +142,7 @@ class LowDatabase {
             // Persistir settings
             db.prepare('INSERT OR REPLACE INTO data (section, content) VALUES (?, ?)').run('settings', JSON.stringify(global.db.settings));
 
-                // Persistir cambios en usuarios del Hot cache
+            // Persistir cambios en usuarios del Hot cache
             const users = Object.values(global.db.users || {}).filter(Boolean);
             if (users.length > 0) {
                 const tx = db.transaction((rows) => {
@@ -167,12 +184,12 @@ function resolveJid(jid) {
     if (!jid) return null;
     const s = jid.toString().split(':')[0];
     const full = s.includes('@') ? s : (s + (s.length >= 15 ? '@lid' : '@s.whatsapp.net'));
-    
+
     // PRIORIZAR JID siempre que sea válido (@s.whatsapp.net)
     if (full.endsWith('@s.whatsapp.net')) {
         return full; // Ya es un JID válido, usarlo directamente
     }
-    
+
     // Si es LID, buscar el mapeo a JID
     if (full.endsWith('@lid')) {
         const mapped = global.db.jidMap?.[full];
@@ -182,7 +199,7 @@ function resolveJid(jid) {
         // Si no tiene mapeo, devolver el LID tal cual
         return full;
     }
-    
+
     return full;
 }
 
@@ -214,6 +231,40 @@ function getUser(userId) {
     // Cachear usando jid/lid según corresponda
     const cacheKey = user.lid || user.jid;
     global.db.users[cacheKey] = user;
+    return user;
+}
+
+/**
+ * Obtiene datos frescos directamente de SQLite (ignora cache RAM)
+ * Útil para comandos que requieren info actualizada (info, perfil)
+ */
+function getUserFresh(userId) {
+    if (!userId) return null;
+    const resolvedJid = resolveJid(userId);
+
+    // Leer DIRECTAMENTE desde SQLite
+    let user = User.get(resolvedJid);
+    if (!user) {
+        // Si no existe en DB, crear nuevo
+        user = {
+            jid: resolvedJid.includes('@s.whatsapp.net') ? resolvedJid : (getCleanNumber(resolvedJid) + '@s.whatsapp.net'),
+            lid: resolvedJid.includes('@lid') ? resolvedJid : null,
+            name: 'Usuario',
+            ban: false,
+            warn: 0,
+            limit: 100,
+            countMsg: 0,
+            economy: { wallet: 0, bank: 0, gems: 0 },
+            cooldowns: { lastDaily: null, lastWeekly: null, lastWork: null },
+            lastMsg: Date.now()
+        };
+        User.upsert(user);
+    }
+
+    // Actualizar cache con datos frescos
+    const cacheKey = user.lid || user.jid;
+    global.db.users[cacheKey] = user;
+
     return user;
 }
 
@@ -341,7 +392,9 @@ async function autoSyncGroup(sock, groupJid) {
         });
 
         await harvestIdentities(metadata.participants || []);
-    } catch { }
+    } catch (e) {
+        logger.warn(`[DB] Fallo auto-sync en ${groupJid}: ${e.message}`);
+    }
 }
 
 function getGlobalConfig() {
@@ -361,6 +414,7 @@ function updateGlobalConfig(newConf, value) {
 
 module.exports = {
     getUser,
+    getUserFresh,
     updateUser,
     updateUserStats,
     getGroupConfig,
@@ -373,6 +427,7 @@ module.exports = {
     getGlobalConfig,
     updateGlobalConfig,
     getCleanNumber,
+    formatPhoneNumber,
     saveJidMap: (lid, pn) => {
         if (!global.db.jidMap) global.db.jidMap = {};
         global.db.jidMap[lid] = pn;

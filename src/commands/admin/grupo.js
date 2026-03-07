@@ -5,6 +5,8 @@ module.exports = {
     name: 'grupo',
     aliases: ['group', 'chat'],
     description: 'Abre o cierra el chat del grupo',
+    adminOnly: true,
+    botAdminRequired: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 

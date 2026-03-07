@@ -1,6 +1,9 @@
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
+// Guardar el tiempo de inicio para calcular el uptime en comandos
+global.startTime = Date.now();
+
 process.on('uncaughtException', (err) => {
     console.error('CRITICAL:', err.message);
     if (err.stack) console.error(err.stack);

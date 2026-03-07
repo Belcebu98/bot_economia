@@ -6,6 +6,8 @@ module.exports = {
     name: 'revoke',
     aliases: ['restablecer', 'resetlink'],
     description: 'Restablece el enlace de invitación del grupo',
+    adminOnly: true,
+    botAdminRequired: true,
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) return;
 
