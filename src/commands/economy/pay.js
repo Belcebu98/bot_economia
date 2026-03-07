@@ -5,7 +5,7 @@ const { executeTransfer, parseAmount } = require('../../utils/economy');
 
 module.exports = {
     name: 'pay',
-    aliases: ['pagar', 'transferir', 'dar'],
+    aliases: ['pagar', 'transferir', 'dar', 'givecoins', 'paygive', 'coinsgive'],
     description: 'Transfiere monedas de tu billetera a otro usuario.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;

@@ -130,7 +130,10 @@ module.exports = {
             'slots': 'Jugar slots',
             'weekly': 'Dinero semanal',
             'withdraw': 'Retirar dinero',
-            'work': 'Trabajar'
+            'work': 'Trabajar',
+            'slut': 'Ganar dinero... "alternativo"',
+            'steal': 'Robar dinero a un usuario',
+            'economyinfo': 'Info económica del grupo'
         };
 
         const owners = [
@@ -163,7 +166,7 @@ module.exports = {
 
         const economy = [
             'baltop', 'bank', 'bet (cantidad)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
-            'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'weekly', 'withdraw (cantidad)', 'work'
+            'economyinfo', 'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'slut', 'steal @user', 'weekly', 'withdraw (cantidad)', 'work'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());

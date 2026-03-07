@@ -18,7 +18,7 @@ const TRABAJOS = [
 
 module.exports = {
     name: 'work',
-    aliases: ['trabajar', 'currar'],
+    aliases: ['trabajar', 'currar', 'w'],
     description: 'Trabaja cada 5 minutos para ganar monedas.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;

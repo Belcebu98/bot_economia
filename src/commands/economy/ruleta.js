@@ -4,7 +4,7 @@ const { getUserEconomy, parseAmount, executeTransactionSafe } = require('../../u
 
 module.exports = {
     name: 'ruleta',
-    aliases: ['roulette', 'rl'],
+    aliases: ['roulette', 'rl', 'rt'],
     description: 'Apuesta a un color en la ruleta con probabilidad de acierto mejorada.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;

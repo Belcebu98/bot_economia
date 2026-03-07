@@ -4,7 +4,7 @@ const style = require('../../utils/style');
 
 module.exports = {
     name: 'baltop',
-    aliases: ['leaderboard', 'ricachones', 'ranking'],
+    aliases: ['leaderboard', 'ricachones', 'ranking', 'economyboard', 'eboard'],
     description: 'Muestra a los usuarios más ricos del servidor o globalmente.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;

@@ -4,7 +4,7 @@ const style = require('../../utils/style');
 
 module.exports = {
     name: 'bank',
-    aliases: ['banco', 'bal', 'balance', 'cartera'],
+    aliases: ['banco', 'bal', 'balance', 'cartera', 'coins'],
     description: 'Muestra los saldos financieros y Nivel de un usuario.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;

@@ -5,7 +5,7 @@ const { getUserEconomy, parseAmount, executeTransactionSafe, getContextInfo } = 
 
 module.exports = {
     name: 'deposit',
-    aliases: ['dep', 'depositar'],
+    aliases: ['dep', 'depositar', 'd'],
     description: 'Deposita monedas de tu billetera al banco.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
