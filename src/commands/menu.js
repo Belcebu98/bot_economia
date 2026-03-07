@@ -16,150 +16,11 @@ module.exports = {
         const ping = Math.abs(Date.now() - (m.messageTimestamp * 1000));
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
-        // Descripciones de comandos
-        const cmdDescriptions = {
-            'addmoney': 'Añadir dinero a usuario',
-            'ban': 'Banear usuario del bot',
-            'cleanup': 'Limpiar caché del bot',
-            'estado': 'Ver estado del bot',
-            'eval': 'Ejecutar código JavaScript',
-            'info': 'Ver información de usuario',
-            'inspect': 'Inspeccionar usuario',
-            'leave': 'Salir de grupo',
-            'listban': 'Ver lista de baneados',
-            'owner': 'Gestionar owners',
-            'removemoney': 'Quitar dinero a usuario',
-            'restart': 'Reiniciar el bot',
-            'unban': 'Desbanear usuario',
-            'antilink': 'Bloquear enlaces',
-            'antigp': 'Bloquear invites de grupos',
-            'antiviewonce': 'Bloquear audios efímeros',
-            'bot': 'Activar/desactivar bot',
-            'delete': 'Eliminar mensaje',
-            'demote': 'Degradar admin',
-            'fixwarns': 'Reparar advertencias',
-            'forceviewonce': 'Forzar audios efímeros',
-            'grupo': 'Abrir/cerrar grupo',
-            'hide': 'Ocultar texto',
-            'hidetag': 'Ocultar mención',
-            'infogp': 'Info del grupo',
-            'kick': 'Expulsar usuario',
-            'link': 'Obtener link del grupo',
-            'listmute': 'Ver silenciados',
-            'listwarns': 'Ver advertencias',
-            'mencionar': 'Mencionar a todos',
-            'mute': 'Silenciar y borrar mensajes',
-            'onlyadmins': 'Solo admins',
-            'promover': 'Promover admin',
-            'resetmute': 'Limpiar silenciados',
-            'resetwarns': 'Limpiar advertencias',
-            'revoke': 'Revocar link',
-            'setdesc': 'Cambiar descripción',
-            'setgcpp': 'Cambiar foto grupo',
-            'setname': 'Cambiar nombre grupo',
-            'sync': 'Sincronizar grupo',
-            'top': 'Top mensajes',
-            'unmute': 'Dessilenciar usuario',
-            'unwarn': 'Quitar advertencia',
-            'warn': 'Advertir usuario',
-            'ping': 'Medir latencia',
-            'ia': 'Preguntar a IA',
-            'play': 'Descargar canción',
-            'feedback': 'Enviar reporte o sugerencia',
-            'sticker': 'Crear sticker',
-            'banana': 'Crear sticker con IA',
-            'toimg': 'Convertir sticker a foto',
-            'tiktok': 'Descargar TikTok',
-            'abrazo': 'Dar abrazo',
-            'attp': 'Texto artístico',
-            'bailar': 'Bailar',
-            'besar': 'Besar usuario',
-            'bofeton': 'Dar bofetón',
-            'casar': 'Casar usuarios',
-            'chocar': 'Chocar manos',
-            'choni': 'Reacción choni',
-            'comer': 'Comer',
-            'culo': 'Acción culo',
-            'culona': 'Acción culona',
-            'disparar': 'Disparar a usuario',
-            'divorciar': 'Divorciar usuarios',
-            'emparejar': 'Emparejar usuarios',
-            'fan': 'Ser fan',
-            'feliz': 'Estar feliz',
-            'follar': 'Acción follar',
-            'gay': 'Acción gay',
-            'goticas': 'Chicas góticas',
-            'guarro': 'Acción guarra',
-            'llorar': 'Llorar',
-            'love': 'Amor',
-            'micropene': 'Acción micropene',
-            'ninfomana': 'Acción ninfómana',
-            'pajero': 'Acción pajero',
-            'patada': 'Dar patada',
-            'perfil': 'Ver perfil',
-            'rexetona': 'Acción rexetona',
-            'saludar': 'Saludar',
-            'tetas': 'Acción tetas',
-            'tetona': 'Acción tetona',
-            'tonto': 'Llamar tonto',
-            'troll': 'Ser troll',
-            'trolleo': '--- 🎭 TROLLEO ---',
-            'gordo': 'Acción gordo',
-            'virgen': 'Acción virgen',
-            'puta': 'Acción puta',
-            'chancla': 'Dar chanclazo',
-            'violar': 'Acción violar',
-            'trapo': 'Acción trapo',
-            'estupido': 'Acción estúpido',
-            'rata': 'Acción rata',
-            'toxico': 'Acción tóxico',
-            'idiota': 'Acción idiota',
-            'manco': 'Acción manco',
-            'pobre': 'Acción pobre',
-            'retrasado': 'Acción retrasado',
-            'cornudo': 'Acción cornudo',
-            'baltop': 'Top de dinero',
-            'bank': 'Ver banco',
-            'bet': 'Apostar dinero',
-            'coinflip': 'Cara o cruz',
-            'crime': 'Cometer crimen',
-            'daily': 'Dinero diario',
-            'deposit': 'Depositar dinero',
-            'pay': 'Enviar dinero',
-            'ruleta': 'Jugar ruleta',
-            'slots': 'Jugar slots',
-            'weekly': 'Dinero semanal',
-            'withdraw': 'Retirar dinero',
-            'work': 'Trabajar',
-            'slut': 'Ganar dinero... "alternativo"',
-            'steal': 'Robar dinero a un usuario',
-            'economyinfo': 'Info económica del grupo',
-            'facebook': 'Descargar video de Facebook',
-            'mediafire': 'Descargar archivo MediaFire',
-            'mp4': 'Descargar video de YouTube',
-            'pinterest': 'Descargar de Pinterest',
-            'reel': 'Descargar de Instagram',
-            'twitter': 'Descargar de Twitter/X',
-            'ytsearch': 'Buscar en YouTube'
-        };
-
-        const owners = [
-            'addmoney @user (cantidad)', 'ban @user', 'cleanup', 'estado', 'eval (código)',
-            'info @user', 'inspect @user', 'leave', 'listban', 'owner', 'removemoney @user', 'restart', 'unban @user'
-        ].sort();
-
-        const admins = [
-            'antilink (on/off)', 'antigp (on/off)', 'antiviewonce (on/off)',
-            'bot (on/off)', 'delete', 'demote @user', 'fixwarns @user', 'forceviewonce (on/off)',
-            'grupo (open/close)', 'hide (txt)', 'hidetag (txt)', 'infogp', 'kick @user', 'link',
-            'listmute', 'listwarns', 'mencionar (txt)', 'mute @user', 'onlyadmins (on/off)',
-            'promover @user', 'resetmute', 'resetwarns @user', 'revoke', 'setdesc (txt)',
-            'setgcpp', 'setname (txt)', 'sync', 'top (texto)', 'unmute @user', 'unwarn @user', 'warn @user'
-        ].sort();
-
         const tools = [
             'ia (pregunta)', 'ping', 'play (canción)', 'feedback (texto)',
-            'sticker (imagen/gif)', 'banana (texto)', 'toimg (sticker)', 'tiktok (link)'
+            'sticker (imagen/gif)', 'banana (texto)', 'toimg (sticker)', 'tiktok (link)',
+            'facebook (link)', 'mediafire (link)', 'mp4 (link)', 'pinterest (link)',
+            'reel (link)', 'twitter (link)', 'ytsearch (texto)'
         ].sort();
 
         const fun = [
@@ -174,10 +35,6 @@ module.exports = {
         const economy = [
             'baltop', 'bank', 'bet (cantidad)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
             'economyinfo', 'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'slut', 'steal @user', 'weekly', 'withdraw (cantidad)', 'work'
-        ].sort();
-
-        const downloads = [
-            'facebook (link)', 'mediafire (link)', 'mp4 (link)', 'pinterest (link)', 'reel (link)', 'twitter (link)', 'ytsearch (texto)', 'tiktok (link)', 'play (texto)'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());
@@ -198,11 +55,7 @@ module.exports = {
 
         const formatCategory = (icon, title, list) => {
             let catText = `┣━ ${icon} *${title}*\n`;
-            list.forEach((cmd, i) => {
-                const cmdName = cmd.split(' ')[0];
-                const desc = cmdDescriptions[cmdName] || 'Sin descripción';
-                catText += `┃ ✧ *${cmd}*\n┃   └ ${desc}\n`;
-            });
+            catText += `┃ ${list.join(' • ')}\n`;
             return catText;
         };
 
@@ -234,7 +87,6 @@ module.exports = {
         text += formatCategory('🛠️', 'HERRAMIENTAS', tools);
         text += formatCategory('🎮', 'DIVERSIÓN', fun);
         text += formatCategory('💰', 'ECONOMÍA', economy);
-        text += formatCategory('📥', 'DESCARGAS', downloads);
 
         // Footer
         text += `\n╠═══════════════════════════╣\n`;
