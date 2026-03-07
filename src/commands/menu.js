@@ -48,7 +48,7 @@ module.exports = {
             'listmute': 'Ver silenciados',
             'listwarns': 'Ver advertencias',
             'mencionar': 'Mencionar a todos',
-            'mute': 'Silenciar usuario',
+            'mute': 'Silenciar y borrar mensajes',
             'onlyadmins': 'Solo admins',
             'promover': 'Promover admin',
             'resetmute': 'Limpiar silenciados',
@@ -65,15 +65,14 @@ module.exports = {
             'ping': 'Medir latencia',
             'ia': 'Preguntar a IA',
             'play': 'Descargar canción',
-            'reporte': 'Reportar problema',
+            'feedback': 'Enviar reporte o sugerencia',
             'sticker': 'Crear sticker',
-            'sugerencia': 'Enviar sugerencia',
+            'banana': 'Crear sticker con IA',
             'toimg': 'Convertir sticker a foto',
             'tiktok': 'Descargar TikTok',
             'abrazo': 'Dar abrazo',
             'attp': 'Texto artístico',
             'bailar': 'Bailar',
-            'banana': 'Burlarse',
             'besar': 'Besar usuario',
             'bofeton': 'Dar bofetón',
             'casar': 'Casar usuarios',
@@ -149,12 +148,12 @@ module.exports = {
         ].sort();
 
         const tools = [
-            'ia (pregunta)', 'ping', 'play (canción)', 'reporte (texto)',
-            'sticker (imagen/gif)', 'sugerencia (texto)', 'toimg (sticker)', 'tiktok (link)'
+            'ia (pregunta)', 'ping', 'play (canción)', 'feedback (texto)',
+            'sticker (imagen/gif)', 'banana (texto)', 'toimg (sticker)', 'tiktok (link)'
         ].sort();
 
         const fun = [
-            'abrazo @user', 'attp (texto)', 'bailar', 'banana @user', 'besar @user', 'bofeton @user',
+            'abrazo @user', 'attp (texto)', 'bailar', 'besar @user', 'bofeton @user',
             'casar @user', 'chocar @user', 'choni @user', 'comer', 'culo @user', 'culona @user',
             'disparar @user', 'divorciar @user', 'emparejar', 'fan @user', 'feliz', 'follar @user',
             'gay @user', 'goticas @user', 'guarro @user', 'llorar', 'love @user',
@@ -224,7 +223,7 @@ module.exports = {
 
         // Footer
         text += `\n╠═══════════════════════════╣\n`;
-        text += `║  💡 *Soporte:* reporte | sugerencia\n`;
+        text += `║  💡 *Soporte:* feedback\n`;
         text += `╚═══════════════════════════╝`;
 
         let thumb = global.menuThumbCache || null;

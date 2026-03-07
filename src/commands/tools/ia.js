@@ -1,6 +1,6 @@
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { generateTextResponse, generateVisionResponse, generateImage } = require('../../services/ai');
-const { professionalResponse } = require("../../utils/group");
+const { professionalResponse, getCachedMetadata, resolveIdentity, getDisplayNumber } = require("../../utils/group");
 const style = require("../../utils/style");
 const { iaQueue } = require("../../utils/queue");
 const logger = require('../../utils/logger');
@@ -13,6 +13,9 @@ module.exports = {
         return iaQueue.push(async () => {
             const chat = m.key.remoteJid;
             const sender = m.sender || m.key.participant || m.participant;
+            const metadata = await getCachedMetadata(sock, chat);
+            const participants = metadata?.participants || [];
+            const realSender = resolveIdentity(sender, participants);
 
             try {
                 // 1. Detección de imagen (enviada directamente o respondida)
@@ -24,7 +27,7 @@ module.exports = {
                 const prompt = args.join(' ') || (imageMsg ? "Describe esta imagen en detalle." : "");
 
                 if (!prompt && !imageMsg) {
-                    return professionalResponse(sock, chat, '🤖 *¿En qué puedo ayudarte?*\nEscribe un texto o pide una imagen. Ej: *!ia dibuja un gato*', [sender], { quoted: m });
+                    return professionalResponse(sock, chat, '🤖 *¿En qué puedo ayudarte?*\nEscribe un texto o pide una imagen. Ej: *!ia dibuja un gato*', [realSender], { quoted: m });
                 }
 
                 await sock.sendMessage(chat, { react: { text: '🧠', key: m.key } });
@@ -36,7 +39,7 @@ module.exports = {
 
                 if (isImageRequest && !imageMsg) {
                     const buffer = await generateImage(prompt);
-                    await professionalResponse(sock, chat, `✨ *Imagen generada con Gemini 3.1*`, [sender], {
+                    await professionalResponse(sock, chat, `✨ *Imagen generada para:* ${getDisplayNumber(realSender, participants)}`, [realSender], {
                         attachment: { image: buffer },
                         quoted: m
                     });
@@ -55,7 +58,7 @@ module.exports = {
 
                 // 4. Renderizado y envío
                 const text = style.section('Asistente Virtual', iaResponse);
-                await professionalResponse(sock, chat, text, [sender], { quoted: m });
+                await professionalResponse(sock, chat, text, [realSender], { quoted: m });
                 await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
             } catch (error) {
@@ -68,7 +71,7 @@ module.exports = {
                     errorMsg = '❌ *Error de Clave:* Tu API Key ha sido desactivada por seguridad (posible filtración). Por favor, genera una nueva en Google AI Studio.';
                 }
 
-                professionalResponse(sock, chat, errorMsg, [sender], { quoted: m });
+                professionalResponse(sock, chat, errorMsg, [realSender], { quoted: m });
             }
         });
     }

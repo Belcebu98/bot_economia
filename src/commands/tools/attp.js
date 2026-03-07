@@ -4,7 +4,8 @@ const path = require('path');
 const ffmpegStatic = require('ffmpeg-static');
 const axios = require('axios');
 const { generateImage } = require('../../services/ai');
-const { professionalResponse } = require('../../utils/group');
+const { professionalResponse, getCachedMetadata, resolveIdentity, getDisplayNumber } = require('../../utils/group');
+const logger = require('../../utils/logger');
 
 module.exports = {
   name: 'attp',
@@ -13,21 +14,27 @@ module.exports = {
   async execute(sock, m, args) {
     const chat = m.key.remoteJid;
     const sender = m.sender || m.key.participant || m.participant;
-    if (!args[0]) return professionalResponse(sock, chat, '⚠️ Escribe el texto para el sticker artístico: *!attp Bitcoin Gold*', [sender], { quoted: m });
+
+    const metadata = await getCachedMetadata(sock, chat);
+    const participants = metadata?.participants || [];
+    const realSender = resolveIdentity(sender, participants);
+
+    if (!args[0]) return professionalResponse(sock, chat, '⚠️ Escribe el texto para el sticker artístico: *!attp Bitcoin Gold*', [realSender], { quoted: m });
 
     let text = args.join(' ');
     await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
 
     const tempId = Date.now();
-    const inputPath = path.join(__dirname, `../../tmp/${tempId}_ai.png`);
-    const outputPath = path.join(__dirname, `../../tmp/${tempId}.webp`);
-    if (!fs.existsSync(path.join(__dirname, '../../tmp'))) fs.mkdirSync(path.join(__dirname, '../../tmp'), { recursive: true });
+    const tmpDir = path.join(__dirname, '../../tmp');
+    const inputPath = path.join(tmpDir, `${tempId}_ai.png`);
+    const outputPath = path.join(tmpDir, `${tempId}.webp`);
+    if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
     try {
-      // --- 🤖 INTENTO CON GEMINI 3.1 (DISEÑO PREMIUM) ---
+      // --- 🤖 INTENTO CON GEMINI (DISEÑO PREMIUM) ---
       const aiPrompt = `Create a high-quality, vibrant 3D sticker-style typography that says ONLY "${text}". Centered, professional graphic design, glossy finish, pop art style, clear legibility, centered on a neutral background.`;
 
-      const buffer = await generateImage(aiPrompt);
+      const buffer = await generateImage(aiPrompt, { isSticker: true });
       fs.writeFileSync(inputPath, buffer);
 
       // Conversión a Sticker con FFmpeg (ajustando tamaño y bordes)
@@ -41,10 +48,11 @@ module.exports = {
       });
 
       await sock.sendMessage(chat, { sticker: fs.readFileSync(outputPath) }, { quoted: m });
+      await professionalResponse(sock, chat, `✨ *Sticker artístico para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
       await sock.sendMessage(chat, { react: { text: '🎨', key: m.key } });
 
     } catch (e) {
-      console.warn("Gemini ImageGen falló para ATTP, usando MemeGen como fallback:", e.message);
+      logger.warn(`[ATTP] Gemini falló, usando MemeGen: ${e.message}`);
 
       // --- 🔗 FALLBACK A MEMEGEN (TEXTO CLÁSICO) ---
       try {
@@ -60,11 +68,13 @@ module.exports = {
         });
 
         await sock.sendMessage(chat, { sticker: fs.readFileSync(outputPath) }, { quoted: m });
+        await professionalResponse(sock, chat, `✨ *Sticker (MemeGen) para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
       } catch (err2) {
+        logger.error(`[ATTP Error]: ${err2.message}`);
         await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-        professionalResponse(sock, chat, '❌ Error crítico generando sticker.', [sender], { quoted: m });
+        professionalResponse(sock, chat, '❌ Error crítico generando sticker.', [realSender], { quoted: m });
       }
     } finally {
       // Limpieza de archivos temporales

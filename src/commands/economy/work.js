@@ -1,4 +1,4 @@
-const { getCachedMetadataOnly, getDisplayNumber, professionalResponse, resolveJid, getCleanNumber } = require('../../utils/group');
+const { getCachedMetadata, getDisplayNumber, professionalResponse, resolveJid, getCleanNumber, resolveIdentity } = require('../../utils/group');
 const { economyCommand } = require('../../middlewares/economyLimiter');
 const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
@@ -22,7 +22,11 @@ module.exports = {
     description: 'Trabaja cada 5 minutos para ganar monedas.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
-        const realSender = m.sender || resolveJid(m.key.participant || m.participant || chat);
+        const sender = m.sender || resolveJid(m.key.participant || m.participant || chat);
+
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const realSender = resolveIdentity(sender, participants);
 
         const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
@@ -35,11 +39,8 @@ module.exports = {
             'lastWork',
             5, // 5 Minutos
             (result) => {
-                const { coins, frase, totalCoins } = result;
-                let b = `👷 ${frase.replace('{M}', coins)}\n\n`;
-                b += `💳 Billetera Total: ${totalCoins} 🪙`;
+                const b = `👷 ${frase.replace('{M}', coins)}\n\n💳 Billetera Total: ${totalCoins} 🪙`;
 
-                const participants = chat.endsWith('@g.us') ? (getCachedMetadataOnly(chat)?.participants || []) : [];
                 const contextStr = `[ 💼 Empleado: ${getDisplayNumber(realSender, participants)} ]`;
 
                 return style.createCard(`T R A B A J O`, b, `Vuelve en 5 minutos.`, contextStr);

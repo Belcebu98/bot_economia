@@ -91,6 +91,28 @@ const group = {
     },
 
     /**
+     * Resuelve la identidad real de un JID (especialmente LID a número real)
+     * basándose en los participantes del grupo.
+     */
+    resolveIdentity: (jid, participants = []) => {
+        if (!jid) return null;
+        const resolved = resolveJid(jid);
+
+        // Si ya es un JID de WhatsApp normal, devolverlo
+        if (resolved.endsWith('@s.whatsapp.net')) return resolved;
+
+        // Si es un LID, intentar buscar su ID real en el grupo
+        if (resolved.endsWith('@lid') && Array.isArray(participants)) {
+            const p = participants.find(x => x.lid === resolved || (x.id || x.jid) === resolved);
+            if (p && (p.id || p.jid)?.endsWith('@s.whatsapp.net')) {
+                return p.id || p.jid;
+            }
+        }
+
+        return resolved;
+    },
+
+    /**
      * Obtiene el JID objetivo de un mensaje (mencionado, citado o remitente).
      */
     getTarget: (m, args = []) => {
@@ -385,20 +407,21 @@ const group = {
             // AUTOPERCEPCIÓN: Si el campo admin es null/false, intentar una acción de admin para verificar
             if (!isAdmin) {
                 try {
-                    logger.debug(`[botAdmin] Campo admin es ${bot.admin}, intentando verificación práctica...`);
+                    // logger.debug(`[botAdmin] Campo admin es ${bot.admin}, intentando verificación práctica...`);
                     // Intentar obtener el código de invitación (solo admins pueden hacerlo)
                     const inviteCode = await sock.groupInviteCode(chat);
                     if (inviteCode) {
                         isAdmin = true;
-                        logger.info(`[botAdmin] ✅ Verificación práctica exitosa: Bot SÍ es admin (código: ${inviteCode.substring(0, 10)}...)`);
+                        // Forzar actualización de cache para la próxima vez
+                        bot.admin = 'admin';
+                        logger.info(`[botAdmin] ✅ Autopercepción exitosa: Bot ES admin en ${chat}`);
                     }
                 } catch (verifyError) {
-                    // Si falla, realmente no es admin
-                    logger.debug(`[botAdmin] Verificación práctica falló: ${verifyError.message}`);
+                    // Si falla, realmente no es admin o la metadata está muy rota
+                    // logger.debug(`[botAdmin] Verificación práctica falló: ${verifyError.message}`);
                 }
             }
 
-            logger.info(`[botAdmin] Bot ${botJid}${botLid ? ` (${botLid})` : ''} -> ${isAdmin ? 'ADMIN ✅' : 'NOT ADMIN ❌'} (field: ${bot.admin})`);
             return isAdmin;
         } catch (e) {
             logger.error(`[botAdmin] Error: ${e.message}`);
@@ -413,6 +436,7 @@ module.exports = {
     resolveJid,
     formatPhoneNumber,
     getMentionJid: group.getMentionJid,
+    resolveIdentity: group.resolveIdentity,
     isSupremeOwner: (jid) => {
         if (!jid) return false;
         const envOwners = (process.env.OWNER_NUMBER || '').split(',').map(n => n.trim()).filter(Boolean);

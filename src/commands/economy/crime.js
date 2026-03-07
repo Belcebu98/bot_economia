@@ -1,4 +1,4 @@
-const { getCachedMetadataOnly, getCleanNumber, getDisplayNumber, professionalResponse } = require('../../utils/group');
+const { getCachedMetadata, getCleanNumber, getDisplayNumber, professionalResponse, resolveIdentity } = require('../../utils/group');
 const { economyCommand } = require('../../middlewares/economyLimiter');
 const { getUser } = require('../../utils/db');
 const style = require('../../utils/style');
@@ -21,16 +21,9 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        const { resolveJid } = require('../../utils/db');
-        let realSender = resolveJid(sender);
-        const metadata = getCachedMetadataOnly(chat);
+        const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
-
-        if (realSender.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realSender || p.id === realSender);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realSender = p.id;
-        }
+        const realSender = resolveIdentity(sender, participants);
 
         const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
@@ -43,17 +36,10 @@ module.exports = {
             'lastCrime',
             5, // 5 Minutos de cooldown
             (result) => {
-                const { coins, frase, totalCoins, fail } = result;
-
                 let b = fail ? `🚔 ${frase.replace('{M}', coins)}\n\n` : `🦹 ${frase.replace('{M}', coins)}\n\n`;
                 b += `💳 Billetera Total: ${totalCoins} 🪙`;
 
-                let participants = [];
-                if (chat.endsWith('@g.us')) {
-                    participants = getCachedMetadataOnly(chat)?.participants || [];
-                }
-                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
-                const contextStr = `[ 🎭 Criminal: ${getDisplayNumber(rSender, participants)} ]`;
+                const contextStr = `[ 🎭 Criminal: ${getDisplayNumber(realSender, participants)} ]`;
 
                 return style.createCard(fail ? `F R A C A S O` : `C R I M E N`, b, `Vuelve en 5 minutos.`, contextStr);
             },

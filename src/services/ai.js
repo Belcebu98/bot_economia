@@ -104,15 +104,29 @@ async function generateVisionResponse(prompt, buffer, mimeType) {
 
 /**
  * Función nueva para GENERAR imágenes desde texto (TTI)
- * Basado en la captura de pantalla del usuario.
+ * Permite pasar un "estilo" para optimizar prompts (ej. 'sticker')
  */
-async function generateImage(prompt) {
+async function generateImage(prompt, options = {}) {
+    const { isSticker = false, quality = 'standard' } = options;
+
+    // Mejorar prompt para mayor calidad/especificidad
+    let finalPrompt = prompt;
+    if (isSticker) {
+        finalPrompt = `${prompt}, high resolution sticker style, vector art, white border, centered, isolated on plain background, professional digital illustration, die-cut style.`;
+    } else {
+        finalPrompt = `${prompt}, high resolution, detailed, professional digital art, cinematic lighting, 8k.`;
+    }
+
     try {
         const ai = getAIClient();
         const response = await ai.models.generateContent({
             model: IMAGE_GEN_MODEL,
-            contents: prompt
+            contents: finalPrompt
         });
+
+        if (!response.candidates?.[0]?.content?.parts) {
+            throw new Error("Respuesta de IA vacía o incompleta.");
+        }
 
         // Buscar el fragmento de datos en línea (Imagen)
         for (const part of response.candidates[0].content.parts) {

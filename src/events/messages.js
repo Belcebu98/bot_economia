@@ -45,20 +45,9 @@ module.exports = async (sock, m) => {
         let meta = getCachedMetadataOnly(chat);
         let participants = meta?.participants || [];
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---
-        let realJid = resolveJid(sender);
-        if (realJid?.endsWith('@lid')) {
-            let match = participants.find(p => p.lid === realJid || p.id === realJid);
-            if (!match || !match.id?.endsWith('@s.whatsapp.net')) {
-                meta = await getCachedMetadata(sock, chat);
-                participants = meta?.participants || [];
-                match = participants.find(p => p.lid === realJid || p.id === realJid);
-            }
-            if (match && match.id?.endsWith('@s.whatsapp.net')) {
-                realJid = match.id;
-                saveJidMap(sender, realJid);
-            }
-        }
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (USANDO HELPER UNIFICADO) ---
+        const { resolveIdentity } = require('../utils/group');
+        const realJid = resolveIdentity(sender, participants);
 
         const realNum = getCleanNumber(realJid);
         owner = isOwner(realJid);

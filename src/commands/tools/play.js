@@ -11,9 +11,14 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
+
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const realSender = resolveIdentity(sender, participants);
+
         const mainPrefix = (config.prefix && config.prefix[0]) || '!';
         if (!args.length) {
-            return professionalResponse(sock, m.key.remoteJid, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [sender], { quoted: m });
+            return professionalResponse(sock, chat, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [realSender], { quoted: m });
         }
 
         // LÓGICA: Por defecto solo muestra info (false)
@@ -79,7 +84,7 @@ module.exports = {
             };
 
             // Enviar respuesta profesional (Información + Link)
-            await professionalResponse(sock, m.key.remoteJid, caption, [sender], options);
+            await professionalResponse(sock, chat, caption, [realSender], options);
 
             // Si pidió audio y se descargó con éxito, enviar el audio
             if (wantsAudio && result.tmpFilePath) {
@@ -97,8 +102,8 @@ module.exports = {
 
         } catch (error) {
             logger.error(`[Play Command Error]: ${error.message}`);
-            await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-            await professionalResponse(sock, m.key.remoteJid, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [sender], { quoted: m });
+            await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
+            await professionalResponse(sock, chat, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [realSender], { quoted: m });
         }
     }
 };
