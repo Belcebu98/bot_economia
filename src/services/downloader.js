@@ -115,6 +115,7 @@ async function playYouTube(query, downloadRequested = true) {
                         execFile(binPath, [
                             '--no-warnings', '--user-agent', headers['User-Agent'],
                             '-x', '--audio-format', 'mp3', '--ffmpeg-location', ffmpegPath,
+                            '--no-playlist', // Evitar bajar listas enteras
                             '-o', tmpFile, video.url
                         ], (error) => {
                             if (error) {
@@ -217,16 +218,13 @@ async function universalDownload(url) {
                 '-f', 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best',
                 '--ffmpeg-location', ffmpegPath,
                 '--max-filesize', '50M', // Límite de 50MB para no tumbar el VPS
-                '--timeout', '60', // Máximo 60 segundos de descarga
+                '--no-playlist',
                 '-o', tmpFile, url
             ], (error) => {
                 if (error) {
                     logger.error(`[yt-dlp Local Error]: ${error.message}`);
                     if (error.message.includes('File is larger than max-filesize')) {
                         return reject(new Error("El video es demasiado grande (máx 50MB)."));
-                    }
-                    if (error.code === 'ETIMEDOUT' || error.message.includes('timeout')) {
-                        return reject(new Error("La descarga tardó demasiado. Intenta con otro enlace."));
                     }
                     return reject(error);
                 }
