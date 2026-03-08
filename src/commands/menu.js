@@ -89,12 +89,9 @@ module.exports = {
             text += formatCategory('👑', 'CREADOR', owners);
         }
 
-        // IMPORTANTE: Admins ven su sección SOLO si NO son owner (owner ya ve su propia sección)
-        // O si están en un grupo y son admin
-        if (!owner && (admin || !isGroup)) {
-            text += formatCategory('🛡️', 'ADMINISTRACIÓN', admins);
-        } else if (owner && isGroup) {
-            // Owners en grupos también ven la sección de admin (son admin por defecto)
+        // Administradores y Owners ven la sección de administración siempre. 
+        // También se muestra en chat privado para que el usuario sepa qué comandos existen.
+        if (owner || admin || !isGroup) {
             text += formatCategory('🛡️', 'ADMINISTRACIÓN', admins);
         }
 

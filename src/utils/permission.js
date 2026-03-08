@@ -18,7 +18,7 @@ const permission = {
 
         const { resolveJid } = require('./db');
         const resolved = resolveJid(jid);
-        const clean = resolved.split('@')[0].split(':')[0].replace(/\D/g, '');
+        const clean = (resolved || "").split('@')[0].split(':')[0].replace(/\D/g, '');
 
         // Cargar owners del .env y config
         const envOwners = (process.env.OWNER_NUMBER || "").split(',').map(n => n.trim().replace(/\D/g, '')).filter(n => n.length > 0);
