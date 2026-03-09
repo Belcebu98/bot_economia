@@ -20,9 +20,8 @@ module.exports = {
         const user = getUser(num);
         if (!user.ban) return professionalResponse(sock, chat, '❌ Este usuario no está vetado.', [sender], { quoted: m });
 
-        user.ban = false;
-        const cacheKey = user.lid || user.jid;
-        global.db.users[cacheKey] = user;
+        const { updateUser } = require('../../utils/db');
+        updateUser(num, { ban: false });
 
         const metadata = await getCachedMetadata(sock, chat);
         const text = style.createCard('Veto Levantado', `✅ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot globalmente.`, '');
