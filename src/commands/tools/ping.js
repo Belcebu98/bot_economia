@@ -9,7 +9,7 @@ module.exports = {
     async execute(sock, m, args) {
         const start = Date.now();
         const msgTime = m.messageTimestamp * 1000;
-        const latency = ((start - msgTime) / 1000).toFixed(3);
+        const latency = start - msgTime;
 
         const uptimeSeconds = Math.floor(process.uptime());
         const d = Math.floor(uptimeSeconds / (3600 * 24));
@@ -20,7 +20,7 @@ module.exports = {
         const uptimeStr = `${d > 0 ? `${d}d ` : ''}${h > 0 ? `${h}h ` : ''}${m_time > 0 ? `${m_time}m ` : ''}${s}s`;
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
-        const content = `> LATENCIA: ${latency}s\n> UPTIME: ${uptimeStr}\n> HORA: ${time}`;
+        const content = `>LATENCIA: ${latency}ms\n>UPTIME: ${uptimeStr}\n>HORA: ${time}`;
         const text = style.createCard('PONG', content, 'Bot activo y estable');
 
         await professionalResponse(sock, m.key.remoteJid, text, [m.sender || m.key.participant || m.participant], { quoted: m });
