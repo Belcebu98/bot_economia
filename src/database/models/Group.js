@@ -21,6 +21,13 @@ const Group = {
                 maxWarns INTEGER DEFAULT 3,
                 mutedUsers TEXT,
                 warns TEXT
+            );
+            CREATE TABLE IF NOT EXISTS group_stats (
+                groupId TEXT,
+                date TEXT,
+                messages INTEGER DEFAULT 0,
+                commands INTEGER DEFAULT 0,
+                PRIMARY KEY (groupId, date)
             )
         `);
     },

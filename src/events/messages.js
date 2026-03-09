@@ -29,6 +29,7 @@ module.exports = async (sock, m) => {
         if (!chat || !chat.endsWith('@g.us')) return false;
 
         // --- 🔎 METADATA Y CONFIG (INSTANTÁNEO DESDE RAM) ---
+        const { updateGroupStats } = require('../utils/db');
         const dbConf = getGroupConfig(chat);
 
         // El m.sender ya viene parseado correctamente desde messageHandler (es PN)
@@ -70,6 +71,7 @@ module.exports = async (sock, m) => {
         const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
 
         const isGlobalBanned = !!userGlobal.ban && !owner;
+        const mutedList = dbConf.mutedUsers || [];
         const isMuted = mutedList.some(mutedJid => {
             const resolvedMuted = resolveIdentity(mutedJid, participants);
             const cleanMuted = getCleanNumber(mutedJid);
@@ -126,6 +128,9 @@ module.exports = async (sock, m) => {
         const globalConf = getGlobalConfig();
         const allPrefixes = Array.from(new Set([...(config.prefix || []), ...(globalConf.prefixes || [])]));
         const isCmd = allPrefixes.some(p => m.body?.startsWith(p));
+
+        // Registrar estadística de grupo
+        updateGroupStats(chat, isCmd ? 'command' : 'message');
 
         if (!isCmd && isMedia && !isViewOnce && dbConf.forceviewonce) {
             if (activeTasks < 10) {

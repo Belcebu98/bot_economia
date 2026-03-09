@@ -236,18 +236,17 @@ const group = {
 
         const raw = String(jid);
 
-        // 1) Si llega como LID, intentar resolver primero contra mapa/participantes
-        if (raw.endsWith('@lid')) {
-            const mapped = resolveJid(raw);
-            if (mapped && mapped.endsWith('@s.whatsapp.net')) {
-                const cleanMapped = getCleanNumber(mapped);
-                if (cleanMapped.length >= 7) return `@${cleanMapped}`;
-            }
+        // 1) Intentar resolver PN si llega como LID o JID crudo
+        const resolved = resolveJid(raw);
+        if (resolved && resolved.endsWith('@s.whatsapp.net')) {
+            const clean = getCleanNumber(resolved);
+            if (clean.length >= 7) return `@${clean}`;
+        }
 
-            const p = (participants || []).find(x => {
-                const pid = x?.id || x?.jid;
-                return x?.lid === raw || pid === raw;
-            });
+        // 2) Si sigue siendo LID, buscar en participantes
+        if (raw.endsWith('@lid') || resolved?.endsWith?.('@lid')) {
+            const lid = raw.endsWith('@lid') ? raw : resolved;
+            const p = (participants || []).find(x => x?.lid === lid || x?.id === lid || x?.jid === lid);
 
             const candidate = p?.id || p?.jid;
             if (candidate && String(candidate).endsWith('@s.whatsapp.net')) {
@@ -255,18 +254,13 @@ const group = {
                 if (cleanCandidate.length >= 7) return `@${cleanCandidate}`;
             }
 
-            // Si no hay resolución fiable, no mostrar LID ni pseudo-número
+            // Fallback para comunidades donde no se puede ver el número
             return '@usuario';
         }
 
-        // Priorizar números limpios siempre
-        const clean = getCleanNumber(raw);
-        if (clean.length >= 7) return `@${clean}`;
-
-        // Si eso no funciona, resolver y limpiar de nuevo
-        const resolved = resolveJid(raw);
-        const cleanResolved = getCleanNumber(resolved);
-        return cleanResolved.length >= 7 ? `@${cleanResolved}` : '@Desconocido';
+        // 3) Limpieza final para JIDs de WhatsApp normales
+        const cleanFinal = getCleanNumber(raw);
+        return cleanFinal.length >= 7 ? `@${cleanFinal}` : '@usuario';
     },
 
     /**
@@ -281,7 +275,7 @@ const group = {
             if (!rawText || typeof rawText !== 'string') return '';
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                .replace(/@?(\d{7,20})(?::\d+)?@lid/gi, '@$1')
+                .replace(/@?(\d{7,20})(?::\d+)?@lid/gi, '@usuario')
                 .replace(/[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario');
         };
 

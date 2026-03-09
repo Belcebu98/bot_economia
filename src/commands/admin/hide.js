@@ -1,5 +1,5 @@
 const { getCachedMetadata, professionalResponse } = require('../../utils/group');
-const { resolveJid } = require('../../utils/db');
+const { resolveJid, harvestIdentities } = require('../../utils/db');
 const logger = require('../../utils/logger');
 
 module.exports = {
@@ -78,6 +78,9 @@ module.exports = {
             .replace(/@[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario')
             .replace(/[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario');
 
+        // 1. Cosechar identidades para mejorar resolución LID -> PN
+        await harvestIdentities(meta.participants);
+
         // Si el usuario menciona explícitamente, usar SOLO esas menciones.
         // Si no, mantener comportamiento original: mencionar a todos.
         const explicitMentioned = (m.mentioned || m.message?.extendedTextMessage?.contextInfo?.mentionedJid || [])
@@ -91,7 +94,8 @@ module.exports = {
             mentions = meta.participants.map(p => {
                 const participantId = p.id || p.lid;
                 const realJid = resolveJid(participantId);
-                return realJid?.endsWith('@s.whatsapp.net') ? realJid : participantId;
+                const finalJid = realJid?.endsWith('@s.whatsapp.net') ? realJid : (participantId.endsWith('@s.whatsapp.net') ? participantId : null);
+                return finalJid;
             }).filter(id => id);
         }
 

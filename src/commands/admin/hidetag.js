@@ -43,6 +43,9 @@ module.exports = {
             .replace(/@[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario')
             .replace(/[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario');
 
+        // 1. Cosechar identidades para mejorar resolución LID -> PN
+        await harvestIdentities(participants);
+
         const mentions = [];
 
         // Si el usuario menciona explícitamente, usar SOLO esas menciones
@@ -59,7 +62,7 @@ module.exports = {
             participants.forEach(p => {
                 const participantId = p.id || p.lid;
                 const realJid = resolveJid(participantId);
-                const finalJid = realJid?.endsWith('@s.whatsapp.net') ? realJid : participantId;
+                const finalJid = realJid?.endsWith('@s.whatsapp.net') ? realJid : (participantId.endsWith('@s.whatsapp.net') ? participantId : null);
                 if (finalJid && !mentions.includes(finalJid)) mentions.push(finalJid);
             });
         }

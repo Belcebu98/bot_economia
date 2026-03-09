@@ -169,9 +169,9 @@ class LowDatabase {
                 });
                 txStats(batch);
             }
-
             // Persistir estadísticas de grupo
             if (groupStatsBuffer.size > 0) {
+                logger.info(`[DB Flush] Persistiendo estadísticas de ${groupStatsBuffer.size} grupos.`);
                 const batchGroup = [...groupStatsBuffer.entries()];
                 groupStatsBuffer.clear();
                 const txGroup = db.transaction((items) => {
@@ -189,10 +189,11 @@ class LowDatabase {
                 });
                 txGroup(batchGroup);
             }
-        } catch (e) {
-            logger.error('[DB Flush Error]:', e.message);
         }
+        } catch(e) {
+        logger.error('[DB Flush Error]:', e.message);
     }
+}
 }
 
 // Iniciar Motor Único
