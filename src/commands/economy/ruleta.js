@@ -11,70 +11,84 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length < 2) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!ruleta [rojo|negro|verde|0-36] [cantidad]*', [sender], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, '⚠️ Uso: *!ruleta [rojo|negro|verde|1,2,3] [cantidad]*', [sender], { quoted: m, instant: true });
         }
 
-        const betType = args[0].toLowerCase();
+        const rawBet = args[0].toLowerCase();
         const userNum = getCleanNumber(sender);
         const userProfile = getUserEconomy(userNum);
 
         if (!userProfile || !userProfile.economy) return;
         const wallet = userProfile.economy.wallet;
-        const amount = parseAmount(args[1], wallet);
+        const amountPerBet = parseAmount(args[1], wallet);
 
-        if (amount === null || amount <= 0 || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Saldo insuficiente o cantidad inválida (${wallet.toLocaleString()} 🪙).`, [sender], { quoted: m, instant: true });
+        if (amountPerBet === null || amountPerBet <= 0) {
+            return professionalResponse(sock, chat, `❌ Cantidad inválida por apuesta.`, [sender], { quoted: m, instant: true });
         }
 
-        // --- 🎡 LÓGICA DE RULETA REAL (EUROPEA) ---
-        const roll = Math.floor(Math.random() * 37); // 0 - 36
+        // --- 🎡 PARSER DE APUESTAS (NÚMEROS O COLORES) ---
+        let bets = [];
+        let isColorBet = false;
+        const validColors = { 'rojo': 'rojo', 'red': 'rojo', 'negro': 'negro', 'black': 'negro', 'verde': 'verde', 'green': 'verde' };
 
-        // Mapeo de Colores Real
+        if (validColors[rawBet]) {
+            bets.push(validColors[rawBet]);
+            isColorBet = true;
+        } else {
+            // Intentar parsear como lista de números (1,2,3)
+            const parts = rawBet.split(',').map(p => p.trim());
+            for (const p of parts) {
+                const n = parseInt(p);
+                if (!isNaN(n) && n >= 0 && n <= 36) {
+                    if (!bets.includes(n)) bets.push(n);
+                } else {
+                    return professionalResponse(sock, chat, `⚠️ "${p}" no es un número válido (0-36) o color.`, [sender], { quoted: m, instant: true });
+                }
+            }
+        }
+
+        if (bets.length === 0) {
+            return professionalResponse(sock, chat, '⚠️ Apuesta inválida. Usa colores o números (0-36).', [sender], { quoted: m, instant: true });
+        }
+
+        const totalCost = amountPerBet * bets.length;
+        if (totalCost > wallet) {
+            return professionalResponse(sock, chat, `❌ Saldo insuficiente. El coste total es de ${totalCost.toLocaleString()} 🪙 (Tienes ${wallet.toLocaleString()} 🪙)`, [sender], { quoted: m, instant: true });
+        }
+
+        // --- 🎡 LÓGICA DE GIRO (EUROPEA) ---
+        const roll = Math.floor(Math.random() * 37); // 0 - 36
         const redNumbers = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
         const resultColor = roll === 0 ? 'verde' : (redNumbers.includes(roll) ? 'rojo' : 'negro');
         const colorEmoji = resultColor === 'verde' ? '🟩' : resultColor === 'rojo' ? '🟥' : '⬛';
 
-        // Determinar si Ganó
+        // Determinar Ganancia
         let won = false;
-        let multiplier = 0;
-
-        if (!isNaN(betType)) {
-            // Apuesta a Número Directo
-            const betNum = parseInt(betType);
-            if (betNum >= 0 && betNum <= 36) {
-                won = (betNum === roll);
-                multiplier = 36;
-            }
-        } else {
-            // Apuesta a Color
-            const validColors = { 'rojo': 'rojo', 'red': 'rojo', 'negro': 'negro', 'black': 'negro', 'verde': 'verde', 'green': 'verde' };
-            const mappedColor = validColors[betType];
-            if (mappedColor) {
-                won = (mappedColor === resultColor);
-                multiplier = (mappedColor === 'verde') ? 36 : 2;
-            }
-        }
-
-        if (multiplier === 0) {
-            return professionalResponse(sock, chat, '⚠️ Apuesta inválida. Usa un color (*rojo, negro, verde*) o un número (*0-36*).', [sender], { quoted: m, instant: true });
-        }
-
-        // --- � PROCESAMIENTO DE TRANSACCIÓN ---
         let earnings = 0;
-        let finalEconomy;
 
-        if (won) {
-            earnings = amount * multiplier;
-            finalEconomy = await executeTransactionSafe(userNum, { wallet: earnings - amount });
-        } else {
-            finalEconomy = await executeTransactionSafe(userNum, { wallet: -amount });
+        for (const bet of bets) {
+            if (isColorBet) {
+                if (bet === resultColor) {
+                    won = true;
+                    earnings += amountPerBet * (bet === 'verde' ? 36 : 2);
+                }
+            } else {
+                if (bet === roll) {
+                    won = true;
+                    earnings += amountPerBet * 36;
+                }
+            }
         }
 
-        // --- ✨ RENDERIZADO v7 COMPACT ---
+        // --- 💰 PROCESAMIENTO ---
+        const finalEconomy = await executeTransactionSafe(userNum, { wallet: earnings - totalCost });
+
+        // --- ✨ RENDER v7 ---
         const cardTitle = won ? '¡BINGO EN LA RULETA!' : 'BANCARROTA';
-        const details = `Apuesta: ${amount.toLocaleString()} 🪙\n` +
+        const details = `Apuestas: ${bets.join(', ')}\n` +
+            `Coste Total: ${totalCost.toLocaleString()} 🪙\n` +
             `Resultado: ${roll} ${colorEmoji}\n` +
-            `${won ? 'Ganaste' : 'Perdiste'}: ${won ? '+' + earnings.toLocaleString() : '-' + amount.toLocaleString()} 🪙\n` +
+            `${won ? 'Ganaste' : 'Perdiste'}: ${won ? '+' + earnings.toLocaleString() : '-' + totalCost.toLocaleString()} 🪙\n` +
             `Billetera: ${finalEconomy.wallet.toLocaleString()} 🪙`;
 
         professionalResponse(sock, chat, style.createCard(cardTitle, details), [sender], { quoted: m, instant: true }).catch(() => { });
