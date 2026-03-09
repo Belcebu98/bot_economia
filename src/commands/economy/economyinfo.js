@@ -74,6 +74,7 @@ module.exports = {
         const cooldownsStatus = `💼 **Work:** ${formatCD('lastWork', 5)}\n` +
             `🎭 **Crime:** ${formatCD('lastCrime', 5)}\n` +
             `🍓 **Slut:** ${formatCD('lastSlut', 10)}\n` +
+            `🥷 **Rob:** ${formatCD('lastSteal', 15)}\n` +
             `📅 **Daily:** ${formatCD('lastDaily', 1440)}\n` +
             `🗓️ **Weekly:** ${formatCD('lastWeekly', 10080)}`;
 
