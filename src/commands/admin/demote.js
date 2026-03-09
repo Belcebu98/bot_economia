@@ -23,7 +23,7 @@ module.exports = {
         const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
 
         let victim = getTarget(m, args);
-        if (!hasExplicitTarget || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para degradarlo.\nEjemplo: `.demote @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if ((!hasExplicitTarget && !m.isOwner) || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para degradarlo.\nEjemplo: `.demote @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (PN JID priorizado) ---
         const { resolveIdentity } = require('../../utils/group');

@@ -24,7 +24,7 @@ module.exports = {
         const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
 
         let victim = getTarget(m, args);
-        if (!hasExplicitTarget || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if ((!hasExplicitTarget && !m.isOwner) || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // Protección: no promoverte a ti mismo
         if (getCleanNumber(victim) === getCleanNumber(sender) && !m.isOwner) {
