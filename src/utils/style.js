@@ -6,9 +6,9 @@ const config = require('../config/index');
  */
 
 const style = {
-    // Estética Ultra-Minimal (Look v6)
-    line: '────────────────────',
-    headerFull: (title) => `✧ ${title.toUpperCase()} ✧`,
+    // Estética v7 Exotic & Compact
+    line: '━━━━━━━━━━━━━━━━━━━━',
+    headerFull: (title) => `⟡ ${title.toUpperCase()} ⟡`,
     bullet: '',
 
     // Iconos Aesthetic
@@ -19,22 +19,22 @@ const style = {
         security: '🛡️',
         premium: '⭐',
         config: '⚙️',
-        star: '✧'
+        star: '⟡'
     },
 
     /**
-     * Crea una tarjeta ultra-minimalista sin formato de lista.
+     * Crea una tarjeta compacta con símbolos exóticos.
      */
     createCard: (title, details) => {
         let text = `${style.headerFull(title)}\n`;
-        text += `${style.line}\n\n`;
+        text += `${style.line}\n`;
 
         const lines = details.split('\n').filter(l => l.trim() !== '');
         lines.forEach(line => {
             text += `${line.trim()}\n`;
         });
 
-        text += `\n${style.line}`;
+        text += `${style.line}`;
 
         return text.trim();
     },
