@@ -189,11 +189,10 @@ class LowDatabase {
                 });
                 txGroup(batchGroup);
             }
+        } catch (e) {
+            logger.error('[DB Flush Error]:', e.message);
         }
-        } catch(e) {
-        logger.error('[DB Flush Error]:', e.message);
     }
-}
 }
 
 // Iniciar Motor Único
