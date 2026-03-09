@@ -37,6 +37,7 @@ module.exports = {
 *Operaciones:*
 • .eval getUser('5491234567').economy - Solo economía del user
 • .eval getUser('5491234567').countMsg - Mensajes del user
+• .eval deleteUser('5491234567') - Borrar usuario de DB/RAM
 `;
             return professionalResponse(sock, m.key.remoteJid, examples, [m.sender], { quoted: m });
         }
@@ -82,7 +83,7 @@ module.exports = {
                     try {
                         const m_sender = m.sender;
                         const g_db = global.db;
-                        const { resolveJid, getUser, getGroupConfig, getGlobalConfig } = require('../../utils/db');
+                        const { resolveJid, getUser, deleteUser, getGroupConfig, getGlobalConfig } = require('../../utils/db');
                         const { getTarget } = require('../../utils/group');
                         const victim = getTarget(m);
                         const jid = victim ? resolveJid(victim) : null;

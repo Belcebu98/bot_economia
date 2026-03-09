@@ -432,6 +432,35 @@ function updateUser(userId, data = {}) {
     return user;
 }
 
+function deleteUser(userId) {
+    if (!userId) return false;
+    const jid = resolveJid(userId);
+
+    // 1. Borrar de SQLite
+    try {
+        db.prepare('DELETE FROM users_v2 WHERE jid = ? OR lid = ?').run(jid, jid);
+    } catch (e) {
+        logger.error(`[DB] Error borrando usuario de SQLite: ${e.message}`);
+    }
+
+    // 2. Limpiar RAM Cache (global.db.users)
+    let foundLid = null;
+    if (global.db.jidMap) {
+        for (const [l, j] of Object.entries(global.db.jidMap)) {
+            if (j === jid || l === jid) {
+                foundLid = l;
+                delete global.db.jidMap[l];
+                break;
+            }
+        }
+    }
+
+    if (global.db.users[jid]) delete global.db.users[jid];
+    if (foundLid && global.db.users[foundLid]) delete global.db.users[foundLid];
+
+    return `✅ Usuario borrado de RAM y DB: ${jid}`;
+}
+
 async function autoSyncGroup(sock, groupJid) {
     if (!sock || !groupJid || !groupJid.endsWith('@g.us')) return;
     try {
@@ -470,6 +499,7 @@ module.exports = {
     getUserFresh,
     updateUser,
     updateUserStats,
+    deleteUser,
     getGroupConfig,
     updateGroupConfig,
     deleteGroupProfile,
