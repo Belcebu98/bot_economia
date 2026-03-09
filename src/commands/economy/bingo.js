@@ -252,5 +252,5 @@ async function startGame(sock, chat) {
             await sock.sendMessage(chat, { text: `🎱 Bola cantada: *[ ${ball} ]*\nÚltimas: ${game.balls.slice(-5).join(' - ')}` });
         }
 
-    }, 10000); // Cada 10 segundos una bola
+    }, 3000); // Cada 3 segundos una bola
 }
