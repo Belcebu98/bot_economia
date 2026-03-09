@@ -69,58 +69,33 @@ module.exports = async (sock, m) => {
         const linkRx = /(https?:\/\/[^\s]+\.[^\s]{2,})|(www\.[^\s]+\.[^\s]{2,})|(chat\.whatsapp.com\/[^\s]{10,})/i;
         const containsLink = linkRx.test(lowerBody) && (dbConf.antilink || dbConf.antigp);
 
-        // --- 🛡️ ENFORCEMENT (MEJORADO: LID + PN COMPATIBLE) ---
-        const mutedList = dbConf.mutedUsers || [];
-        let isMuted = false;
+        const isGlobalBanned = !!userGlobal.ban && !owner;
+        const isMuted = mutedList.some(mutedJid => {
+            const resolvedMuted = resolveIdentity(mutedJid, participants);
+            const cleanMuted = getCleanNumber(mutedJid);
+            const cleanResolvedMuted = getCleanNumber(resolvedMuted);
 
-        if (mutedList.length > 0) {
-            isMuted = mutedList.some(mutedJid => {
-                const resolvedMuted = resolveIdentity(mutedJid, participants);
-                const cleanMuted = getCleanNumber(mutedJid);
-                const cleanResolvedMuted = getCleanNumber(resolvedMuted);
+            return (
+                mutedJid === sender ||
+                mutedJid === realJid ||
+                resolvedMuted === sender ||
+                resolvedMuted === realJid ||
+                (cleanMuted && (cleanMuted === num || cleanMuted === realNum)) ||
+                (cleanResolvedMuted && (cleanResolvedMuted === num || cleanResolvedMuted === realNum))
+            );
+        });
 
-                const matches = (
-                    mutedJid === sender ||
-                    mutedJid === realJid ||
-                    resolvedMuted === sender ||
-                    resolvedMuted === realJid ||
-                    (cleanMuted && (cleanMuted === num || cleanMuted === realNum)) ||
-                    (cleanResolvedMuted && (cleanResolvedMuted === num || cleanResolvedMuted === realNum))
-                );
-
-                if (matches) {
-                    logger.debug(`[MUTE MATCH] MutedJid: ${mutedJid} | ResolvedMuted: ${resolvedMuted} | Sender: ${sender} | RealJid: ${realJid}`);
-                }
-                return matches;
-            });
-        }
-
-        const isGlobalMuted = !!userGlobal.ban;
-        const isRestricted = isMuted || isGlobalMuted;
-
-        // Regla: No se aplica a Owners.
-        if (!owner && isRestricted) {
+        // --- 🛡️ ENFORCEMENT (MEJORADO: BAN solo ignora; MUTE borra) ---
+        if (isMuted && !owner) {
             const hasAdminMod = await botAdmin(sock, chat);
-
-            // Si el bot es admin, borramos el mensaje
             if (hasAdminMod) {
-                logger.info(`[MUTE DELETING] Usuario: ${realNum} (admin: ${admin}) en grupo: ${chat}`);
-
-                const deleteKey = {
-                    remoteJid: chat,
-                    fromMe: m.key.fromMe || false,
-                    id: m.key.id,
-                    participant: m.key.participant || sender
-                };
-
+                logger.info(`[MUTE DELETING] Usuario: ${realNum} en grupo: ${chat}`);
+                const deleteKey = { remoteJid: chat, fromMe: false, id: m.key.id, participant: m.key.participant || sender };
                 try {
                     await sock.sendMessage(chat, { delete: deleteKey });
-                    return true; // Mensaje manejado (borrado)
-                } catch (e) {
-                    logger.error(`[MUTE DELETE ERROR] ${e.message}`);
-                }
+                    return true;
+                } catch (e) { logger.error(`[MUTE DELETE ERROR] ${e.message}`); }
             } else {
-                // Si el bot NO es admin, simplemente ignoramos el mensaje (no procesamos comandos)
                 logger.warn(`[MUTE SKIP] Usuario silenciado ${realNum}, bot no es admin en ${chat}`);
                 return true;
             }
@@ -197,10 +172,10 @@ module.exports = async (sock, m) => {
         }
 
         // --- 🚫 BLOQUEO FINAL DE BANEADOS ---
-        // Si llegó aquí y está baneado pero no fue borrado por mute (o el bot no es admin),
-        // simplemente cortamos el flujo para que no se ejecuten comandos.
-        if (isBanned) {
-            logger.debug(`[BAN BLOCK] Bloqueando comandos para baneado: ${realNum}`);
+        // Si llegó aquí y está baneado, bloqueamos solo los comandos.
+        // No se borra el mensaje (a diferencia del MUTE anterior).
+        if (isGlobalBanned) {
+            logger.debug(`[BAN BLOCK] Ignorando comandos para el usuario baneado: ${realNum}`);
             return true;
         }
 
