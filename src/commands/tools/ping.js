@@ -20,7 +20,7 @@ module.exports = {
         const uptimeStr = `${d > 0 ? `${d}d ` : ''}${h > 0 ? `${h}h ` : ''}${m_time > 0 ? `${m_time}m ` : ''}${s}s`;
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
-        const content = `⏳ LATENCIA: ${latency}s\n🤖 UPTIME: ${uptimeStr}\n🕒 HORA: ${time}\n☁️ HOST: VPS Pro`;
+        const content = `> LATENCIA: ${latency}s\n> UPTIME: ${uptimeStr}\n> HORA: ${time}`;
         const text = style.createCard('PONG', content, 'Bot activo y estable');
 
         await professionalResponse(sock, m.key.remoteJid, text, [m.sender || m.key.participant || m.participant], { quoted: m });
