@@ -17,8 +17,8 @@ module.exports = {
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
         const owners = [
-            'addmoney @user (cantidad)', 'ban @user', 'cleanup', 'estado', 'eval (código)',
-            'info @user', 'inspect @user', 'leave', 'listban', 'owner', 'removemoney @user', 'restart', 'unban @user'
+            'addmoney @user (cantidad)', 'addbank @user (cantidad)', 'ban @user', 'cleanup', 'estado', 'eval (código)',
+            'info @user', 'inspect @user', 'leave', 'listban', 'owner', 'removemoney @user', 'removebank @user', 'restart', 'unban @user'
         ].sort();
 
         const admins = [
@@ -46,7 +46,7 @@ module.exports = {
         ].sort();
 
         const economy = [
-            'baltop', 'bank', 'bet (cantidad)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
+            'baltop', 'bank', 'bet (cantidad)', 'bingo (apuesta)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
             'economyinfo', 'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'slut', 'steal @user', 'weekly', 'withdraw (cantidad)', 'work'
         ].sort();
 
