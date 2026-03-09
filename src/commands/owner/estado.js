@@ -17,24 +17,19 @@ module.exports = {
         const hours = Math.floor(uptime / 3600);
         const mins = Math.floor((uptime % 3600) / 60);
 
-        let res = style.header('📊 ESTADO DEL SISTEMA');
-
-        res += style.section('💻 Recursos',
+        const body = `💻 **Recursos**\n` +
             `• RAM: ${ramUsed} MB / ${Math.round(ramTotal * 1024)} MB\n` +
             `• Uptime: ${hours}h ${mins}m\n` +
-            `• Plataforma: ${os.platform()} (${os.arch()})`
-        );
-
-        res += style.section('📥 Colas de Tareas',
+            `• Plataforma: ${os.platform()} (${os.arch()})\n\n` +
+            `📥 **Colas de Tareas**\n` +
             `• Media (Stickers): ${mediaQueue.running}/${mediaQueue.concurrency} (${mediaQueue.queue.length} en espera)\n` +
-            `• IA (Gemini): ${iaQueue.running}/${iaQueue.concurrency} (${iaQueue.queue.length} en espera)`
-        );
-
-        res += style.section('🗄️ Base de Datos (SQLite + RAM)',
+            `• IA (Gemini): ${iaQueue.running}/${iaQueue.concurrency} (${iaQueue.queue.length} en espera)\n\n` +
+            `🗄️ **Base de Datos**\n` +
             `• Usuarios: ${Object.keys(global.db?.users || {}).length}\n` +
             `• Grupos: ${Object.keys(global.db?.groups || {}).length}\n` +
-            `• JIDs Mapeados: ${Object.keys(global.db?.jidMap || {}).length}`
-        );
+            `• JIDs Mapeados: ${Object.keys(global.db?.jidMap || {}).length}`;
+
+        const res = style.createCard('ESTADO DEL SISTEMA', body);
 
         await professionalResponse(sock, m.key.remoteJid, res, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
