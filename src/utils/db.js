@@ -34,7 +34,8 @@ const db = new Database(dbPath);
 
 // --- 🧠 RAM CACHE (FAST-ACCESS) ---
 const groupCache = new Map();
-const statsBuffer = new Map(); // Para batch updates de countMsg
+const statsBuffer = new Map(); // Para batch updates de countMsg de usuarios
+const groupStatsBuffer = new Map(); // Para batch updates de stats de grupos (diario)
 
 /**
  * Motor de Base de Datos Profesional (SQLite con Esquema Estructural)
@@ -168,6 +169,26 @@ class LowDatabase {
                 });
                 txStats(batch);
             }
+
+            // Persistir estadísticas de grupo
+            if (groupStatsBuffer.size > 0) {
+                const batchGroup = [...groupStatsBuffer.entries()];
+                groupStatsBuffer.clear();
+                const txGroup = db.transaction((items) => {
+                    const stmt = db.prepare(`
+                        INSERT INTO group_stats (groupId, date, messages, commands)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(groupId, date) DO UPDATE SET
+                        messages = messages + excluded.messages,
+                        commands = commands + excluded.commands
+                    `);
+                    for (const [key, stats] of items) {
+                        const [groupId, date] = key.split('|');
+                        stmt.run(groupId, date, stats.messages, stats.commands);
+                    }
+                });
+                txGroup(batchGroup);
+            }
         } catch (e) {
             logger.error('[DB Flush Error]:', e.message);
         }
@@ -297,6 +318,36 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
     }
 }
 
+/**
+ * Actualiza las estadísticas diarias de un grupo (mensajes y comandos).
+ */
+function updateGroupStats(groupId, type = 'message') {
+    if (!groupId || !groupId.endsWith('@g.us')) return;
+
+    const date = new Date().toISOString().split('T')[0];
+    const key = `${groupId}|${date}`;
+
+    const current = groupStatsBuffer.get(key) || { messages: 0, commands: 0 };
+    if (type === 'command') {
+        current.commands++;
+    } else {
+        current.messages++;
+    }
+    groupStatsBuffer.set(key, current);
+}
+
+/**
+ * Obtiene las estadísticas históricas de un grupo.
+ */
+function getGroupStats(groupId, limit = 7) {
+    try {
+        return db.prepare('SELECT * FROM group_stats WHERE groupId = ? ORDER BY date DESC LIMIT ?').all(groupId, limit);
+    } catch (e) {
+        logger.error(`[DB] Error getGroupStats: ${e.message}`);
+        return [];
+    }
+}
+
 function addUserEconomy(userId, field, amount) {
     const user = getUser(userId);
     if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
@@ -422,6 +473,8 @@ module.exports = {
     deleteGroupProfile,
     harvestIdentities,
     autoSyncGroup,
+    updateGroupStats,
+    getGroupStats,
     resolveJid,
     addUserEconomy,
     getGlobalConfig,
