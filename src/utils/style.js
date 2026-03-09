@@ -6,39 +6,52 @@ const config = require('../config/index');
  */
 
 const style = {
-    // Divisores y Marcos Premium
-    line: '◈───────────────────◈',
-    shortLine: '───────',
+    // Estética Soft Clouds & Stars (Variación 5.2 Modificada)
+    line: '─── ⋆⋅☆⋅⋆ ───',
+    headerFull: (title) => `─── ⋆⋅ ${title.toUpperCase()} ⋅⋆ ───`,
+    bullet: '  ◦ ',
 
-    // Títulos elegantes con micro-iconos
-    header: (title) => `⭐ *${title.toUpperCase()}* ⭐`,
+    // Iconos Aesthetic
+    icons: {
+        success: ' ✨ ',
+        error: ' ☁️ ',
+        info: ' 🏙️ ',
+        security: ' 🛡️ ',
+        premium: ' ⭐ ',
+        config: ' ⚙️ ',
+        star: ' ⋆ '
+    },
 
     /**
-     * Crea una tarjeta visualmente atractiva con un diseño moderno.
+     * Crea una tarjeta con el título integrado en el separador de estrellas.
+     * Los pies de página han sido eliminados por petición del usuario.
      */
-    createCard: (title, details, footerNote = '', contextFooter = '') => {
-        let text = `╔═ 「 *${title.toUpperCase()}* 」\n`;
-        text += `╟ ${style.line}\n`;
+    createCard: (title, details) => {
+        let text = `${style.headerFull(title)}\n`;
 
-        // Formatear detalles con borde lateral ║
-        const lines = details.split('\n');
+        // Formatear detalles con el punto circular '◦'
+        const lines = details.split('\n').filter(l => l.trim() !== '');
         lines.forEach(line => {
-            text += `║ ${line}\n`;
+            text += `${style.bullet}${line.trim()}\n`;
         });
 
-        text += `╟ ${style.line}\n`;
-        if (footerNote || contextFooter) {
-            text += `╚═ _${footerNote || contextFooter}_\n`;
-        } else {
-            text += `╚═══════════════════╝\n`;
-        }
+        text += `${style.line}`;
 
         return text.trim();
     },
 
-    // Sección simple con estilo
-    section: (title, content) => {
-        return `┃ *${title}*\n┗ ${content}`;
+    /**
+     * Respuesta rápida para estados de éxito.
+     */
+    success: (title, message) => {
+        return `✨ *${title.toUpperCase()}* ✨\n${style.line}\n${message}`;
+    },
+
+    /**
+     * Respuesta rápida para estados de error.
+     */
+    error: (title, message) => {
+        return `☁️ *${title.toUpperCase()}* ☁️\n${style.line}\n${message}`;
     }
 };
 

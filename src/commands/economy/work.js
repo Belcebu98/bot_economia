@@ -40,11 +40,9 @@ module.exports = {
             5, // 5 Minutos
             (result) => {
                 const { frase, coins, totalCoins } = result;
-                const b = `👷 ${frase.replace('{M}', coins)}\n\n💳 Billetera Total: ${totalCoins} 🪙`;
+                const b = `Log: ${frase.replace('{M}', coins)}\nTotal: ${totalCoins} 🪙`;
 
-                const contextStr = `[ 💼 Empleado: ${getDisplayNumber(realSender, participants)} ]`;
-
-                return style.createCard(`T R A B A J O`, b, `Vuelve en 5 minutos.`, contextStr);
+                return style.createCard('Work', b);
             },
             async (userObj) => {
                 const coins = 100 + Math.floor(Math.random() * 200);

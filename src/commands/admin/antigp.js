@@ -20,8 +20,11 @@ module.exports = {
 
         await updateGroupConfig(chat, { antigp: newValue });
 
-        const content = `🛡️ ESTADO: ${newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}\n\n${newValue ? '⚠️ Los enlaces de otros grupos serán eliminados automáticamente.' : 'Ahora se permiten enlaces de otros grupos.'}`;
-        const text = style.createCard('Anti-Grupos', content, 'Seguridad del Bot');
+        const statusLabel = newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌';
+        const detailMsg = newValue ? 'Los enlaces de otros grupos serán eliminados automáticamente.' : 'Ahora se permiten enlaces de otros grupos.';
+
+        const content = `Estado: ${statusLabel}\nDetails: ${detailMsg}`;
+        const text = style.createCard('Antigrupos', content);
 
         await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
     }

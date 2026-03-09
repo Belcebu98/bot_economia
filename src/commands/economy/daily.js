@@ -30,20 +30,9 @@ module.exports = {
             (result) => {
                 const { coins, totalCoins } = result;
 
-                let b = `🎉 ¡Recompensa Diaria Recogida!\n\n`;
-                b += `💰 Monedas: +${coins} 🪙\n`;
-                b += `💳 Billetera Total: ${totalCoins} 🪙`;
+                let b = `Gift: +${coins} 🪙\nWallet: ${totalCoins} 🪙`;
 
-                let participants = [];
-                if (chat.endsWith('@g.us')) {
-                    participants = getCachedMetadataOnly(chat)?.participants || [];
-                }
-
-                // Asegurar que realSender esté disponible en este ámbito
-                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
-                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(rSender, participants)} ]`;
-
-                return style.createCard(`D I A R I O`, b, `Vuelve mañana para más.`, contextStr);
+                return style.createCard('Daily Bonus', b);
             },
             async (userObj) => {
                 // Cálculo de Recompensas
