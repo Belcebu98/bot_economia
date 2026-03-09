@@ -31,28 +31,18 @@ module.exports = {
             return professionalResponse(sock, chat, '⚠️ No puedes promoverte a ti mismo.', [sender], { quoted: m });
         }
 
-        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
-        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO ---
-        let realVictim = victim;
-        const foundParticipant = findParticipant(participants, victim);
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (PN JID priorizado) ---
+        const { resolveIdentity } = require('../../utils/group');
+        const realVictim = resolveIdentity(victim, participants);
 
-        if (foundParticipant) {
-            realVictim = foundParticipant.id;
-        } else {
-            // Fallback
-            let resolvedPN = resolveJid(victim);
-            realVictim = resolvedPN;
+        // Protección: validar si ya es admin REAL de WhatsApp (no mirar si es Owner del bot)
+        const victimData = participants.find(p => (p.id || p.jid) === realVictim || p.lid === realVictim);
+        const isActuallyAdmin = victimData && (victimData.admin === 'admin' || victimData.admin === 'superadmin');
+
+        if (isActuallyAdmin) {
+            return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} ya es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
         }
 
-        // Protección: validar si ya es admin
-        if (isAdmin(participants, realVictim)) {
-            return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} ya es Administrador.`, [victim, realVictim], { quoted: m });
-        }
-
-        // Protección: no promover Owners (no tiene sentido)
-        if (isOwner(realVictim)) {
-            return professionalResponse(sock, chat, '⚠️ El Owner del bot ya tiene todos los privilegios.', [victim, realVictim], { quoted: m });
-        }
 
         try {
             await sock.groupParticipantsUpdate(chat, [realVictim], 'promote');

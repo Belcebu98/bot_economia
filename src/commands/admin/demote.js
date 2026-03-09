@@ -25,32 +25,23 @@ module.exports = {
         let victim = getTarget(m, args);
         if (!hasExplicitTarget || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para degradarlo.\nEjemplo: `.demote @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
 
-        // --- 🔎 IDENTIDAD EXACTA DEL GRUPO ---
-        let realVictim = victim;
-        const foundParticipant = findParticipant(participants, victim);
-
-        if (foundParticipant) {
-            realVictim = foundParticipant.id;
-        } else {
-            // Fallback
-            let resolvedPN = resolveJid(victim);
-            realVictim = resolvedPN;
-        }
+        // --- 🔎 RESOLUCIÓN DE IDENTIDAD (PN JID priorizado) ---
+        const { resolveIdentity } = require('../../utils/group');
+        const realVictim = resolveIdentity(victim, participants);
 
         // Protección: no puedes degradarte a ti mismo
         if (getCleanNumber(realVictim) === getCleanNumber(sender) && !m.isOwner) {
             return professionalResponse(sock, chat, '⚠️ No puedes degradarte a ti mismo.', [sender], { quoted: m });
         }
 
-        // Protección: validar si realmente es admin (WhatsApp fallará si no lo es)
-        if (!isAdmin(participants, realVictim)) {
+        // Protección: validar si realmente es admin REAL (no mirar si es Owner del bot)
+        const victimData = participants.find(p => (p.id || p.jid) === realVictim || p.lid === realVictim);
+        const isActuallyAdmin = victimData && (victimData.admin === 'admin' || victimData.admin === 'superadmin');
+
+        if (!isActuallyAdmin) {
             return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} no es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
         }
 
-        // Protección: no degradar Owners del bot
-        if (isOwner(realVictim)) {
-            return professionalResponse(sock, chat, '❌ No puedes quitar el admin al Owner del bot.', [victim, realVictim], { quoted: m });
-        }
 
         try {
             await sock.groupParticipantsUpdate(chat, [realVictim], 'demote');
