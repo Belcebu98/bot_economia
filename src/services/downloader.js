@@ -9,25 +9,73 @@ const logger = require('../utils/logger');
  * Descarga de TikTok sin Marca de Agua
  */
 async function downloadTikTok(url) {
+    // Intento 1: TikWM (Más estable)
     try {
-        const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`;
-        const res = await axios.get(apiUrl);
+        const apiUrl = `https://tikwm.com/api/?url=${encodeURIComponent(url)}`;
+        const res = await axios.get(apiUrl, { timeout: 15000 });
         const data = res.data;
 
-        if (data.code !== 0 || !data.data) {
-            throw new Error("El video es privado o el enlace no es válido.");
+        if (data.code === 0 && data.data) {
+            return {
+                title: data.data.title || "Video de TikTok",
+                videoUrl: data.data.play,
+                author: data.data.author?.nickname || "Usuario",
+                audioUrl: data.data.music
+            };
         }
-
-        return {
-            title: data.data.title || "Video de TikTok",
-            videoUrl: data.data.play,
-            author: data.data.author?.nickname || "Usuario",
-            audioUrl: data.data.music
-        };
-    } catch (error) {
-        logger.error(`[Downloader - TikTok]: ${error.message}`);
-        throw new Error("No se pudo extraer el TikTok.");
+    } catch (e) {
+        logger.debug(`[Downloader - TikTok - TikWM]: ${e.message}`);
     }
+
+    // Intento 2: Vreden (Respaldo)
+    try {
+        const res = await axios.get(`https://api.vreden.my.id/api/tiktok?url=${encodeURIComponent(url)}`, { timeout: 15000 });
+        if (res.data?.status === 200 && res.data?.result) {
+            const data = res.data.result;
+            return {
+                title: data.description || data.title || "Video de TikTok",
+                videoUrl: data.video || data.play,
+                author: data.author?.nickname || "Usuario",
+                audioUrl: data.audio || data.music
+            };
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - TikTok - Vreden]: ${e.message}`);
+    }
+
+    // Intento 3: Botcahx (Respaldo)
+    try {
+        const res = await axios.get(`https://api.botcahx.eu.org/api/dowloader/tiktok?url=${encodeURIComponent(url)}`, { timeout: 15000 });
+        const dl = res.data?.result?.video || res.data?.data?.play || res.data?.data?.dl;
+        if (dl) {
+            return {
+                title: res.data?.result?.title || res.data?.data?.title || "Video de TikTok",
+                videoUrl: dl,
+                author: "Usuario",
+                audioUrl: res.data?.result?.music || res.data?.data?.music
+            };
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - TikTok - Botcahx]: ${e.message}`);
+    }
+
+    // Intento 4: YanzBotz (Respaldo)
+    try {
+        const res = await axios.get(`https://api.yanzbotz.my.id/api/downloader/tiktok?url=${encodeURIComponent(url)}`, { timeout: 15000 });
+        const dl = res.data?.data?.video || res.data?.data?.nowm || res.data?.data?.no_watermark;
+        if (dl) {
+            return {
+                title: res.data?.data?.title || "Video de TikTok",
+                videoUrl: dl,
+                author: "Usuario",
+                audioUrl: res.data?.data?.music
+            };
+        }
+    } catch (e) {
+        logger.debug(`[Downloader - TikTok - YanzBotz]: ${e.message}`);
+    }
+
+    throw new Error("No se pudo extraer el TikTok. Las APIs de descarga están fallando en este momento o el video es privado.");
 }
 
 /**
@@ -36,32 +84,38 @@ async function downloadTikTok(url) {
 async function downloadSpotify(query) {
     const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
 
-    // Intento con Lolhuman
+    // Intento 1: Vreden (Spotify Search & Download)
     try {
-        const res = await axios.get(`https://api.lolhuman.xyz/api/ytaudio?apikey=free&url=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
-        if (res.data?.status === 200 && res.data?.result?.link) {
+        const res = await axios.get(`https://api.vreden.my.id/api/spotify?query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        if (res.data?.status === 200 && res.data?.result) {
+            const track = Array.isArray(res.data.result) ? res.data.result[0] : res.data.result;
+            if (track.music || track.url || track.link) {
+                return {
+                    title: track.title || "Spotify Track",
+                    artist: track.artist || "Unknown",
+                    thumbnail: track.thumbnail || "",
+                    downloadUrl: track.music || track.url || track.link
+                };
+            }
+        }
+    } catch (e) { }
+
+    // Fallback Supremo: Spotify-via-YouTube (Interno)
+    // Buscamos el audio directamente en YouTube si las APIs dedicadas de Spotify fallan.
+    try {
+        const ytRes = await playYouTube(query + " spotify lyrics", true);
+        if (ytRes.tmpFilePath) {
             return {
-                title: res.data.result.title,
-                thumbnail: res.data.result.thumbnail,
-                downloadUrl: res.data.result.link
+                title: ytRes.title,
+                artist: ytRes.channel,
+                thumbnail: ytRes.thumbnail,
+                downloadUrl: ytRes.tmpFilePath,
+                isLocal: true
             };
         }
     } catch (e) { }
 
-    // Intento con Botcahx
-    try {
-        const res = await axios.get(`https://api.botcahx.eu.org/api/dowloader/ytmp3?url=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
-        const dl = res.data?.data?.url || res.data?.data?.download || res.data?.data?.dl;
-        if (dl) {
-            return {
-                title: res.data?.data?.title || "Spotify Track",
-                thumbnail: res.data?.data?.thumbnail || "",
-                downloadUrl: dl
-            };
-        }
-    } catch (e) { }
-
-    throw new Error("No se pudo extraer de Spotify.");
+    throw new Error("No se pudo extraer de Spotify ni YouTube.");
 }
 
 /**
@@ -255,25 +309,21 @@ async function universalDownload(url) {
         logger.debug(`[Downloader - Universal - Local]: ${e.message}`);
     }
 
-    // --- NIVEL 1: Cobalt API ---
+    // --- NIVEL 1.5: Vreden API (Respaldo Moderno) ---
     try {
-        const cobaltRes = await axios.post('https://api.cobalt.tools/api/json', {
-            url: url,
-            vQuality: '720',
-            aFormat: 'mp3',
-            isAudioOnly: false
-        }, { headers, timeout: 20000 });
-
-        if (cobaltRes.data?.url) {
-            return {
-                url: cobaltRes.data.url,
-                title: cobaltRes.data.filename || "Archivo descargado",
-                type: cobaltRes.data.url.includes('.mp3') || cobaltRes.data.url.includes('.ogg') ? 'audio' : 'video'
-            };
+        const vredenRes = await axios.get(`https://api.vreden.my.id/api/downloader?url=${encodeURIComponent(url)}`, { headers, timeout: 15000 });
+        if (vredenRes.data?.status === 200 && vredenRes.data?.result) {
+            const res = vredenRes.data.result;
+            const dl = res.url || res.video || res.media || (res.medias && res.medias[0]?.url);
+            if (dl) {
+                return {
+                    url: dl,
+                    title: res.title || "Descarga Universal",
+                    type: dl.includes('.mp3') || dl.includes('.ogg') ? 'audio' : 'video'
+                };
+            }
         }
-    } catch (e) {
-        logger.debug(`[Downloader - Universal - Cobalt]: ${e.message}`);
-    }
+    } catch (e) { }
 
     // --- NIVEL 2: APIs Multivía (Loop de respaldo) ---
     try {
