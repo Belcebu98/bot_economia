@@ -69,7 +69,7 @@ module.exports = {
         const formatCategory = (icon, title, list) => {
             let catText = `╠══ ${icon} *${title}*\n`;
             list.forEach((cmd) => {
-                catText += `║ ✧ *${cmd}*\n`;
+                catText += `║ ✧ \`*${cmd}*\`\n`;
             });
             return catText;
         };

@@ -151,7 +151,7 @@ const User = {
 
             const id = `fav_${userId}_${Date.now()}`;
             const position = pack.stickersCount + 1;
-            
+
             const stmt = db.prepare(`
                 INSERT INTO sticker_favorites (id, userId, packId, stickerBuffer, position, createdAt)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -213,7 +213,7 @@ const User = {
         try {
             // Obtener el packId antes de eliminar
             const fav = db.prepare(`SELECT packId FROM sticker_favorites WHERE id = ?`).get(favId);
-            
+
             const stmt = db.prepare(`DELETE FROM sticker_favorites WHERE id = ?`);
             const result = stmt.run(favId);
 
@@ -227,6 +227,42 @@ const User = {
         } catch (e) {
             logger.error(`[User] Error deleteFavoriteStickerById: ${e.message}`);
             return null;
+        }
+    },
+
+    /**
+     * Obtiene el ranking de riqueza.
+     * @param {number} limit 
+     * @param {Array} filterJids - Lista de JIDs/LIDs para filtrar (opcional)
+     */
+    getTop(limit = 10, filterJids = null) {
+        try {
+            let query = 'SELECT * FROM users_v2';
+            let params = [];
+
+            if (Array.isArray(filterJids) && filterJids.length > 0) {
+                const placeholders = filterJids.map(() => '?').join(',');
+                query += ` WHERE jid IN (${placeholders}) OR lid IN (${placeholders})`;
+                params = [...filterJids, ...filterJids];
+            }
+
+            query += ' ORDER BY (wallet + bank) DESC LIMIT ?';
+            params.push(limit);
+
+            const rows = db.prepare(query).all(...params);
+            return rows.map(row => ({
+                jid: row.jid,
+                lid: row.lid,
+                name: row.name,
+                economy: {
+                    wallet: row.wallet,
+                    bank: row.bank,
+                    gems: row.gems
+                }
+            }));
+        } catch (e) {
+            logger.error(`[User] Error getTop: ${e.message}`);
+            return [];
         }
     }
 };

@@ -432,5 +432,6 @@ module.exports = {
         if (!global.db.jidMap) global.db.jidMap = {};
         global.db.jidMap[lid] = pn;
     },
+    getTop: (limit, filter) => User.getTop(limit, filter),
     initDB: async () => global.db
 };

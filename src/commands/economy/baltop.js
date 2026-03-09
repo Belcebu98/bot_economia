@@ -9,76 +9,51 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const isGroup = chat.endsWith('@g.us');
+        const sender = m.sender || m.key.participant || m.participant || chat;
         const mode = (args[0] || '').toLowerCase();
-        const isGlobal = mode === 'global' || mode === 'all';
+        const isGlobal = mode === 'global' || mode === 'all' || !isGroup;
 
-        // 1. Obtener participantes si es en grupo
         let metadata = null;
-        let pClean = new Set();
-        if (isGroup) {
+        let pFilter = null;
+
+        // 1. Obtener filtro de participantes si es por grupo
+        if (!isGlobal) {
+            const { getCachedMetadata } = require('../../utils/group');
             metadata = await getCachedMetadata(sock, chat);
-            (metadata?.participants || []).forEach(p => {
-                const id = p.id || p.jid || p.lid;
-                if (id) {
-                    const resolved = resolveJid(id);
-                    pClean.add(getCleanNumber(resolved));
-                }
-            });
-        }
-
-        // 2. Construir universo de usuarios
-        let topUsers = [];
-        if (isGroup && !isGlobal) {
-            // Incluir a TODOS los miembros del grupo (aunque tengan 0 monedas)
-            topUsers = Array.from(pClean)
-                .filter(Boolean)
-                .map(num => getUser(num))
-                .filter(u => u && u.jid);
-
-            // Fallback si no hay metadata disponible
-            if (topUsers.length === 0) {
-                const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
-                topUsers = Object.values(usersMap).filter(u => u && u.jid);
+            if (!metadata) {
+                return professionalResponse(sock, chat, '⚠️ No se pudo obtener la lista de miembros del grupo. Prueba de nuevo en unos segundos.', [sender], { quoted: m });
             }
-        } else {
-            const usersMap = (global.db && global.db.users && typeof global.db.users === 'object') ? global.db.users : {};
-            topUsers = Object.values(usersMap).filter(u => u && u.jid);
+            pFilter = (metadata.participants || []).map(p => p.id || p.jid || p.lid).filter(Boolean);
         }
 
-        // 3. Ordenar por riqueza total
-        topUsers.sort((a, b) => {
-            const wealthB = (b.economy?.wallet || 0) + (b.economy?.bank || 0);
-            const wealthA = (a.economy?.wallet || 0) + (a.economy?.bank || 0);
-            return wealthB - wealthA;
-        });
-
-        topUsers = topUsers.slice(0, 10);
+        // 2. Obtener Top 10 usando el motor de DB (SQL directo)
+        const { getTop } = require('../../utils/db');
+        const topUsers = getTop(10, pFilter);
 
         if (!topUsers || topUsers.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [sender], { quoted: m });
         }
 
-        // 4. Construir el ranking visual
+        // 3. Construir el ranking visual
         const titleText = isGlobal ? 'MÁS RICOS (GLOBAL)' : 'MÁS RICOS DEL GRUPO';
         let b = `💰 *${titleText}*\n\n`;
 
-        const mentionsList = [m.sender || m.key.participant || m.participant];
+        const mentionsList = [sender];
 
         topUsers.forEach((user, index) => {
             const totalWealth = (user.economy?.wallet || 0) + (user.economy?.bank || 0);
             const displayVal = `${totalWealth.toLocaleString()} 🪙`;
             const pos = `${index + 1}.`;
 
-            // Usar jid directamente (ya viene con el formato correcto)
-            const realJid = user.jid; // Ya es @s.whatsapp.net
-            const display = getDisplayNumber(realJid, metadata?.participants || []);
+            // Identidad para el ranking
+            const realJid = user.jid;
 
-            let displayName = (display && display !== '@Desconocido') ? display : (user.name || 'Usuario');
+            // Priorizar mención para que WhatsApp resuelva el nombre
+            const mention = `@${getCleanNumber(realJid)}`;
+            const name = user.name && user.name !== 'Usuario' ? user.name : mention;
 
-            // Siempre usar jid para menciones (nunca lid)
-            if (!isGlobal) mentionsList.push(realJid);
-
-            b += `${pos} ${displayName} ➞ *${displayVal}*\n`;
+            mentionsList.push(realJid);
+            b += `${pos} ${mention} ➞ *${displayVal}*\n`;
         });
 
         if (!isGlobal && isGroup) {
@@ -86,6 +61,6 @@ module.exports = {
         }
 
         const card = style.createCard(`🏆 R A N K I N G 🏆`, b);
-        professionalResponse(sock, chat, card, mentionsList, { quoted: m }).catch(() => { });
+        await professionalResponse(sock, chat, card, mentionsList, { quoted: m });
     }
 };
