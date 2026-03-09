@@ -5,8 +5,9 @@ const style = require('../../utils/style');
 
 module.exports = {
     name: 'removemoney',
-    aliases: ['quitardinero', 'takemoney', 'quitarplata'],
+    aliases: ['quitardinero', 'takemoney', 'quitarplata', 'removewallet'],
     description: 'Quita dinero del monedero de un usuario (Solo OWNER)',
+    ownerOnly: true,
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;

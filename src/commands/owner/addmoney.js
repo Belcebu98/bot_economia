@@ -5,7 +5,7 @@ const style = require('../../utils/style');
 
 module.exports = {
     name: 'addmoney',
-    aliases: ['añadirdinero', 'givemoney', 'darplata'],
+    aliases: ['añadirdinero', 'givemoney', 'darplata', 'addwallet'],
     description: 'Añade dinero al monedero de un usuario (Solo OWNER)',
     ownerOnly: true,
     async execute(sock, m, args) {
