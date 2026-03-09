@@ -28,9 +28,14 @@ module.exports = async (sock, m) => {
         const chat = m.key.remoteJid;
         if (!chat || !chat.endsWith('@g.us')) return false;
 
-        // --- 🔎 METADATA Y CONFIG (INSTANTÁNEO DESDE RAM) ---
-        const { updateGroupStats } = require('../utils/db');
+        // --- 🔎 REGISTRO PRECOZ DE ESTADÍSTICAS ---
+        const { updateGroupStats, getGroupConfig, getGlobalConfig } = require('../utils/db');
         const dbConf = getGroupConfig(chat);
+
+        const isCmdMsg = (config.prefix || []).some(p => m.body?.startsWith(p)) ||
+            (getGlobalConfig().prefixes || []).some(p => m.body?.startsWith(p));
+
+        updateGroupStats(chat, isCmdMsg ? 'command' : 'message');
 
         // El m.sender ya viene parseado correctamente desde messageHandler (es PN)
         // Si no, hacemos fallback al procesamiento manual
@@ -129,8 +134,6 @@ module.exports = async (sock, m) => {
         const allPrefixes = Array.from(new Set([...(config.prefix || []), ...(globalConf.prefixes || [])]));
         const isCmd = allPrefixes.some(p => m.body?.startsWith(p));
 
-        // Registrar estadística de grupo
-        updateGroupStats(chat, isCmd ? 'command' : 'message');
 
         if (!isCmd && isMedia && !isViewOnce && dbConf.forceviewonce) {
             if (activeTasks < 10) {
