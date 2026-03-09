@@ -12,7 +12,7 @@ const logger = require('./logger');
 // --- 📦 CACHE DE METADATA ---
 const metadataCache = new Map();
 const metadataPromises = new Map();
-const CACHE_TTL = 30 * 60 * 1000;
+const CACHE_TTL = 2 * 60 * 60 * 1000; // 2 Horas para aprovechar los 4GB RAM
 
 const group = {
     /**

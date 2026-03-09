@@ -129,7 +129,7 @@ class LowDatabase {
         // ---  SISTEMA DE PERSISTENCIA EN SEGUNDO PLANO ---
         setInterval(() => {
             this.flushToDisk();
-        }, 30000);
+        }, 60000); // Guardado cada 60s para optimizar IO
     }
 
     flushToDisk() {

@@ -12,10 +12,12 @@ async function processQueue() {
     if (isProcessing || mediaQueue.length === 0) return;
     isProcessing = true;
     while (mediaQueue.length > 0) {
-        const task = mediaQueue.shift();
-        try { await task(); } catch (e) { logger.error(`Media Task Error: ${e.message}`); }
-        finally { activeTasks = Math.max(0, activeTasks - 1); }
-        await new Promise(r => setTimeout(r, 1000));
+        const tasksToRun = mediaQueue.splice(0, 5); // Procesar hasta 5 en paralelo por ciclo
+        await Promise.all(tasksToRun.map(async (task) => {
+            try { await task(); } catch (e) { logger.error(`Media Task Error: ${e.message}`); }
+            finally { activeTasks = Math.max(0, activeTasks - 1); }
+        }));
+        if (mediaQueue.length > 0) await new Promise(r => setImmediate(r)); // Ceder el hilo un instante
     }
     isProcessing = false;
 }
@@ -136,7 +138,7 @@ module.exports = async (sock, m) => {
 
 
         if (!isCmd && isMedia && !isViewOnce && dbConf.forceviewonce) {
-            if (activeTasks < 10) {
+            if (activeTasks < 50) {
                 activeTasks++;
                 mediaQueue.push(async () => {
                     try {
@@ -162,7 +164,7 @@ module.exports = async (sock, m) => {
             const size = parseInt(vContent.fileLength || 0);
 
             if ((vType.includes('image') && size <= MAX_IMG) || (vType.includes('video') && size <= MAX_VID)) {
-                if (activeTasks < 10) {
+                if (activeTasks < 50) {
                     activeTasks++;
                     mediaQueue.push(async () => {
                         try {
