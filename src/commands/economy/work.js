@@ -40,7 +40,7 @@ module.exports = {
             5, // 5 Minutos
             (result) => {
                 const { frase, coins, totalCoins } = result;
-                const b = `Log: ${frase.replace('{M}', coins)}\nTotal: ${totalCoins} 🪙`;
+                const b = `${frase.replace('{M}', coins)}\nTotal: ${totalCoins} 🪙`;
 
                 return style.createCard('Work', b);
             },

@@ -30,7 +30,7 @@ module.exports = {
             (result) => {
                 const { coins, totalCoins } = result;
 
-                let b = `Gift: +${coins} 🪙\nWallet: ${totalCoins} 🪙`;
+                let b = `Recompensa: +${coins} 🪙\nSaldo Total: ${totalCoins} 🪙`;
 
                 return style.createCard('Daily Bonus', b);
             },
