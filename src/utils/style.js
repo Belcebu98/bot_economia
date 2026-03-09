@@ -40,6 +40,11 @@ const style = {
     },
 
     /**
+     * Alias de createCard para compatibilidad con comandos antiguos/específicos.
+     */
+    section: (title, details) => style.createCard(title, details),
+
+    /**
      * Respuesta rápida para estados de éxito.
      */
     success: (title, message) => {
