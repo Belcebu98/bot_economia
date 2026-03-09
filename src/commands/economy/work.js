@@ -45,7 +45,7 @@ module.exports = {
                 return style.createCard('Work', b);
             },
             async (userObj) => {
-                const coins = 100 + Math.floor(Math.random() * 200);
+                const coins = 3000 + Math.floor(Math.random() * 4000); // 3,000 - 7,000
                 const fraseObj = TRABAJOS[Math.floor(Math.random() * TRABAJOS.length)];
 
                 const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });

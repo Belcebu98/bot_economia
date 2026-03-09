@@ -42,7 +42,7 @@ module.exports = {
                 return style.createCard(`S L U T`, b);
             },
             async (userObj) => {
-                const coins = 200 + Math.floor(Math.random() * 300); // 200 - 500
+                const coins = 8000 + Math.floor(Math.random() * 7000); // 8,000 - 15,000
                 const fraseObj = ESCENARIOS[Math.floor(Math.random() * ESCENARIOS.length)];
 
                 const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });

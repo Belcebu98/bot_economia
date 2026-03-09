@@ -5,12 +5,12 @@ const style = require('../../utils/style');
 const { executeTransactionSafe } = require('../../utils/economy');
 
 const CRIMES = [
-    { text: "Hackeaste los servidores de un casino online y extrajiste {M} 🪙", min: 500, max: 1500, prob: 0.6 },
-    { text: "Robaste un cargamento de consolas de última generación y las vendiste por {M} 🪙", min: 400, max: 1200, prob: 0.55 },
-    { text: "Le quitaste el bocadillo a un niño rico y tenía {M} 🪙 dentro", min: 50, max: 200, prob: 0.8 },
-    { text: "Asaltaste un banco con una pistola de agua y conseguiste {M} 🪙", min: 1000, max: 3000, prob: 0.3 },
-    { text: "Vendiste criptomonedas falsas a un gurú de internet por {M} 🪙", min: 700, max: 2000, prob: 0.45 },
-    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa de {M} 🪙", min: 300, max: 800, prob: -0.4 } // Prob negativa = Fracaso
+    { text: "Hackeaste los servidores de un casino online y extrajiste {M} 🪙", min: 15000, max: 35000, prob: 0.6 },
+    { text: "Robaste un cargamento de consolas de última generación y las vendiste por {M} 🪙", min: 12000, max: 28000, prob: 0.55 },
+    { text: "Le quitaste el bocadillo a un niño rico y tenía {M} 🪙 dentro", min: 5000, max: 10000, prob: 0.8 },
+    { text: "Asaltaste un banco con una pistola de agua y conseguiste {M} 🪙", min: 50000, max: 120000, prob: 0.3 },
+    { text: "Vendiste criptomonedas falsas a un gurú de internet por {M} 🪙", min: 20000, max: 45000, prob: 0.45 },
+    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa de {M} 🪙", min: 10000, max: 25000, prob: -0.4 } // Prob negativa = Fracaso
 ];
 
 module.exports = {
