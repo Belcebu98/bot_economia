@@ -48,14 +48,10 @@ module.exports = {
         const userObj = getUser(victimNum);
         if (!userObj) return;
 
-        let finalAmount = 0;
-        await executeTransactionSafe(victimNum, async (user) => {
-            if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
-            finalAmount = Math.min(amount, user.economy.wallet);
-            user.economy.wallet -= finalAmount;
-            updateUser(victimNum, { economy: user.economy });
-            return user;
-        });
+        const currentWallet = userObj.economy?.wallet || 0;
+        const finalAmount = Math.min(amount, currentWallet);
+
+        const updatedEconomy = await executeTransactionSafe(victimNum, { wallet: -finalAmount });
 
         const updatedUser = getUser(victimNum);
 

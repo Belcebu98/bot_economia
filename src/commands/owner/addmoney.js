@@ -41,15 +41,7 @@ module.exports = {
         const victimNum = getCleanNumber(realVictim);
 
         // Modificar Economía (con lock atómico para evitar race conditions)
-        const userObj = getUser(victimNum);
-        if (!userObj) return;
-
-        await executeTransactionSafe(victimNum, async (user) => {
-            if (!user.economy) user.economy = { wallet: 0, bank: 0, gems: 0 };
-            user.economy.wallet += amount;
-            updateUser(victimNum, { economy: user.economy });
-            return user;
-        });
+        const updatedEconomy = await executeTransactionSafe(victimNum, { wallet: amount });
 
         const updatedUser = getUser(victimNum);
 
