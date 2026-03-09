@@ -23,7 +23,6 @@ module.exports = {
         const sender = m.sender || m.key.participant;
 
         // El owner supremo NUNCA puede ser muteado
-        const { isSupremeOwner, isOwner } = require('../../utils/group');
         if (isSupremeOwner(realVictim)) {
             return professionalResponse(sock, chat, '❌ No se puede silenciar al Owner Supremo.', [sender], { quoted: m });
         }
