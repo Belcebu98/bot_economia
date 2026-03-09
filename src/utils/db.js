@@ -398,10 +398,12 @@ function deleteGroupProfile(jid) {
 async function harvestIdentities(participants = []) {
     if (!global.db.jidMap) global.db.jidMap = {};
     for (const p of participants) {
-        const id = p.id || p.jid;
+        const jid = p.id || p.jid || p.participant;
         const lid = p.lid;
-        if (id && lid && id.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
-            global.db.jidMap[lid] = id;
+        if (jid && lid && jid.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
+            global.db.jidMap[lid] = jid;
+        } else if (jid && jid.endsWith('@s.whatsapp.net') && !lid) {
+            // A veces el lid está en otro campo o no viene, pero ya tenemos el PN
         }
     }
 }

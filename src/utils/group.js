@@ -97,25 +97,21 @@ const group = {
     resolveIdentity: (jid, participants = []) => {
         if (!jid) return null;
 
-        // 1. Limpiar y resolver vía DB (jidMap) - ES EL MÉTODO MÁS FIABLE
-        const resolved = resolveJid(jid);
+        const raw = String(jid);
+        const resolved = resolveJid(raw);
 
-        // Si ya es un JID de WhatsApp normal (@s.whatsapp.net), devolverlo inmediatamente
         if (resolved && resolved.endsWith('@s.whatsapp.net')) return resolved;
 
-        // 2. Si sigue siendo un LID, intentar buscar en los participantes del grupo
         if (resolved && resolved.endsWith('@lid') && Array.isArray(participants) && participants.length > 0) {
             const p = participants.find(x => {
                 const pid = x?.id || x?.jid || x?.participant;
                 return x?.lid === resolved || pid === resolved;
             });
 
-            const candidate = p?.id || p?.jid || p?.participant || p?.jidMap;
+            const candidate = p?.id || p?.jid || p?.participant;
             if (candidate && String(candidate).endsWith('@s.whatsapp.net')) {
-                // Si lo encontramos en el grupo, lo guardamos en el mapa global para la próxima
-                if (global.db) {
-                    const { saveJidMap } = require('./db');
-                    saveJidMap(resolved, candidate);
+                if (global.db && !global.db.jidMap[resolved]) {
+                    global.db.jidMap[resolved] = candidate;
                 }
                 return candidate;
             }
