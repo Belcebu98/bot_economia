@@ -306,6 +306,26 @@ async function universalDownload(url) {
         logger.debug(`[Downloader - Universal - Fallback Loop]: ${e.message}`);
     }
 
+    // --- NIVEL EXTRA: Extracción Directa para Pinterest ---
+    if (url.includes('pinterest.com') || url.includes('pin.it')) {
+        try {
+            logger.debug(`[Pinterest Link] Intentando extracción directa`);
+            const res = await axios.get(url, { headers, timeout: 10000 });
+            const html = res.data;
+            const imgMatch = html.match(/"contentUrl":"(https:\/\/i\.pinimg\.com\/originals\/[^"]+)"/) ||
+                html.match(/"image":"(https:\/\/i\.pinimg\.com\/[^"]+)"/) ||
+                html.match(/property="og:image" content="(https:\/\/i\.pinimg\.com\/[^"]+)"/);
+
+            if (imgMatch) {
+                return {
+                    url: imgMatch[1],
+                    title: "Pinterest Image",
+                    type: 'image'
+                };
+            }
+        } catch (e) { }
+    }
+
     throw new Error("No se pudo extraer el contenido de este enlace. Prueba con otro.");
 }
 
@@ -314,34 +334,49 @@ async function universalDownload(url) {
  */
 async function searchPinterest(query) {
     const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
+
+    // Intento 1: API de Respaldo Moderna (Vreden)
     try {
-        // Intento con Botcahx (Suele ser gratuito y estable para Pinterest)
-        const res = await axios.get(`https://api.botcahx.eu.org/api/search/pinterest?query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        const res = await axios.get(`https://vreden.my.id/api/pinterest?q=${encodeURIComponent(query)}`, { headers, timeout: 5000 });
+        if (res.data?.result && res.data.result.length > 0) return res.data.result;
+    } catch (e) { }
+
+    // Intento 2: API de Respaldo (Botcahx)
+    try {
+        const res = await axios.get(`https://api.botcahx.eu.org/api/search/pinterest?query=${encodeURIComponent(query)}`, { headers, timeout: 5000 });
         const results = res.data?.result || res.data?.data;
-        if (results && results.length > 0) {
-            return results; // Retornamos array de URLs
+        if (results && results.length > 0) return results;
+    } catch (e) { }
+
+    // --- FALLBACK SUPREMO: Google Images (site:pinterest.com) ---
+    try {
+        logger.debug(`[Pinterest Search] Usando Fallback Supremo (Google)`);
+        const googleUrl = `https://www.google.com/search?q=site:pinterest.com+${encodeURIComponent(query)}&tbm=isch`;
+        const res = await axios.get(googleUrl, { headers, timeout: 10000 });
+        const html = res.data;
+
+        // Regex para extraer links de imagen de los resultados de Google (formato simplificado)
+        const regex = /\["(https:\/\/i\.pinimg\.com\/originals\/[^"]+)"/g;
+        let match;
+        const results = [];
+        while ((match = regex.exec(html)) !== null && results.length < 20) {
+            results.push(match[1]);
         }
+
+        if (results.length > 0) return results;
+
+        // Segundo intento de regex si el primero falla (formato thumbnails)
+        const regex2 = /"(https:\/\/encrypted-tbn0\.gstatic\.com\/images\?q=tbn:[^"]+)"/g;
+        while ((match = regex2.exec(html)) !== null && results.length < 10) {
+            results.push(match[1]);
+        }
+
+        if (results.length > 0) return results;
     } catch (e) {
-        logger.debug(`[Downloader - Pinterest Search]: ${e.message}`);
+        logger.error(`[Downloader - Pinterest Fallback]: ${e.message}`);
     }
 
-    // Fallback con Lolhuman
-    try {
-        const res = await axios.get(`https://api.lolhuman.xyz/api/pinterest?apikey=free&query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
-        if (res.data?.status === 200 && res.data?.result) {
-            return res.data.result;
-        }
-    } catch (e) { }
-
-    // Fallback con Yanzbotz
-    try {
-        const res = await axios.get(`https://api.yanzbotz.my.id/api/downloader/pinterest?query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
-        if (res.data?.data) {
-            return res.data.data;
-        }
-    } catch (e) { }
-
-    throw new Error("No se encontraron resultados en Pinterest.");
+    throw new Error("No se encontraron resultados en Pinterest ni Google.");
 }
 
 /**
