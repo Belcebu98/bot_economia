@@ -99,8 +99,7 @@ module.exports = {
             `💰 **Monto:** ${amount.toLocaleString()} 🪙\n\n` +
             `💳 Mi Billetera: ${transferResult.fromEconomy.wallet.toLocaleString()} 🪙`;
 
-        const contextStr = `[ 💸 Pago realizado por: ${senderName} ]`;
-        const card = style.createCard('SISTEMA DE PAGOS', content, 'Transferencia Instantánea', contextStr);
+        const card = style.createCard('SISTEMA DE PAGOS', content);
 
         await professionalResponse(sock, chat, card, [sender, realVictim], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '💸', key: m.key } });

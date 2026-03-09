@@ -39,9 +39,7 @@ module.exports = {
             (result) => {
                 const { coins, frase, totalCoins } = result;
                 const b = `🍓 ${frase.replace('{M}', coins)}\n\n💳 Billetera Total: ${totalCoins.toLocaleString()} 🪙`;
-                const contextStr = `[ 🍓 Trabajador/a: ${getDisplayNumber(realSender, participants)} ]`;
-
-                return style.createCard(`S L U T`, b, `Vuelve en 10 minutos.`, contextStr);
+                return style.createCard(`S L U T`, b);
             },
             async (userObj) => {
                 const coins = 200 + Math.floor(Math.random() * 300); // 200 - 500

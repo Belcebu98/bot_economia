@@ -40,9 +40,7 @@ module.exports = {
                 let b = fail ? `🚔 ${frase.replace('{M}', coins)}\n\n` : `🦹 ${frase.replace('{M}', coins)}\n\n`;
                 b += `💳 Billetera Total: ${totalCoins} 🪙`;
 
-                const contextStr = `[ 🎭 Criminal: ${getDisplayNumber(realSender, participants)} ]`;
-
-                return style.createCard(fail ? `F R A C A S O` : `C R I M E N`, b, `Vuelve en 5 minutos.`, contextStr);
+                return style.createCard(fail ? `F R A C A S O` : `C R I M E N`, b);
             },
             async (userObj) => {
                 const randomCrime = CRIMES[Math.floor(Math.random() * CRIMES.length)];

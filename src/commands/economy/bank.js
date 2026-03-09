@@ -31,8 +31,7 @@ module.exports = {
         text += `🏦 *BANCO:* ${economy.bank.toLocaleString()} 🪙\n`;
         text += `💎 *GEMAS:* ${economy.gems.toLocaleString()} 💎\n`;
 
-        const contextStr = `[ 💳 Solicitado por: ${getDisplayNumber(realSender, participants)} ]`;
-        const card = style.createCard(`🏦 Cuenta de ${displayName}`, text, 'Sistema Financiero V1', contextStr);
+        const card = style.createCard(`Cuenta de ${displayName}`, text);
 
         professionalResponse(sock, chat, card, [realVictim, realSender], { quoted: m }).catch(() => { });
     }

@@ -50,8 +50,7 @@ module.exports = {
                     b = `👮 Fuiste descubierto intentando robar a ${targetName}.\n📉 Pagaste una multa de **${amount.toLocaleString()} 🪙**.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} 🪙`;
                 }
 
-                const contextStr = `[ 👤 Ladrón: ${senderName} ]`;
-                return style.createCard(title, b, `Cuidado con la policía.`, contextStr);
+                return style.createCard(title, b);
             },
             async (userObj) => {
                 const success = Math.random() < 0.40; // 40% éxito
