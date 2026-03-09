@@ -28,19 +28,42 @@ module.exports = {
             'lastDaily',
             1440, // 24 Horas = 1440 Minutos
             (result) => {
-                const { coins, totalCoins } = result;
+                const { coins, totalCoins, streak } = result;
 
-                let b = `Recompensa: +${coins} 🪙\nSaldo Total: ${totalCoins} 🪙`;
+                let b = `Recompensa: +${coins.toLocaleString()} 🪙\n`;
+                b += `Racha: ${streak} días 🔥\n`;
+                b += `Saldo Total: ${totalCoins.toLocaleString()} 🪙`;
 
                 return style.createCard('Daily Bonus', b);
             },
             async (userObj) => {
-                // Cálculo de Recompensas
-                const coins = 250 + Math.floor(Math.random() * 250); // 250 - 500
-                const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });
+                const now = Date.now();
+                const lastDaily = userObj.cooldowns?.lastDaily ? new Date(userObj.cooldowns.lastDaily).getTime() : 0;
+
+                let streak = userObj.cooldowns?.dailyStreak || 0;
+                const diff = now - lastDaily;
+                const dayMs = 24 * 60 * 60 * 1000;
+
+                // Si han pasado más de 48 horas, reset de racha
+                if (diff > (dayMs * 2)) {
+                    streak = 1;
+                } else {
+                    streak++;
+                }
+
+                const base = 30000;
+                const bonus = (streak - 1) * 5000;
+                const totalReward = base + bonus;
+
+                const newEconomy = await executeTransactionSafe(userNum, { wallet: totalReward });
+
+                // Guardar racha en el objeto de usuario (persiste vía economyCommand)
+                if (!userObj.cooldowns) userObj.cooldowns = {};
+                userObj.cooldowns.dailyStreak = streak;
 
                 return {
-                    coins,
+                    coins: totalReward,
+                    streak,
                     totalCoins: newEconomy.wallet
                 };
             }

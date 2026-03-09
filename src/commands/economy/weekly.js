@@ -36,24 +36,44 @@ module.exports = {
             'lastWeekly',
             10080, // 168 Horas = 10080 Minutos
             (result) => {
-                const { coins, gems } = result;
+                const { coins, gems, streak } = result;
 
-                let b = `🎉 ¡Caja Semanal Extraída!\n\n`;
-                b += `💰 Monedas: +${coins} 🪙\n`;
-                b += `💎 Gemas: +${gems} 💎\n`;
+                let b = `Monedas: +${coins.toLocaleString()} 🪙\n`;
+                b += `Gemas: +${gems} 💎\n`;
+                b += `Racha: ${streak} semanas 🔥`;
 
-                const rSender = require('../../utils/db').resolveJid(m.sender || m.key.participant || m.participant || chat);
-                const contextStr = `[ 🎁 Reclamado por: ${getDisplayNumber(rSender, participants)} ]`;
-                return style.createCard(`S E M A N A L`, b, `Nos vemos la semana que viene.`, contextStr);
+                return style.createCard(`S E M A N A L`, b);
             },
             async (userObj) => {
-                const coins = 1500 + Math.floor(Math.random() * 1000);
+                const now = Date.now();
+                const lastWeekly = userObj.cooldowns?.lastWeekly ? new Date(userObj.cooldowns.lastWeekly).getTime() : 0;
+
+                let streak = userObj.cooldowns?.weeklyStreak || 0;
+                const diff = now - lastWeekly;
+                const weekMs = 7 * 24 * 60 * 60 * 1000;
+
+                // Si han pasado más de 14 días (2 semanas), reset de racha
+                if (diff > (weekMs * 2)) {
+                    streak = 1;
+                } else {
+                    streak++;
+                }
+
+                const base = 125000;
+                const bonus = (streak - 1) * 25000;
+                const totalReward = base + bonus;
                 const gems = 1 + Math.floor(Math.random() * 3);
-                await executeTransactionSafe(userNum, { wallet: coins, gems });
+
+                await executeTransactionSafe(userNum, { wallet: totalReward, gems });
+
+                // Guardar racha
+                if (!userObj.cooldowns) userObj.cooldowns = {};
+                userObj.cooldowns.weeklyStreak = streak;
 
                 return {
-                    coins,
-                    gems
+                    coins: totalReward,
+                    gems,
+                    streak
                 };
             }
         );
