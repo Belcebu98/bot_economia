@@ -309,21 +309,82 @@ async function universalDownload(url) {
     // --- NIVEL EXTRA: Extracción Directa para Pinterest ---
     if (url.includes('pinterest.com') || url.includes('pin.it')) {
         try {
-            logger.debug(`[Pinterest Link] Intentando extracción directa`);
+            logger.debug(`[Pinterest Link] Intentando extracción directa mejorada: ${url}`);
             const res = await axios.get(url, { headers, timeout: 10000 });
             const html = res.data;
-            const imgMatch = html.match(/"contentUrl":"(https:\/\/i\.pinimg\.com\/originals\/[^"]+)"/) ||
-                html.match(/"image":"(https:\/\/i\.pinimg\.com\/[^"]+)"/) ||
-                html.match(/property="og:image" content="(https:\/\/i\.pinimg\.com\/[^"]+)"/);
 
-            if (imgMatch) {
+            // Intento 1: Buscar video en ld+json
+            const videoMatch = html.match(/<script [^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/s);
+            if (videoMatch) {
+                try {
+                    const ldData = JSON.parse(videoMatch[1]);
+                    const videoUrl = ldData.video?.contentUrl || ldData.contentUrl;
+                    if (videoUrl && videoUrl.includes('.mp4')) {
+                        return {
+                            url: videoUrl,
+                            title: ldData.name || "Pinterest Video",
+                            type: 'video'
+                        };
+                    }
+                } catch (e) { }
+            }
+
+            // Intento 2: Buscar imagen original con Regex más robusto
+            // El formato originals es el de máxima calidad
+            const originalsMatch = html.match(/https:\/\/i\.pinimg\.com\/originals\/[^\s"']+/g);
+            if (originalsMatch) {
+                // Limpiar posible basura al final del link (como )} o \")
+                const cleanUrl = originalsMatch[0].replace(/[)}\"'].*$/, '');
                 return {
-                    url: imgMatch[1],
+                    url: cleanUrl,
+                    title: "Pinterest Image (Original)",
+                    type: 'image'
+                };
+            }
+
+            // Intento 3: Otros formatos de imagen si no hay originals
+            const anyImgMatch = html.match(/https:\/\/i\.pinimg\.com\/[^\s"']+\.jpg/g);
+            if (anyImgMatch) {
+                const cleanUrl = anyImgMatch[0].replace(/[)}\"'].*$/, '');
+                return {
+                    url: cleanUrl,
                     title: "Pinterest Image",
                     type: 'image'
                 };
             }
-        } catch (e) { }
+
+            // Intento 4: Metadatos estándar
+            const metaImg = html.match(/property="og:image" content="(https:\/\/i\.pinimg\.com\/[^"]+)"/);
+            if (metaImg) {
+                return {
+                    url: metaImg[1],
+                    title: "Pinterest Image (Meta)",
+                    type: 'image'
+                };
+            }
+
+            // Intento 5: Buscar en script de datos de la página (anterior Intento 3)
+            const dataMatch = html.match(/"v7":\s*\{"url":\s*"(https:\/\/v1\.pinit\.com\/[^"]+\.mp4)"/);
+            if (dataMatch) {
+                return {
+                    url: dataMatch[1],
+                    title: "Pinterest Video (Direct)",
+                    type: 'video'
+                };
+            }
+
+            // Intento 6: Pins directos con "?" al final
+            if (url.includes('pinimg.com')) {
+                return {
+                    url: url.split('?')[0],
+                    title: "Pinterest Image (Raw)",
+                    type: 'image'
+                };
+            }
+
+        } catch (e) {
+            logger.debug(`[Pinterest Direct Extraction Failed]: ${e.message}`);
+        }
     }
 
     throw new Error("No se pudo extraer el contenido de este enlace. Prueba con otro.");
@@ -348,25 +409,45 @@ async function searchPinterest(query) {
         if (results && results.length > 0) return results;
     } catch (e) { }
 
+    // Intento 3: API de Respaldo (Lolhuman)
+    try {
+        const res = await axios.get(`https://api.lolhuman.xyz/api/pinterest?apikey=free&query=${encodeURIComponent(query)}`, { headers, timeout: 5000 });
+        if (res.data?.result && res.data.result.length > 0) return res.data.result;
+    } catch (e) { }
+
     // --- FALLBACK SUPREMO: Google Images (site:pinterest.com) ---
     try {
         logger.debug(`[Pinterest Search] Usando Fallback Supremo (Google)`);
         const googleUrl = `https://www.google.com/search?q=site:pinterest.com+${encodeURIComponent(query)}&tbm=isch`;
-        const res = await axios.get(googleUrl, { headers, timeout: 10000 });
+        const res = await axios.get(googleUrl, {
+            headers: {
+                ...headers,
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+            },
+            timeout: 10000
+        });
         const html = res.data;
 
-        // Regex para extraer links de imagen de los resultados de Google (formato simplificado)
-        const regex = /\["(https:\/\/i\.pinimg\.com\/originals\/[^"]+)"/g;
-        let match;
+        // Regex para extraer links de imagen de los resultados de Google (formato moderno)
         const results = [];
-        while ((match = regex.exec(html)) !== null && results.length < 20) {
-            results.push(match[1]);
+        const regexes = [
+            /\["(https:\/\/i\.pinimg\.com\/originals\/[^"]+)"/g,
+            /\["(https:\/\/i\.pinimg\.com\/[^"]+\/(?:originals|736x)\/[^"]+)"/g,
+            /"(https:\/\/i\.pinimg\.com\/736x\/[^"]+)"/g
+        ];
+
+        for (const regex of regexes) {
+            let match;
+            while ((match = regex.exec(html)) !== null && results.length < 20) {
+                if (!results.includes(match[1])) results.push(match[1]);
+            }
         }
 
         if (results.length > 0) return results;
 
-        // Segundo intento de regex si el primero falla (formato thumbnails)
+        // Fallback a thumbnails si no hay originales
         const regex2 = /"(https:\/\/encrypted-tbn0\.gstatic\.com\/images\?q=tbn:[^"]+)"/g;
+        let match;
         while ((match = regex2.exec(html)) !== null && results.length < 10) {
             results.push(match[1]);
         }
