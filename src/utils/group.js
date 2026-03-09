@@ -254,13 +254,14 @@ const group = {
                 if (cleanCandidate.length >= 7) return `@${cleanCandidate}`;
             }
 
-            // Fallback para comunidades donde no se puede ver el número
-            return '@usuario';
+            // Fallback para comunidades: Usar el ID del LID en lugar de "@usuario"
+            const lidId = lid.split('@')[0];
+            return `@user_${lidId}`;
         }
 
         // 3) Limpieza final para JIDs de WhatsApp normales
         const cleanFinal = getCleanNumber(raw);
-        return cleanFinal.length >= 7 ? `@${cleanFinal}` : '@usuario';
+        return cleanFinal.length >= 7 ? `@${cleanFinal}` : `@${raw.split('@')[0]}`;
     },
 
     /**
@@ -275,8 +276,7 @@ const group = {
             if (!rawText || typeof rawText !== 'string') return '';
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                .replace(/@?(\d{7,20})(?::\d+)?@lid/gi, '@usuario')
-                .replace(/[a-z0-9._-]+(?::\d+)?@lid/gi, '@usuario');
+                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1');
         };
 
         const extractJidsFromText = (rawText) => {
