@@ -333,6 +333,14 @@ async function searchPinterest(query) {
         }
     } catch (e) { }
 
+    // Fallback con Yanzbotz
+    try {
+        const res = await axios.get(`https://api.yanzbotz.my.id/api/downloader/pinterest?query=${encodeURIComponent(query)}`, { headers, timeout: 15000 });
+        if (res.data?.data) {
+            return res.data.data;
+        }
+    } catch (e) { }
+
     throw new Error("No se encontraron resultados en Pinterest.");
 }
 

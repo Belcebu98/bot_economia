@@ -60,7 +60,8 @@ module.exports = {
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[Pinterest Command Error]: ${error.message}`);
-            await professionalResponse(sock, chat, `❌ *Error:* No se pudo encontrar o descargar el contenido.`, [realSender], { quoted: m });
+            await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
+            await professionalResponse(sock, chat, `❌ *Error:* No se pudo procesar tu solicitud.\n\n${error.message || 'Inténtalo de nuevo más tarde.'}`, [realSender], { quoted: m });
         }
     }
 };
