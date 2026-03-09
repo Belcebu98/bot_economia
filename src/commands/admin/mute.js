@@ -1,6 +1,7 @@
 const { getGroupConfig, updateGroupConfig, resolveJid } = require('../../utils/db');
 const { isAdmin, isOwner, isSupremeOwner, getTarget, getCleanNumber, getDisplayNumber, getCachedMetadata, professionalResponse, findParticipant, botAdmin, resolveIdentity } = require('../../utils/group');
 const style = require('../../utils/style');
+const logger = require('../../utils/logger');
 
 module.exports = {
     name: 'mute',
