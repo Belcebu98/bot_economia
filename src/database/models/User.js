@@ -229,14 +229,14 @@ const User = {
 
                 let merged;
 
-                if (userByLid && userByJid && userByLid.jid !== userByJid.jid) {
+                if (userByLid && userByJid && userByLid.jid && userByJid.jid && userByLid.jid !== userByJid.jid) {
                     const mergedWallet = (userByLid.wallet || 0) + (userByJid.wallet || 0);
                     const mergedBank = (userByLid.bank || 0) + (userByJid.bank || 0);
                     const mergedGems = (userByLid.gems || 0) + (userByJid.gems || 0);
                     const mergedCountMsg = (userByLid.countMsg || 0) + (userByJid.countMsg || 0);
                     const mergedLastMsg = Math.max(userByLid.lastMsg || 0, userByJid.lastMsg || 0);
 
-                    logger.warn(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${validJid} | wallet +${mergedWallet} bank +${mergedBank} gems +${mergedGems}`);
+                    logger.warn(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${validJid} | wallet ${userByLid.wallet || 0}+${userByJid.wallet || 0}=${mergedWallet} bank ${userByLid.bank || 0}+${userByJid.bank || 0}=${mergedBank} gems ${userByLid.gems || 0}+${userByJid.gems || 0}=${mergedGems}`);
                     merged = {
                         jid: validJid,
                         lid: validLid,
