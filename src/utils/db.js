@@ -450,6 +450,7 @@ function deleteGroupProfile(jid) {
     groupCache.delete(jid);
     try {
         db.prepare('DELETE FROM groups_v2 WHERE id = ?').run(jid);
+        db.prepare('DELETE FROM group_stats WHERE groupId = ?').run(jid);
     } catch (e) {
         logger.error(`Error borrando perfil de grupo: ${e.message}`);
     }

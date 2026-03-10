@@ -14,8 +14,25 @@ module.exports = async (sock, update) => {
         if (action === 'remove' || action === 'leave') {
             const botJid = sock.user.id.replace(/:.*/, '') + '@s.whatsapp.net';
 
+            let isBotRemoved = participants.includes(botJid);
+
+            // Verificación extra para grupos de Comunidad que usan LIDs anónimos en eventos
+            if (!isBotRemoved && id.endsWith('@g.us')) {
+                for (const p of participants) {
+                    if (p.endsWith('@lid')) {
+                        if (global.db?.jidMap && global.db.jidMap[p] === botJid) {
+                            isBotRemoved = true;
+                            break;
+                        }
+                    } else if (p.replace(/:.*/, '') + '@s.whatsapp.net' === botJid) {
+                        isBotRemoved = true;
+                        break;
+                    }
+                }
+            }
+
             // Si el bot fue sacado o se salió del grupo
-            if (participants.includes(botJid)) {
+            if (isBotRemoved) {
                 await deleteGroupProfile(id);
                 invalidateMetadataCache(id);
                 logger.info(`[GRUPOS] Bot expulsado de ${id}. Config borrada.`);
