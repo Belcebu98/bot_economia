@@ -217,7 +217,7 @@ const User = {
                     SELECT lastMerge FROM users_v2 
                     WHERE ((lid = ? AND lid IS NOT NULL) OR (jid = ? AND jid IS NOT NULL)) 
                     AND lastMerge > ?
-                `).get(validLid, validJid, Date.now() - 60000);
+                `).get(validLid, validJid, Date.now() - 86400000); // 24 hours
 
                 if (recentMerge) {
                     logger.debug(`[User] Skipping merge - recently merged for lid=${validLid}, jid=${validJid}`);
@@ -236,7 +236,7 @@ const User = {
                     const mergedCountMsg = (userByLid.countMsg || 0) + (userByJid.countMsg || 0);
                     const mergedLastMsg = Math.max(userByLid.lastMsg || 0, userByJid.lastMsg || 0);
 
-                    logger.warn(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${validJid} | wallet ${userByLid.wallet || 0}+${userByJid.wallet || 0}=${mergedWallet} bank ${userByLid.bank || 0}+${userByJid.bank || 0}=${mergedBank} gems ${userByLid.gems || 0}+${userByJid.gems || 0}=${mergedGems}`);
+                    logger.info(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${validJid} | wallet ${userByLid.wallet || 0}+${userByJid.wallet || 0}=${mergedWallet} bank ${userByLid.bank || 0}+${userByJid.bank || 0}=${mergedBank} gems ${userByLid.gems || 0}+${userByJid.gems || 0}=${mergedGems}`);
                     merged = {
                         jid: validJid,
                         lid: validLid,
