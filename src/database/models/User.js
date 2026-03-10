@@ -10,40 +10,105 @@ const User = {
         db.exec(`
             CREATE TABLE IF NOT EXISTS users_v2 (
                 jid TEXT PRIMARY KEY,
-                lid TEXT,
-                name TEXT,
+                lid TEXT UNIQUE,
+                name TEXT DEFAULT 'Usuario',
                 wallet INTEGER DEFAULT 0,
                 bank INTEGER DEFAULT 0,
                 gems INTEGER DEFAULT 0,
                 countMsg INTEGER DEFAULT 0,
                 warn INTEGER DEFAULT 0,
-                ban BOOLEAN DEFAULT 0,
+                ban INTEGER DEFAULT 0,
                 "limit" INTEGER DEFAULT 100,
-                cooldowns TEXT,
-                lastMsg INTEGER
+                cooldowns TEXT DEFAULT '{}',
+                lastMsg INTEGER DEFAULT 0,
+                lastMerge INTEGER DEFAULT 0
             );
+            /*
+             * NOTA: sticker_packs y sticker_favorites NO tienen FK a users_v2.
+             * La integridad referencial se maneja manualmente en deleteUser() de db.js.
+             * Esto evita conflictos con el merge de LID/JID (INSERT OR REPLACE).
+             */
             CREATE TABLE IF NOT EXISTS sticker_packs (
                 packId TEXT PRIMARY KEY,
                 userId TEXT NOT NULL,
-                packName TEXT NOT NULL,
-                author TEXT,
+                packName TEXT DEFAULT 'Mi Paquete',
+                author TEXT DEFAULT 'Bot',
                 stickersCount INTEGER DEFAULT 0,
                 maxStickers INTEGER DEFAULT 30,
-                isActive BOOLEAN DEFAULT 1,
-                createdAt INTEGER,
-                FOREIGN KEY (userId) REFERENCES users_v2(jid) ON DELETE CASCADE
+                isActive INTEGER DEFAULT 1,
+                createdAt INTEGER DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS sticker_favorites (
                 id TEXT PRIMARY KEY,
                 userId TEXT NOT NULL,
-                packId TEXT,
-                stickerBuffer BLOB NOT NULL,
-                position INTEGER,
-                createdAt INTEGER,
-                FOREIGN KEY (userId) REFERENCES users_v2(jid) ON DELETE CASCADE,
-                FOREIGN KEY (packId) REFERENCES sticker_packs(packId) ON DELETE CASCADE
-            )
+                packId TEXT NOT NULL,
+                stickerBuffer BLOB,
+                position INTEGER DEFAULT 0,
+                createdAt INTEGER DEFAULT 0
+            );
         `);
+
+        // Migraciones para bases de datos existentes
+        const existingCols = db.pragma('table_info(users_v2)').map(c => c.name);
+        const migrations = [
+            { col: 'cooldowns', def: "ALTER TABLE users_v2 ADD COLUMN cooldowns TEXT DEFAULT '{}'" },
+            { col: 'lastMsg', def: 'ALTER TABLE users_v2 ADD COLUMN lastMsg INTEGER DEFAULT 0' },
+            { col: 'lastMerge', def: 'ALTER TABLE users_v2 ADD COLUMN lastMerge INTEGER DEFAULT 0' },
+        ];
+        for (const m of migrations) {
+            if (!existingCols.includes(m.col)) {
+                try {
+                    db.exec(m.def);
+                } catch (e) {
+                    logger.error(`[User] Migration ${m.col} failed: ${e.message}`);
+                }
+            }
+        }
+        // Deduplicate LIDs before creating unique index
+        try {
+            const duplicates = db.prepare(`
+                SELECT lid, COUNT(*) as cnt FROM users_v2 
+                WHERE lid IS NOT NULL AND lid != '' 
+                GROUP BY lid HAVING cnt > 1
+            `).all();
+            if (duplicates.length > 0) {
+                logger.warn(`[User] Found ${duplicates.length} duplicate LIDs, merging...`);
+                for (const dup of duplicates) {
+                    const users = db.prepare(`
+                        SELECT jid, wallet, bank FROM users_v2 WHERE lid = ? 
+                        ORDER BY (wallet + bank) DESC
+                    `).all(dup.lid);
+                    if (users.length > 1) {
+                        const primary = users[0];
+                        const toDelete = users.slice(1);
+                        for (const u of toDelete) {
+                            db.prepare('DELETE FROM users_v2 WHERE lid = ? AND jid = ?').run(dup.lid, u.jid);
+                            logger.info(`[User] Merged duplicate LID ${dup.lid}: kept ${primary.jid}, removed ${u.jid}`);
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            logger.error(`[User] Error deduplicating LIDs: ${e.message}`);
+        }
+        // Índice único en lid (no se puede hacer con ALTER TABLE, solo con índice)
+        try {
+            const versionStmt = db.prepare('SELECT sqlite_version() as version').get();
+            const [major, minor] = versionStmt.version.split('.').map(Number);
+            const isVersionOk = major > 3 || (major === 3 && minor >= 31);
+
+            if (isVersionOk) {
+                db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_v2_lid ON users_v2(lid) WHERE lid IS NOT NULL AND lid != ''");
+            } else {
+                try {
+                    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_v2_lid_legacy ON users_v2(lid) WHERE lid IS NOT NULL');
+                } catch (legacyErr) {
+                    logger.error(`[User] CRÍTICO: No se pudo crear índice único en lid (SQLite ${versionStmt.version}). Duplicados de LID pueden ocurrir.`);
+                }
+            }
+        } catch (e) {
+            logger.error(`[User] Error creando índice idx_users_v2_lid: ${e.message}`);
+        }
     },
 
     get(identifier) {
@@ -77,31 +142,197 @@ const User = {
 
     upsert(u) {
         const stmt = db.prepare(`
-            INSERT OR REPLACE INTO users_v2 (jid, lid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT OR REPLACE INTO users_v2 (jid, lid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg, lastMerge)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
 
         return stmt.run(
             u.jid,
             u.lid || null,
             u.name || 'Usuario',
-            u.economy?.wallet || 0,
-            u.economy?.bank || 0,
-            u.economy?.gems || 0,
+            u.economy?.wallet || u.wallet || 0,
+            u.economy?.bank || u.bank || 0,
+            u.economy?.gems || u.gems || 0,
             u.countMsg || 0,
             u.warn || 0,
             u.ban ? 1 : 0,
             u.limit || 100,
             JSON.stringify(u.cooldowns || {}),
-            u.lastMsg || Date.now()
+            u.lastMsg || Date.now(),
+            u.lastMerge || 0
         );
     },
 
     add(identifier, field, amount) {
         const allowed = ['wallet', 'bank', 'gems', 'countMsg', 'warn', 'limit'];
         if (!allowed.includes(field)) return null;
-        const stmt = db.prepare(`UPDATE users_v2 SET ${field} = ${field} + ? WHERE jid = ? OR lid = ?`);
-        return stmt.run(amount, identifier, identifier);
+        try {
+            const stmt = db.prepare(`UPDATE users_v2 SET ${field} = ${field} + ? WHERE jid = ? OR lid = ?`);
+            return stmt.run(amount, identifier, identifier);
+        } catch (e) {
+            logger.error(`[User] Error add: ${e.message}`);
+            return null;
+        }
+    },
+
+    /**
+     * Fusión automática de usuarios cuando se tienen tanto LID como JID.
+     * Resuelve el problema de usuarios duplicados con lid y jid separados.
+     */
+    upsertUserByLidAndJid(lid, jid, data = {}) {
+        if (!lid && !jid) return null;
+
+        if (data && typeof data !== 'object') {
+            logger.warn(`[User] upsertUserByLidAndJid: invalid data type, expected object`);
+            data = {};
+        }
+
+        const sanitizedData = {
+            name: (data.name && typeof data.name === 'string') ? data.name.slice(0, 100) : undefined,
+            wallet: typeof data.wallet === 'number' && data.wallet >= 0 ? Math.floor(data.wallet) : 0,
+            bank: typeof data.bank === 'number' && data.bank >= 0 ? Math.floor(data.bank) : 0,
+            gems: typeof data.gems === 'number' && data.gems >= 0 ? Math.floor(data.gems) : 0,
+            countMsg: typeof data.countMsg === 'number' && data.countMsg >= 0 ? Math.floor(data.countMsg) : 0,
+            warn: typeof data.warn === 'number' && data.warn >= 0 ? Math.floor(data.warn) : 0,
+            ban: data.ban ? 1 : 0,
+            limit: typeof data.limit === 'number' && data.limit > 0 ? Math.floor(data.limit) : 100,
+            cooldowns: data.cooldowns || {},
+            lastMsg: data.lastMsg || Date.now()
+        };
+
+        try {
+            let validJid = jid;
+            if (jid && /^\d+$/.test(jid)) {
+                validJid = jid + '@s.whatsapp.net';
+            } else if (jid && /@lid$/.test(jid)) {
+                validJid = null;
+            } else if (jid && !jid.includes('@')) {
+                validJid = jid + '@s.whatsapp.net';
+            }
+
+            let validLid = lid && lid.endsWith('@lid') ? lid : null;
+
+            const doMerge = db.transaction(() => {
+                const recentMerge = db.prepare(`
+                    SELECT lastMerge FROM users_v2 
+                    WHERE ((lid = ? AND lid IS NOT NULL) OR (jid = ? AND jid IS NOT NULL)) 
+                    AND lastMerge > ?
+                `).get(validLid, validJid, Date.now() - 60000);
+
+                if (recentMerge) {
+                    logger.debug(`[User] Skipping merge - recently merged for lid=${validLid}, jid=${validJid}`);
+                    return db.prepare('SELECT * FROM users_v2 WHERE jid = ? OR lid = ?').get(validJid, validLid);
+                }
+
+                const userByLid = validLid ? db.prepare('SELECT * FROM users_v2 WHERE lid = ?').get(validLid) : null;
+                const userByJid = validJid ? db.prepare('SELECT * FROM users_v2 WHERE jid = ?').get(validJid) : null;
+
+                let merged;
+
+                if (userByLid && userByJid && userByLid.jid !== userByJid.jid) {
+                    const mergedWallet = (userByLid.wallet || 0) + (userByJid.wallet || 0);
+                    const mergedBank = (userByLid.bank || 0) + (userByJid.bank || 0);
+                    const mergedGems = (userByLid.gems || 0) + (userByJid.gems || 0);
+                    const mergedCountMsg = (userByLid.countMsg || 0) + (userByJid.countMsg || 0);
+                    const mergedLastMsg = Math.max(userByLid.lastMsg || 0, userByJid.lastMsg || 0);
+
+                    logger.warn(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${validJid} | wallet +${mergedWallet} bank +${mergedBank} gems +${mergedGems}`);
+                    merged = {
+                        jid: validJid,
+                        lid: validLid,
+                        name: sanitizedData.name || userByJid.name || userByLid.name || 'Usuario',
+                        wallet: mergedWallet,
+                        bank: mergedBank,
+                        gems: mergedGems,
+                        countMsg: mergedCountMsg,
+                        warn: Math.max(userByLid.warn || 0, userByJid.warn || 0),
+                        ban: userByLid.ban || userByJid.ban || 0,
+                        limit: Math.max(userByLid.limit || 100, userByJid.limit || 100),
+                        cooldowns: userByJid.cooldowns || userByLid.cooldowns || '{}',
+                        lastMsg: mergedLastMsg,
+                        lastMerge: Date.now()
+                    };
+                    if (userByLid.jid && userByLid.jid !== validJid && userByLid.jid !== null) {
+                        try {
+                            db.prepare('UPDATE sticker_packs SET userId = ? WHERE userId = ?').run(validJid, userByLid.jid);
+                            db.prepare('UPDATE sticker_favorites SET userId = ? WHERE userId = ?').run(validJid, userByLid.jid);
+                            logger.info(`[User] Migrated stickers from ${userByLid.jid} to ${validJid}`);
+                        } catch (e) {
+                            logger.warn(`[User] Error migrating stickers during merge: ${e.message}`);
+                        }
+                    }
+                    db.prepare('DELETE FROM users_v2 WHERE jid = ?').run(userByLid.jid);
+                } else if (userByLid) {
+                    merged = {
+                        ...userByLid,
+                        jid: validJid || userByLid.jid,
+                        lid: validLid,
+                        name: sanitizedData.name || userByLid.name,
+                        wallet: Math.max(0, userByLid.wallet || 0),
+                        bank: Math.max(0, userByLid.bank || 0),
+                        gems: Math.max(0, userByLid.gems || 0),
+                        lastMerge: Date.now()
+                    };
+                } else if (userByJid) {
+                    merged = {
+                        ...userByJid,
+                        lid: validLid || userByJid.lid,
+                        name: sanitizedData.name || userByJid.name,
+                        wallet: Math.max(0, userByJid.wallet || 0),
+                        bank: Math.max(0, userByJid.bank || 0),
+                        gems: Math.max(0, userByJid.gems || 0),
+                        lastMerge: Date.now()
+                    };
+                } else {
+                    merged = {
+                        jid: validJid || null,
+                        lid: validLid || null,
+                        name: sanitizedData.name || 'Usuario',
+                        wallet: sanitizedData.wallet,
+                        bank: sanitizedData.bank,
+                        gems: sanitizedData.gems,
+                        countMsg: sanitizedData.countMsg,
+                        warn: sanitizedData.warn,
+                        ban: sanitizedData.ban,
+                        limit: sanitizedData.limit,
+                        cooldowns: JSON.stringify(sanitizedData.cooldowns),
+                        lastMsg: sanitizedData.lastMsg,
+                        lastMerge: Date.now()
+                    };
+                }
+
+                if (!merged.jid) {
+                    logger.warn(`[User] upsertUserByLidAndJid: jid es null para lid=${validLid}, se omite upsert`);
+                } else {
+                    const upsertStmt = db.prepare(`
+                        INSERT OR REPLACE INTO users_v2 (jid, lid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg, lastMerge)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    `);
+                    const result = upsertStmt.run(
+                        merged.jid,
+                        merged.lid || null,
+                        merged.name || 'Usuario',
+                        merged.wallet || 0,
+                        merged.bank || 0,
+                        merged.gems || 0,
+                        merged.countMsg || 0,
+                        merged.warn || 0,
+                        merged.ban ? 1 : 0,
+                        merged.limit || 100,
+                        typeof merged.cooldowns === 'string' ? merged.cooldowns : JSON.stringify(merged.cooldowns || {}),
+                        merged.lastMsg || Date.now(),
+                        merged.lastMerge || Date.now()
+                    );
+                    if (!result) throw new Error(`[User] upsert falló en transacción de fusión para jid=${merged.jid}`);
+                }
+                return merged;
+            });
+
+            return doMerge();
+        } catch (e) {
+            logger.error(`[User] Error upsertUserByLidAndJid: ${e.message}`);
+            return null;
+        }
     },
 
     // Sistema de Paquetes de Stickers (máximo 30 por paquete)

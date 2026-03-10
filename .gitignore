@@ -47,8 +47,10 @@ typings/
 # TypeScript cache
 *.tsbuildinfo
 
-# Optional npm cache directory
-.npm
+# Backup files
+*.zip
+*.bak
+*.tmp
 
 # Optional eslint cache
 .eslintcache

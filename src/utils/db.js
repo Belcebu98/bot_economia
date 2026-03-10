@@ -129,6 +129,27 @@ class LowDatabase {
         // ---  SISTEMA DE PERSISTENCIA EN SEGUNDO PLANO ---
         setInterval(() => {
             this.flushToDisk();
+            // Cleanup _mergedLids Map to prevent memory leak (remove entries older than 5 minutes)
+            if (global.db && global.db._mergedLids && global.db._mergedLids instanceof Map) {
+                const now = Date.now();
+                for (const [lid, timestamp] of global.db._mergedLids) {
+                    if (now - timestamp > 300000) {
+                        global.db._mergedLids.delete(lid);
+                    }
+                }
+            }
+            // Cleanup jidMap to prevent memory leak (limit to 10000 entries)
+            if (global.db && global.db.jidMap && typeof global.db.jidMap === 'object') {
+                const entries = Object.keys(global.db.jidMap);
+                if (entries.length > 10000) {
+                    // Keep only the most recent 5000 entries
+                    const toDelete = entries.slice(0, entries.length - 5000);
+                    for (const key of toDelete) {
+                        delete global.db.jidMap[key];
+                    }
+                    logger.debug(`[DB] Cleaned up ${toDelete.length} old jidMap entries`);
+                }
+            }
         }, 60000); // Guardado cada 60s para optimizar IO
     }
 
@@ -292,7 +313,52 @@ function getUserFresh(userId) {
 async function updateUserStats(userId, isCommand = false, name = null, lid = null) {
     const resolvedJid = resolveJid(userId);
     const cleanNumber = getCleanNumber(resolvedJid);
-    const cleanJid = `${cleanNumber}@s.whatsapp.net`;
+    const cleanJid = cleanNumber ? `${cleanNumber}@s.whatsapp.net` : null;
+
+    // Early return if no valid JID - can't merge or update stats without it
+    if (!cleanJid) {
+        logger.debug(`[updateUserStats] No valid JID for userId=${userId}, resolvedJid=${resolvedJid}`);
+        return;
+    }
+
+    // Mapeo LID inmediato en RAM
+    if (lid && lid.endsWith('@lid') && cleanJid) {
+        if (!global.db.jidMap) global.db.jidMap = {};
+        global.db.jidMap[lid] = cleanJid;
+    }
+
+    // Fusión automática LID+JID en la base de datos — solo una vez por par lid/jid
+    if (lid && lid.endsWith('@lid') && cleanJid) {
+        if (!global.db) {
+            global.db = { settings: {}, users: {}, _mergedLids: new Map(), jidMap: {} };
+        } else {
+            if (!global.db.users) global.db.users = {};
+            if (!global.db.jidMap) global.db.jidMap = {};
+            if (!(global.db._mergedLids instanceof Map)) {
+                global.db._mergedLids = new Map();
+            }
+        }
+
+        const now = Date.now();
+        const existingTimestamp = global.db._mergedLids.get(lid);
+        if (existingTimestamp && (now - existingTimestamp) < 300000) {
+            return;
+        }
+        global.db._mergedLids.set(lid, now);
+
+        setImmediate(() => {
+            try {
+                const mergeResult = User.upsertUserByLidAndJid(lid, cleanJid, { name: name || undefined });
+                if (!mergeResult) {
+                    global.db._mergedLids.delete(lid);
+                    logger.warn(`[updateUserStats] Merge returned null for lid=${lid}, jid=${cleanJid}, will retry`);
+                }
+            } catch (e) {
+                global.db._mergedLids.delete(lid);
+                logger.error(`[updateUserStats] Merge failed: ${e.message}`);
+            }
+        });
+    }
 
     // Almacenar en búfer de RAM para flush posterior (latencia cero en el hilo principal)
     const current = statsBuffer.get(cleanJid) || { count: 0, last: 0, name: null };
@@ -300,12 +366,6 @@ async function updateUserStats(userId, isCommand = false, name = null, lid = nul
     current.last = Date.now();
     if (name) current.name = name;
     statsBuffer.set(cleanJid, current);
-
-    // Mapeo LID inmediato en RAM
-    if (lid && lid.endsWith('@lid')) {
-        if (!global.db.jidMap) global.db.jidMap = {};
-        global.db.jidMap[lid] = cleanJid;
-    }
 
     // Si está en el "hot cache", actualizarlo ahí también para lecturas coherentes
     const cacheKey = lid || resolvedJid;
@@ -438,6 +498,9 @@ function deleteUser(userId) {
 
     // 1. Borrar de SQLite
     try {
+        // Delete related sticker records first (manual CASCADE since FK was removed)
+        db.prepare('DELETE FROM sticker_favorites WHERE userId = ?').run(jid);
+        db.prepare('DELETE FROM sticker_packs WHERE userId = ?').run(jid);
         db.prepare('DELETE FROM users_v2 WHERE jid = ? OR lid = ?').run(jid, jid);
     } catch (e) {
         logger.error(`[DB] Error borrando usuario de SQLite: ${e.message}`);
