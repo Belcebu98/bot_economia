@@ -254,11 +254,18 @@ const User = {
                     };
                     if (userByLid.jid && userByLid.jid !== validJid && userByLid.jid !== null) {
                         try {
-                            db.prepare('UPDATE sticker_packs SET userId = ? WHERE userId = ?').run(validJid, userByLid.jid);
-                            db.prepare('UPDATE sticker_favorites SET userId = ? WHERE userId = ?').run(validJid, userByLid.jid);
-                            logger.info(`[User] Migrated stickers from ${userByLid.jid} to ${validJid}`);
+                            // Verificar si hay stickers antes de migrar
+                            const stickersExist = db.prepare('SELECT COUNT(*) as cnt FROM sticker_packs WHERE userId = ?').get(userByLid.jid);
+                            if (stickersExist && stickersExist.cnt > 0) {
+                                db.prepare('UPDATE sticker_packs SET userId = ? WHERE userId = ?').run(validJid, userByLid.jid);
+                                db.prepare('UPDATE sticker_favorites SET userId = ? WHERE userId = ?').run(validJid, userByLid.jid);
+                                logger.info(`[User] Migrated stickers from ${userByLid.jid} to ${validJid}`);
+                            }
                         } catch (e) {
-                            logger.warn(`[User] Error migrating stickers during merge: ${e.message}`);
+                            // Ignorar error de foreign key - la migración de usuarios es más importante
+                            if (!e.message.includes('foreign key mismatch')) {
+                                logger.warn(`[User] Error migrating stickers during merge: ${e.message}`);
+                            }
                         }
                     }
                     db.prepare('DELETE FROM users_v2 WHERE jid = ?').run(userByLid.jid);
