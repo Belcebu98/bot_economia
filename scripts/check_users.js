@@ -7,7 +7,7 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 
-const dbPath = path.join(__dirname, 'src/database/database.db');
+const dbPath = path.join(__dirname, '../src/database/database.db');
 
 try {
     const db = new Database(dbPath);
@@ -66,7 +66,7 @@ try {
     console.log(`   • JIDs duplicados: ${duplicates.count}`);
 
     console.log('\n✅ RECOMENDACIÓN:');
-    
+
     if (uniqueCombined.count < totalRows.count) {
         const duplicated = totalRows.count - uniqueCombined.count;
         console.log(`   ⚠️  Tienes ${duplicated} filas DUPLICADAS`);
@@ -80,7 +80,7 @@ try {
 
     console.log(`\n📈 RESUMEN FINAL:`);
     console.log(`   Total WhatsApp (para Telegram): ${uniqueCombined.count} usuarios únicos`);
-    
+
     db.close();
 
 } catch (error) {

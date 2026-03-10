@@ -8,8 +8,8 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
 
-const dbPath = path.join(__dirname, 'src/database/database.db');
-const backupDir = path.join(__dirname, 'src/database/backups');
+const dbPath = path.join(__dirname, '../src/database/database.db');
+const backupDir = path.join(__dirname, '../src/database/backups');
 
 try {
     // Crear backup
@@ -20,7 +20,7 @@ try {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const backupPath = path.join(backupDir, `database_dedup_${timestamp}.db`);
     fs.copyFileSync(dbPath, backupPath);
-    
+
     console.log('\n🧹 LIMPIEZA DE USUARIOS DUPLICADOS');
     console.log('===================================\n');
     console.log(`✅ Backup creado: ${backupPath}\n`);
@@ -91,7 +91,7 @@ try {
 
     // Estadísticas finales
     console.log('📊 RESULTADO FINAL:');
-    
+
     const finalTotal = db.prepare('SELECT COUNT(*) as count FROM users_v2').get();
     const finalUnique = db.prepare(`
         SELECT COUNT(*) as count FROM (
