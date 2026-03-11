@@ -1,6 +1,6 @@
 import { createEvent } from "#base";
 import { env } from "#env";
-import { getSystemMetrics, fetchStats, fetchList } from "../../../functions/database";
+import { getSystemMetrics, fetchStats, fetchList } from "#functions";
 import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel } from "discord.js";
 import fs from "fs";
 import path from "path";

@@ -1,7 +1,7 @@
 import { createCommand, createResponder } from "#base";
 import { ResponderType } from "@constatic/base";
 import { ApplicationCommandType, ButtonBuilder, ButtonStyle, EmbedBuilder, InteractionReplyOptions, ActionRowBuilder } from "discord.js";
-import { getSystemMetrics, fetchStats, fetchList } from "../../../functions/database";
+import { getSystemMetrics, fetchStats, fetchList } from "#functions";
 import fs from "fs";
 import path from "path";
 
