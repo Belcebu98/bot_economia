@@ -256,8 +256,7 @@ const group = {
         // 1) Intentar resolver PN si llega como LID o JID crudo
         const resolved = resolveJid(raw);
         if (resolved && resolved.endsWith('@s.whatsapp.net')) {
-            const clean = getCleanNumber(resolved);
-            if (clean.length >= 7) return `@${clean}`;
+            return `@${resolved.split('@')[0]}@s.whatsapp.net`;
         }
 
         // 2) Si sigue siendo LID, buscar en participantes
@@ -267,57 +266,43 @@ const group = {
 
             const candidate = p?.id || p?.jid;
             if (candidate && String(candidate).endsWith('@s.whatsapp.net')) {
-                const cleanCandidate = getCleanNumber(candidate);
-                if (cleanCandidate.length >= 7) return `@${cleanCandidate}`;
+                return `@${candidate.split('@')[0]}@s.whatsapp.net`;
             }
 
             // Fallback: buscar en base de datos User si existe mapeo LID -> JID
             try {
-                // Usar cache para evitar consultas repetidas a la BD
                 const now = Date.now();
                 let cachedJid = lidToJidCache.get(lid);
 
-                // Verificar que el cache tiene el formato correcto (objeto con jid y ts)
                 if (cachedJid && typeof cachedJid === 'object' && cachedJid.jid && cachedJid.ts) {
                     if ((now - cachedJid.ts) < LID_CACHE_TTL) {
-                        const cleanCached = getCleanNumber(cachedJid.jid);
-                        // Revalidar que el JID cacheado sigue siendo válido (formato correcto)
-                        if (cleanCached.length >= 7 && cachedJid.jid.endsWith('@s.whatsapp.net')) {
-                            return `@${cleanCached}`;
+                        if (cachedJid.jid.endsWith('@s.whatsapp.net')) {
+                            return `@${cachedJid.jid.split('@')[0]}@s.whatsapp.net`;
                         }
-                        // JID inválido, eliminar del cache y buscar en DB
                         lidToJidCache.delete(lid);
                     } else {
-                        // TTL expirado, eliminar entrada antigua
                         lidToJidCache.delete(lid);
                     }
                 }
 
-                // Limpiar cache si está muy lleno (solo cuando excede el límite por 50%)
                 if (lidToJidCache.size >= MAX_LID_CACHE_SIZE * 1.5) {
                     cleanupLidCache();
                 }
 
-                // Buscar en base de datos User si existe mapeo LID -> JID
                 const userByLid = User.get(lid);
                 if (userByLid?.jid && userByLid.jid.endsWith('@s.whatsapp.net')) {
-                    // Guardar en cache con timestamp de la DB para detectar cambios
                     lidToJidCache.set(lid, { jid: userByLid.jid, ts: now, dbTs: userByLid.updatedAt || now });
-                    const cleanDb = getCleanNumber(userByLid.jid);
-                    if (cleanDb.length >= 7) return `@${cleanDb}`;
+                    return `@${userByLid.jid.split('@')[0]}@s.whatsapp.net`;
                 }
             } catch (e) {
                 logger.warn(`[getDisplayNumber] Error consultando User DB: ${e.message}`);
             }
 
-            // Fallback final: mostrar número con prefijo user_ para mantener consistencia y debuggabilidad
-            const lidId = lid.split('@')[0];
-            return `@user_${lidId}`;
+            return `@${lid.split('@')[0]}@lid`;
         }
 
-        // 3) Limpieza final para JIDs de WhatsApp normales
-        const cleanFinal = getCleanNumber(raw);
-        return cleanFinal.length >= 7 ? `@${cleanFinal}` : `@${raw.split('@')[0]}`;
+        // 3) Fallback para JIDs de WhatsApp normales
+        return `@${raw.split('@')[0]}@s.whatsapp.net`;
     },
 
     /**
@@ -366,7 +351,7 @@ const group = {
             if (!rawText || typeof rawText !== 'string') return '';
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1');
+                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@$1');
         };
 
         const normalizedText = normalizeMentionText(text);
