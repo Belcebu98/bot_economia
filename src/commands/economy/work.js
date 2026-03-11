@@ -5,15 +5,15 @@ const style = require('../../utils/style');
 const { executeTransactionSafe } = require('../../utils/economy');
 
 const TRABAJOS = [
-    "Programaste un sistema bancario en Cobol y lograste *{M}€*",
-    "Paseaste a los perros del Owner y te dio *{M}€*",
-    "Explotaste una vulnerabilidad en un contrato inteligente y robaste *{M}€*",
-    "Vendiste fotos de gatos por internet y sacaste *{M}€*",
-    "Minaste Bitcoin con la tostadora inteligente y ganaste *{M}€*",
-    "Hackeaste el WiFi del vecino para dar clases particulares. Ganaste *{M}€*",
-    "Desarrollaste un mod para GTA V y donaron *{M}€*",
-    "Trabajaste en el McDonald's del metaverso por *{M}€*",
-    "Encontraste un pendrive con *{M}€* en formato Crypto."
+    "Programaste un sistema bancario en Cobol y lograste *{M}â‚¬*",
+    "Paseaste a los perros del Owner y te dio *{M}â‚¬*",
+    "Explotaste una vulnerabilidad en un contrato inteligente y robaste *{M}â‚¬*",
+    "Vendiste fotos de gatos por internet y sacaste *{M}â‚¬*",
+    "Minaste Bitcoin con la tostadora inteligente y ganaste *{M}â‚¬*",
+    "Hackeaste el WiFi del vecino para dar clases particulares. Ganaste *{M}â‚¬*",
+    "Desarrollaste un mod para GTA V y donaron *{M}â‚¬*",
+    "Trabajaste en el McDonald's del metaverso por *{M}â‚¬*",
+    "Encontraste un pendrive con *{M}â‚¬* en formato Crypto."
 ];
 
 module.exports = {
@@ -45,7 +45,7 @@ module.exports = {
             1, // 1 Minuto
             (result) => {
                 const { frase, coins, totalCoins } = result;
-                const b = `? ${frase.replace('{M}', coins)}`;
+                const b = `âœ¯ ${frase.replace('{M}', coins)}`;
 
                 return style.createCard('Work', b);
             },
