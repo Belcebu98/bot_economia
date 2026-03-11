@@ -6,106 +6,112 @@ export function buildDashboard(view: string): InteractionReplyOptions {
     const metrics = getSystemMetrics();
     const stats = fetchStats();
 
-    // Color de acento neón
-    const accentColor = metrics.status.includes('Online') ? "#00ff88" : "#ff4444";
+    // Color de acento basado en el estado (Verde / Rojo)
+    const accentColor = metrics.status.includes('Online') ? "#2ecc71" : "#e74c3c";
 
-    // --- SECCIÓN DE CABECERA (APPS V2) ---
+    // --- CABECERA LIMPIA (SIN IMÁGENES) ---
     const header = createSection({
         content: [
-            `# 🤖 SISTEMA BOT WHATSAPP`,
-            `> **Panel de Operaciones en Tiempo Real**`,
-            `📅 Actividad: <t:${Math.floor(Date.now() / 1000)}:R>`
-        ].join('\n'),
-        thumbnail: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/1024px-WhatsApp.svg.png"
+            `## 📱 PANEL DE MONITOREO`,
+            `> **Núcleo WhatsApp v1.0**`,
+            `✨ **Estado:** \`${metrics.status.replace('🟢 ', '').replace('🔴 ', '')}\``
+        ].join('\n')
     });
 
-    // --- SECCIÓN DE MÉTRICAS (APPS V2) ---
-    const metricsSection = createSection({
+    // --- CONTENEDOR DE RENDIMIENTO ---
+    const performance = createSection({
         content: [
-            `### ⚡ ESTADO DEL NÚCLEO`,
+            `### ⚙️ RENDIMIENTO`,
             `\`\`\`ansi`,
-            `\x1b[1;36mCPU Usage:\x1b[0m ${metrics.cpu.toString().padStart(5, ' ')} %`,
-            `\x1b[1;35mRAM Usage:\x1b[0m ${metrics.mem.toString().padStart(5, ' ')} MB`,
-            `\x1b[1;32mStatus:\x1b[0m    ${metrics.status.replace('🟢 ', '')}`,
+            `\x1b[1;30mCPU:\x1b[0m ${metrics.cpu.toString().padStart(6, ' ')} %`,
+            `\x1b[1;30mRAM:\x1b[0m ${metrics.mem.toString().padStart(6, ' ')} MB`,
             `\`\`\``
         ].join('\n')
     });
 
-    // --- SECCIÓN DE CONTENIDO DINÁMICO (APPS V2) ---
-    let mainContent;
+    // --- CONTENIDO CENTRAL ---
+    let mainBody;
     if (view === 'stats') {
-        mainContent = createSection({
+        mainBody = createSection({
             content: [
-                `### 📊 RESUMEN DE ACTIVIDAD`,
-                `👤 **Usuarios:** \`${stats?.users || 0}\``,
-                `🏘️ **Grupos:** \`${stats?.groups || 0}\``,
-                `🛡️ **Moderación:** \`${(stats?.bans || 0) + (stats?.mutedCount || 0)}\` sanciones activas`
+                `### 📈 ESTADÍSTICAS`,
+                `**👥 Usuarios:** \`${stats?.users || 0}\``,
+                `**🏘️ Grupos:** \`${stats?.groups || 0}\``,
+                `**🚫 Bans:** \`${stats?.bans || 0}\``,
+                `**🔇 Mutes:** \`${stats?.mutedCount || 0}\``
             ].join('\n')
         });
     } else {
         const list = fetchList(view);
         let listStr = list.length === 0 
-            ? "*Sin datos en esta categoría*" 
-            : list.slice(0, 10).map((u: any, i: number) => {
+            ? "*No se encontraron registros*" 
+            : list.slice(0, 8).map((u: any, i: number) => {
                 const name = u.name ? u.name.substring(0, 20) : 'Anónimo';
                 const jid = u.id || u.jid;
-                return `**${i+1}.** \`${jid}\` \n└ ${name}`;
+                return `**${i+1}.** \`${jid}\` • **${name}**`;
             }).join('\n');
 
-        mainContent = createSection({
+        mainBody = createSection({
             content: [
-                `### 🔍 VISTA: ${view.toUpperCase()}`,
+                `### 🔍 LISTA: ${view.toUpperCase()}`,
                 listStr
             ].join('\n')
         });
     }
 
-    // --- BOTONES (APPS V2) ---
-    const actions = [
+    // --- MENÚ DE NAVEGACIÓN ---
+    const navigation = [
         new ButtonBuilder({
             customId: "dash/stats",
-            label: "General",
-            emoji: "📊",
+            label: "Inicio",
+            emoji: "🏠",
             style: view === "stats" ? ButtonStyle.Primary : ButtonStyle.Secondary
         }),
         new ButtonBuilder({
             customId: "dash/groups",
             label: "Grupos",
-            emoji: "🏘️",
+            emoji: "📁",
             style: view === "groups" ? ButtonStyle.Primary : ButtonStyle.Secondary
         }),
         new ButtonBuilder({
             customId: "dash/warns",
-            label: "Advertencias",
+            label: "Warns",
             emoji: "⚠️",
             style: view === "warns" ? ButtonStyle.Primary : ButtonStyle.Secondary
         }),
         new ButtonBuilder({
             customId: "dash/bans",
-            label: "Sanciones",
-            emoji: "🔨",
+            label: "Bans",
+            emoji: "🚫",
             style: view === "bans" ? ButtonStyle.Primary : ButtonStyle.Secondary
         })
     ];
 
-    // --- EL CONTENEDOR V2 NO LLEVA EMBEDS ---
+    // --- CRONÓMETRO DE ACTUALIZACIÓN ---
+    const footer = createSection({
+        content: `⏱️ Sincronizado: <t:${Math.floor(Date.now() / 1000)}:R>`
+    });
+
+    // --- CONSTRUCCIÓN DEL CONTENEDOR ---
     const container = createContainer({
         accentColor,
         components: [
             header,
             Separator.Default,
-            metricsSection,
+            performance,
             Separator.Hidden,
-            mainContent,
+            mainBody,
             Separator.Default,
-            ...actions
+            ...navigation,
+            Separator.Large,
+            footer
         ]
     });
 
     return {
-        content: "", // Aseguramos que el contenido del mensaje esté vacío
-        embeds: [],  // ELIMINAMOS TODOS LOS EMBEDS EXPLICITAMENTE
-        flags: ["IsComponentsV2"],
+        content: " ", // Espacio vacío para evitar errores
+        embeds: [],  // Eliminamos cualquier rastro de embeds antiguos
+        flags: ["IsComponentsV2"], // Activamos el modo aplicación moderna
         components: [container]
     } as InteractionReplyOptions;
 }
