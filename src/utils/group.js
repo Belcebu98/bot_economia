@@ -2,6 +2,7 @@ const config = require('../config/index');
 const { getCleanNumber, formatPhoneNumber, resolveJid } = require('./db');
 // resolveJid se importa de db.js que tiene la versión más completa (prioriza @s.whatsapp.net)
 const { isOwner, isAdmin } = require('./permission');
+const User = require('../database/models/User');
 const logger = require('./logger');
 
 /**
@@ -13,6 +14,26 @@ const logger = require('./logger');
 const metadataCache = new Map();
 const metadataPromises = new Map();
 const CACHE_TTL = 2 * 60 * 60 * 1000; // 2 Horas para aprovechar los 4GB RAM
+
+// --- 📦 CACHE LID -> JID (para resolver usuarios en comunidades) ---
+const lidToJidCache = new Map();
+const LID_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+const MAX_LID_CACHE_SIZE = 1000; // Limitar tamaño para evitar memory leak
+
+/**
+ * Limpia entradas antiguas del cache LID -> JID
+ */
+function cleanupLidCache() {
+    if (lidToJidCache.size < MAX_LID_CACHE_SIZE) return;
+
+    const entries = [...lidToJidCache.entries()];
+    // Ordenar por timestamp (más antiguos primero)
+    entries.sort((a, b) => a[1].ts - b[1].ts);
+    // Eliminar las 50% más antiguas
+    const toRemove = entries.slice(0, Math.floor(MAX_LID_CACHE_SIZE / 2));
+    toRemove.forEach(([k]) => lidToJidCache.delete(k));
+    logger.debug(`[lidToJidCache] Limpiadas ${toRemove.length} entradas antiguas`);
+}
 
 const group = {
     /**
@@ -250,7 +271,46 @@ const group = {
                 if (cleanCandidate.length >= 7) return `@${cleanCandidate}`;
             }
 
-            // Fallback para comunidades: Usar el ID del LID en lugar de "@usuario"
+            // Fallback: buscar en base de datos User si existe mapeo LID -> JID
+            try {
+                // Usar cache para evitar consultas repetidas a la BD
+                const now = Date.now();
+                let cachedJid = lidToJidCache.get(lid);
+
+                // Verificar que el cache tiene el formato correcto (objeto con jid y ts)
+                if (cachedJid && typeof cachedJid === 'object' && cachedJid.jid && cachedJid.ts) {
+                    if ((now - cachedJid.ts) < LID_CACHE_TTL) {
+                        const cleanCached = getCleanNumber(cachedJid.jid);
+                        // Revalidar que el JID cacheado sigue siendo válido (formato correcto)
+                        if (cleanCached.length >= 7 && cachedJid.jid.endsWith('@s.whatsapp.net')) {
+                            return `@${cleanCached}`;
+                        }
+                        // JID inválido, eliminar del cache y buscar en DB
+                        lidToJidCache.delete(lid);
+                    } else {
+                        // TTL expirado, eliminar entrada antigua
+                        lidToJidCache.delete(lid);
+                    }
+                }
+
+                // Limpiar cache si está muy lleno (solo cuando excede el límite por 50%)
+                if (lidToJidCache.size >= MAX_LID_CACHE_SIZE * 1.5) {
+                    cleanupLidCache();
+                }
+
+                // Buscar en base de datos User si existe mapeo LID -> JID
+                const userByLid = User.get(lid);
+                if (userByLid?.jid && userByLid.jid.endsWith('@s.whatsapp.net')) {
+                    // Guardar en cache con timestamp de la DB para detectar cambios
+                    lidToJidCache.set(lid, { jid: userByLid.jid, ts: now, dbTs: userByLid.updatedAt || now });
+                    const cleanDb = getCleanNumber(userByLid.jid);
+                    if (cleanDb.length >= 7) return `@${cleanDb}`;
+                }
+            } catch (e) {
+                logger.warn(`[getDisplayNumber] Error consultando User DB: ${e.message}`);
+            }
+
+            // Fallback final: mostrar número con prefijo user_ para mantener consistencia y debuggabilidad
             const lidId = lid.split('@')[0];
             return `@user_${lidId}`;
         }
@@ -272,7 +332,7 @@ const group = {
             if (!rawText || typeof rawText !== 'string') return '';
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1');
+                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1'); // Coincide con getDisplayNumber
         };
 
         const extractJidsFromText = (rawText) => {
