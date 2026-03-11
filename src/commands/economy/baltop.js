@@ -1,5 +1,5 @@
 const { professionalResponse, getCachedMetadata, getDisplayNumber, getCleanNumber } = require('../../utils/group');
-const { resolveJid, getUser } = require('../../utils/db');
+const { resolveJid, getUser, harvestIdentities } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -10,15 +10,20 @@ module.exports = {
         const chat = m.key.remoteJid;
         const isGroup = chat.endsWith('@g.us');
         const sender = m.sender || m.key.participant || m.participant || chat;
+
+        // Harvest identity del usuario que ejecuta el comando
+        const metadata = await getCachedMetadata(sock, chat);
+        if (metadata?.participants) {
+            await harvestIdentities(metadata.participants);
+        }
+
         const mode = (args[0] || '').toLowerCase();
         const isGlobal = mode === 'global' || mode === 'all' || !isGroup;
 
-        let metadata = null;
         let pFilter = null;
 
         // 1. Obtener filtro de participantes si es por grupo
         if (!isGlobal) {
-            metadata = await getCachedMetadata(sock, chat);
             if (!metadata) {
                 return professionalResponse(sock, chat, '♢ No se pudo obtener la lista de miembros del grupo. Prueba de nuevo en unos segundos.', [sender], { quoted: m });
             }
@@ -105,7 +110,7 @@ module.exports = {
                 // Usar nombre si existe, sino usar @numero
                 let mentionText;
                 if (displayName) {
-                    mentionText = `${displayName}`;
+                    mentionText = `\`${displayName}\``;
                 } else {
                     mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : 'Usuario';
                 }

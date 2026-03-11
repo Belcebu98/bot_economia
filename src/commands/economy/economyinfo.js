@@ -1,5 +1,5 @@
 const { getCachedMetadata, professionalResponse, getDisplayNumber, getCleanNumber, resolveIdentity } = require('../../utils/group');
-const { getUser } = require('../../utils/db');
+const { getUser, harvestIdentities } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -11,6 +11,12 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
+
+        // Harvest identities para resolver LID -> JID
+        if (participants.length > 0) {
+            await harvestIdentities(participants);
+        }
+
         const realSender = resolveIdentity(sender, participants);
         const userNum = getCleanNumber(realSender);
         const user = getUser(userNum);

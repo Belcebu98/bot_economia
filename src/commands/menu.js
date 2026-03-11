@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { isAdmin, getCleanNumber, isOwner: checkOwner, getDisplayNumber, getCachedMetadata, professionalResponse } = require('../utils/group');
 const { safeGet } = require('../utils/http');
+const { harvestIdentities } = require('../utils/db');
 const config = require('../config/index');
 
 module.exports = {
@@ -62,6 +63,10 @@ module.exports = {
             const meta = await getCachedMetadata(sock, chat);
             participants = meta?.participants || [];
             admin = isAdmin(participants, sender);
+            // Harvest identities para resolver LID -> JID
+            if (participants.length > 0) {
+                await harvestIdentities(participants);
+            }
         }
 
         const mentionSender = `@${num}`;
