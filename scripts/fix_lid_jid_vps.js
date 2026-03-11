@@ -1,21 +1,17 @@
 /**
- * Script para corregir usuarios con JID en formato LID
- * Ejecutar en el VPS: node scripts/fix_lid_jid_vps.js
+ * Script para corregir usuarios con JID en formato LID - v2
+ * Ejecutar: node fix_lid_jid_vps.js
  * 
- * Este script:
- * 1. Busca usuarios con jid = xxx@lid
- * 2. Usa el jidMap para encontrar el JID real
- * 3. Corrige o mergea los usuarios
+ * Fix: No actualizar el campo lid durante el merge para evitar UNIQUE constraint
  */
 
 const Database = require('better-sqlite3');
 const fs = require('fs');
-const path = require('path');
 
 const DB_PATH = process.argv[2] || './src/database/database.db';
 
 function main() {
-    console.log('=== CORRECCION DE USUARIOS CON JID EN FORMATO LID ===\n');
+    console.log('=== CORRECCION DE USUARIOS CON JID EN FORMATO LID v2 ===\n');
     console.log('Base de datos:', DB_PATH);
 
     if (!fs.existsSync(DB_PATH)) {
@@ -74,7 +70,6 @@ function main() {
             continue;
         }
 
-        // Verificar si existe usuario con el JID real
         const existingUser = db.prepare(`
             SELECT jid, lid, name, countMsg, wallet, bank, gems
             FROM users_v2 
@@ -82,35 +77,28 @@ function main() {
         `).get(realJid);
 
         if (existingUser) {
-            // Merge - conservar el que tiene más mensajes
+            // Merge - NO tocar el campo lid
             console.log(`  🔄 Merge: ${lid} -> ${realJid}`);
             console.log(`     LID msgs: ${user.countMsg}, Real msgs: ${existingUser.countMsg}`);
 
             try {
                 const transaction = db.transaction(() => {
-                    // Actualizar economy del usuario real
                     const wallet = (user.wallet || 0) + (existingUser.wallet || 0);
                     const bank = (user.bank || 0) + (existingUser.bank || 0);
                     const gems = (user.gems || 0) + (existingUser.gems || 0);
 
+                    // Actualizar solo si el usuario LID tiene más mensajes
                     if (user.countMsg >= existingUser.countMsg) {
-                        // Usuario LID tiene más mensajes - actualizar nombre
                         db.prepare(`UPDATE users_v2 SET name = ? WHERE jid = ?`).run(user.name, realJid);
                     }
 
-                    // Sumar economy
+                    // NO actualizar el lid - solo economy y mensajes
                     db.prepare(`
                         UPDATE users_v2 
                         SET wallet = ?, bank = ?, gems = ?,
-                            countMsg = countMsg + ?,
-                            lid = COALESCE(?, lid)
+                            countMsg = countMsg + ?
                         WHERE jid = ?
-                    `).run(
-                        wallet, bank, gems,
-                        user.countMsg || 0,
-                        user.lid,
-                        realJid
-                    );
+                    `).run(wallet, bank, gems, user.countMsg || 0, realJid);
 
                     // Eliminar usuario LID
                     db.prepare(`DELETE FROM users_v2 WHERE jid = ?`).run(lid);
@@ -129,9 +117,9 @@ function main() {
             try {
                 db.prepare(`
                     UPDATE users_v2 
-                    SET jid = ?, lid = COALESCE(?, lid)
+                    SET jid = ?
                     WHERE jid = ?
-                `).run(realJid, user.lid, lid);
+                `).run(realJid, lid);
                 fixed++;
             } catch (e) {
                 console.log(`     ❌ Error: ${e.message}`);
@@ -145,7 +133,6 @@ function main() {
     console.log(`Mergedos: ${merged}`);
     console.log(`Errores: ${errors}`);
 
-    // Verificar resultado
     const remaining = db.prepare("SELECT COUNT(*) as count FROM users_v2 WHERE jid LIKE '%@lid'").get();
     console.log(`\nRestantes con JID LID: ${remaining.count}`);
 
@@ -162,5 +149,3 @@ function main() {
 if (require.main === module) {
     main();
 }
-
-module.exports = { main };

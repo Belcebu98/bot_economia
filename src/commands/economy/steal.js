@@ -14,7 +14,7 @@ module.exports = {
 
         const target = getTarget(m, args);
         if (!target || target === sender || target === chat) {
-            return professionalResponse(sock, m, '♢ Menciona o responde a alguien para robarle.', [realSender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Menciona o responde a alguien para robarle.', [sender], { quoted: m });
         }
 
         const metadata = await getCachedMetadata(sock, chat);
@@ -22,8 +22,8 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
         const realTarget = resolveIdentity(target, participants);
 
-        const senderNum = getCleanNumber(realSender);
-        const targetNum = getCleanNumber(realTarget);
+        const senderNum = getCleanNumber(sender);
+        const targetNum = getCleanNumber(target);
 
         const senderProfile = getUser(senderNum);
         const targetProfile = getUser(targetNum);
