@@ -339,39 +339,42 @@ async function handleCallbackQuery(callbackQuery) {
   const keyboard = getKeyboard(view);
 
   try {
-    // Enviar NUEVO mensaje en vez de editar
-    const result = await telegramRequest('sendMessage', {
+    // Editar el mensaje en lugar de mandar uno nuevo siempre
+    const result = await telegramRequest('editMessageText', {
       chat_id: TG_CHAT_ID,
+      message_id: message.message_id,
       text: content,
       parse_mode: 'HTML',
       reply_markup: keyboard
     });
 
-    if (result.ok && result.result?.message_id) {
+    let ok = result.ok || (result.description && result.description.includes('is not modified'));
+
+    if (ok) {
       // Responder callback
       await telegramRequest('answerCallbackQuery', {
         callback_query_id: cbId,
-        text: view === 'all' ? '🔄 Vista completa' : `📊 ${view.toUpperCase()}`,
+        text: view === 'all' ? '🔄 Vista cargada' : `✅ Entrando a ${view}`,
         show_alert: false
       });
 
-      // Actualizar estado con el nuevo mensaje
+      // Guardar el estado
       const state = getState();
       state.current_view = view;
-      state.msg_id = result.result.message_id;
+      state.msg_id = message.message_id;
       setState(state);
 
-      log(`✓ Callback: ${view} (nuevo mensaje)`);
+      log(`✓ Callback procesado: ${view}`);
     } else {
-      throw new Error(result.description || 'Send failed');
+      throw new Error(result.description || 'Edit failed');
     }
   } catch (err) {
     log(`✗ Callback error: ${err.message}`);
     try {
       await telegramRequest('answerCallbackQuery', {
         callback_query_id: cbId,
-        text: `❌ ${err.message.substring(0, 50)}`,
-        show_alert: true
+        text: `Error al cargar la vista`,
+        show_alert: false
       });
     } catch (e) {}
   }
@@ -435,15 +438,20 @@ async function updateDashboard() {
       });
 
       if (result.ok) {
-        log('✓ Dashboard actualizado (editado)');
-        return;
+        return; // Actualizado exitosamente en silencio
       }
-      // Si falla el edit (mensaje borrado, etc), crear nuevo
-      log('⚠️ Edit falló, creando nuevo mensaje');
+
+      // Si el texto es exactamente el mismo, Telegram marca error (is not modified), esto es TOTALMENTE NORMAL. Lo ignoramos.
+      if (result.description && result.description.includes('is not modified')) {
+        return; // Nada que cambiar
+      }
+
+      // Si falla el edit porque borraste el mensaje u otro motivo, limpia el mensaje para crear uno nuevo
+      log(`⚠️ El mensaje previo ya no sirve o fue borrado (${result.description}). Regenerando panel...`);
       state.msg_id = null;
     }
 
-    // Crear nuevo mensaje
+    // Crear nuevo mensaje (Solo llegará aquí la primera vez O si lo borraste)
     const result = await telegramRequest('sendMessage', {
       chat_id: TG_CHAT_ID,
       text: content,
@@ -455,9 +463,9 @@ async function updateDashboard() {
       state.msg_id = result.result.message_id;
       state.current_view = view;
       setState(state);
-      log('✓ Dashboard enviado (nuevo mensaje)');
+      log('✓ Dashboard reconstruido y online 🟢');
     } else {
-      log(`✗ sendMessage failed: ${result.description || 'unknown error'}`);
+      log(`✗ Fallo crítico intentando regenerar el panel: ${result.description}`);
     }
   } catch (err) {
     log(`✗ Update error: ${err.message}`);
