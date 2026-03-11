@@ -1,4 +1,4 @@
-const { getCachedMetadata, professionalResponse, getDisplayNumber } = require('../../utils/group');
+const { getCachedMetadata, professionalResponse, getDisplayNumber, getCleanNumber } = require('../../utils/group');
 const { resolveJid, harvestIdentities } = require('../../utils/db');
 const style = require('../../utils/style');
 
@@ -32,26 +32,42 @@ module.exports = {
         const mentions = [];
         let listText = '';
 
-        // Procesar en un solo loop para eficiencia
+        // Procesar TODOS los participantes para menciones
         participants.forEach((p, i) => {
+            // Intentar obtener el ID correcto
             const id = p.id || p.jid || p.lid;
-            const resolved = resolveJid(id);
-            const mentionJid = resolved?.endsWith('@s.whatsapp.net') ? resolved : (id.endsWith('@s.whatsapp.net') ? id : null);
+            if (!id) return;
 
+            // Intentar resolver a JID completo
+            const resolved = resolveJid(id);
+            let mentionJid = null;
+
+            if (resolved) {
+                mentionJid = resolved;
+            } else if (id.endsWith('@s.whatsapp.net')) {
+                mentionJid = id;
+            } else if (id.endsWith('@lid')) {
+                // Para LID, usar el número limpio como mención
+                const num = getCleanNumber(id);
+                if (num) mentionJid = `${num}@s.whatsapp.net`;
+            }
+
+            // Añadir a menciones si es válido
             if (mentionJid && !mentions.includes(mentionJid)) {
                 mentions.push(mentionJid);
             }
 
+            // Obtener nombre para mostrar
             const display = getDisplayNumber(mentionJid || id, participants);
             listText += `  ${i + 1}. ${display}\n`;
         });
 
-        const body = `*𝗠𝗘𝗡𝗦𝗔𝗝𝗘:* ${customText}\n\n` +
-            `👥 *Participantes:* ${participants.length}\n` +
-            `🔔 *Mocionados:* ${mentions.length}\n\n` +
-            `📝 *Lista:*\n${listText}`;
+        const body = `*MENSAJE:* ${customText}\n\n` +
+            `✯ Participantes: ${participants.length}\n` +
+            `✯ Mocionados: ${mentions.length}\n\n` +
+            `✯ Lista:\n${listText}`;
 
-        const card = style.createCard('MENCIÓN GENERAL', body, 'Bot System v7 Premium');
+        const card = style.createCard('MENCIÓN GENERAL', body);
 
         await professionalResponse(sock, chat, card, mentions, { quoted: m });
     }
