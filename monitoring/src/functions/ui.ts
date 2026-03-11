@@ -1,99 +1,110 @@
-import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, InteractionReplyOptions, MessageCreateOptions, MessageEditOptions } from "discord.js";
+import { createContainer, createSection, Separator, createTextDisplay } from "@magicyan/discord";
+import { ButtonBuilder, ButtonStyle, InteractionReplyOptions } from "discord.js";
 import { getSystemMetrics, fetchStats, fetchList } from "./database.js";
 
-export function buildDashboard(view: string): InteractionReplyOptions & MessageCreateOptions & MessageEditOptions {
+export function buildDashboard(view: string): InteractionReplyOptions {
     const metrics = getSystemMetrics();
-    
-    // Configuración base estética ALTO NIVEL
-    const embed = new EmbedBuilder()
-      .setAuthor({ 
-          name: view === 'stats' ? '⚡ PANEL DE MONITOREO PRINCIPAL' : `🔍 DETALLES: ${view.toUpperCase()}`, 
-          iconURL: 'https://cdn-icons-png.flaticon.com/512/3670/3670151.png' 
-      })
-      .setColor(metrics.color)
-      .setImage("https://i.imgur.com/KqS2bI9.png") // Barra divisoria estética de neón
-      .setTimestamp()
-      .setFooter({ text: 'Bot WhatsApp • Auto-sincronizado a SQLite', iconURL: 'https://cdn-icons-png.flaticon.com/512/833/833472.png' })
-      .setThumbnail('https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/1024px-WhatsApp.svg.png');
+    const stats = fetchStats();
 
+    // Determinar color de acento basado en el estado
+    const accentColor = metrics.status.includes('Online') ? "#00ff88" : "#ff4444";
+
+    // --- SECCIÓN DE CABECERA ---
+    const header = createSection({
+        content: [
+            `# 🤖 SISTEMA BOT WHATSAPP`,
+            `> **Panel de Control de Próxima Generación**`,
+            `📅 Actualizado: <t:${Math.floor(Date.now() / 1000)}:R>`
+        ].join('\n'),
+        thumbnail: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/1024px-WhatsApp.svg.png"
+    });
+
+    // --- SECCIÓN DE MÉTRICAS (CONTAINER DINÁMICO) ---
+    const metricsSection = createSection({
+        content: [
+            `### ⚡ ESTADO DEL NÚCLEO`,
+            `\`\`\`ansi`,
+            `\x1b[1;36mCPU Usage:\x1b[0m ${metrics.cpu.toString().padStart(5, ' ')} %`,
+            `\x1b[1;35mRAM Usage:\x1b[0m ${metrics.mem.toString().padStart(5, ' ')} MB`,
+            `\x1b[1;32mStatus:\x1b[0m    ${metrics.status.replace('🟢 ', '')}`,
+            `\`\`\``
+        ].join('\n')
+    });
+
+    // --- SECCIÓN DE CONTENIDO SEGÚN VISTA ---
+    let mainContent;
     if (view === 'stats') {
-        const stats = fetchStats();
-        if (!stats) {
-            embed.setDescription('❌ **Error Crítico de SQLite**\nNo se pudo leer la base de datos `database.db`. Verifica los permisos.');
-        } else {
-            embed.setDescription(
-                'Bienvenido al centro de operaciones. Todo el flujo de datos de los chats y servidores se procesa aquí de forma continua.\n\n' +
-                '```ansi\n' +
-                `\x1b[1;36m[ RENDIMIENTO DEL SERVIDOR VPS ]\x1b[0m\n` +
-                `\x1b[0;33mEstado Core:\x1b[0m ${metrics.status === '🟢 Online' ? '\x1b[1;32mÓPTIMO\x1b[0m' : '\x1b[1;31mCAÍDO\x1b[0m'}\n` +
-                `\x1b[0;33mProcess CPU:\x1b[0m ${metrics.cpu.toString().padStart(5, ' ')} %\n` +
-                `\x1b[0;33mMemory RAM:\x1b[0m  ${metrics.mem.toString().padStart(5, ' ')} MB\n` +
-                '```'
-            );
-            
-            embed.addFields(
-                { 
-                    name: '👥 Entorno Social', 
-                    value: `> 👤 **Registrados**: \`${stats.users.toLocaleString()}\` usuarios\n> 🏘️ **Comunidades**: \`${stats.groups.toLocaleString()}\` grupos`, 
-                    inline: true 
-                },
-                { 
-                    name: '🛡️ Moderación Activa', 
-                    value: `> 🔨 **Baneos**: \`${stats.bans}\`\n> 🔇 **Muteds**: \`${stats.mutedCount}\`\n> ⚠️ **Warns**: \`${stats.warns}\` (en \`${stats.warnsUsers}\` perf.)`, 
-                    inline: true 
-                }
-            );
-        }
+        mainContent = createSection({
+            content: [
+                `### 📊 ESTADÍSTICAS GLOBALES`,
+                `👤 **Usuarios:** \`${stats?.users || 0}\``,
+                `🏘️ **Grupos:** \`${stats?.groups || 0}\``,
+                `🚫 **Baneos:** \`${stats?.bans || 0}\``,
+                `⚠️ **Warns:** \`${stats?.warns || 0}\``
+            ].join('\n')
+        });
     } else {
         const list = fetchList(view);
-        if (list.length === 0) {
-            embed.setDescription(`✅ **Registro Limpio**\nNo se encontraron datos importantes para la categoría **${view.toUpperCase()}**.`);
-            embed.setColor(0x00FF00); // Verde de "Todo bien"
-        } else {
-            let content = '';
-            list.forEach((u: any, i: number) => {
+        let listStr = list.length === 0 
+            ? "*No hay datos disponibles en esta categoría*" 
+            : list.slice(0, 10).map((u: any, i: number) => {
+                const name = u.name ? u.name.substring(0, 20) : 'Desconocido';
                 const jid = u.id || u.jid;
-                const name = u.name ? u.name.substring(0, 25) : 'Anónimo / Desconocido';
-                const number = String(i + 1).padStart(2, '0');
-                
-                if (view === 'bans') {
-                    content += `\`[${number}]\` ⛔ **${name}**\n↳ 🆔 \`${jid}\`\n\n`;
-                } else if (view === 'warns') {
-                    content += `\`[${number}]\` ⚠️ \`${String(u.warn).padStart(2,'0')} warns\` 👤 **${name}**\n↳ 🆔 \`${jid}\`\n\n`;
-                } else if (view === 'groups') {
-                    content += `\`[${number}]\` 👥 **${name}**\n↳ 🆔 \`${jid}\`\n\n`;
-                }
-            });
-            embed.setDescription(`**Últimos registros consolidados desde la BD:**\n\n${content}`);
-        }
+                return `**${i+1}.** \`${jid}\` \n└ ${name}`;
+            }).join('\n');
+
+        mainContent = createSection({
+            content: [
+                `### 🔍 DETALLES: ${view.toUpperCase()}`,
+                listStr
+            ].join('\n')
+        });
     }
 
-    // Botones rediseñados usando colores semánticos de Discord y Emojis Premium adaptables
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder()
-          .setCustomId('dash/stats')
-          .setLabel('Dashboard')
-          .setEmoji('🚀')
-          .setStyle(view === 'stats' ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        new ButtonBuilder()
-          .setCustomId('dash/groups')
-          .setLabel('Grupos')
-          .setEmoji('🛖')
-          .setStyle(view === 'groups' ? ButtonStyle.Success : ButtonStyle.Secondary),
-        new ButtonBuilder()
-          .setCustomId('dash/warns')
-          .setLabel('Infracciones')
-          .setEmoji('⚠️')
-          .setStyle(view === 'warns' ? ButtonStyle.Danger : ButtonStyle.Secondary),
-        new ButtonBuilder()
-          .setCustomId('dash/bans')
-          .setLabel('Suspendidos')
-          .setEmoji('🔨')
-          .setStyle(view === 'bans' ? ButtonStyle.Danger : ButtonStyle.Secondary)
-    );
+    // --- ACCIONES (BOTONES) ---
+    const actions = [
+        new ButtonBuilder({
+            customId: "dash/stats",
+            label: "General",
+            emoji: "📊",
+            style: view === "stats" ? ButtonStyle.Primary : ButtonStyle.Secondary
+        }),
+        new ButtonBuilder({
+            customId: "dash/groups",
+            label: "Grupos",
+            emoji: "🏘️",
+            style: view === "groups" ? ButtonStyle.Primary : ButtonStyle.Secondary
+        }),
+        new ButtonBuilder({
+            customId: "dash/warns",
+            label: "Advertencias",
+            emoji: "⚠️",
+            style: view === "warns" ? ButtonStyle.Primary : ButtonStyle.Secondary
+        }),
+        new ButtonBuilder({
+            customId: "dash/bans",
+            label: "Sanciones",
+            emoji: "🔨",
+            style: view === "bans" ? ButtonStyle.Primary : ButtonStyle.Secondary
+        })
+    ];
+
+    // --- CONSTRUCCIÓN DEL CONTENEDOR V2 ---
+    const container = createContainer({
+        accentColor,
+        components: [
+            header,
+            Separator.Default,
+            metricsSection,
+            Separator.Hidden,
+            mainContent,
+            Separator.Default,
+            ...actions
+        ]
+    });
 
     return {
-        embeds: [embed],
-        components: [row]
-    };
+        flags: ["IsComponentsV2"],
+        components: [container]
+    } as InteractionReplyOptions;
 }

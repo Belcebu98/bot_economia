@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@constatic/base": "latest",
-    "@magicyan/discord": "1.7.0",
+    "@magicyan/discord": "^1.7.2",
     "better-sqlite3": "^12.6.2",
     "chalk": "5.6.2",
     "discord.js": "14.25.1",
