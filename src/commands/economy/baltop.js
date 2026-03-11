@@ -52,33 +52,28 @@ module.exports = {
         topUsers.forEach((user, index) => {
             const totalWealth = (user.economy?.wallet || 0) + (user.economy?.bank || 0);
             const displayVal = `${totalWealth.toLocaleString()} €`;
-            const pos = `${index + 1}.`;
-
-            // Determinar JID/LID final
-            const finalId = user.jid || user.lid;
-            if (!finalId) {
+            
+            // Determinar JID/LID para la resolución
+            const rawId = user.jid || user.lid;
+            if (!rawId) {
                 skippedUsers++;
                 return;
             }
 
-            // Intentar obtener nombre
-            let displayName = user.name;
-            if ((!displayName || displayName === 'Usuario') && !isGlobal && metadata?.participants) {
-                const p = metadata.participants.find(x => x.id === finalId || x.lid === finalId || x.jid === finalId);
-                if (p?.name) displayName = p.name;
-            }
+            // Resolver JID (LID -> PN si existe)
+            const resolvedId = resolveJid(rawId);
+            const cleanNum = resolvedId.split('@')[0];
+            
+            // Crear mención limpia
+            const mentionText = `@${cleanNum}${resolvedId.includes('@lid') ? '@lid' : ''}`;
 
-            // Mentions
-            const cleanNum = finalId.split('@')[0];
-            let mentionText;
-            if (displayName && displayName !== 'Usuario') {
-                mentionText = `\`${displayName}\``;
-            } else {
-                mentionText = `@${cleanNum}`;
-            }
-
-            mentionsList.push(finalId);
-            b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
+            mentionsList.push(resolvedId);
+            
+            // Iconos de ranking premium
+            const medals = ['🥇', '🥈', '🥉'];
+            const rankIcon = medals[index] || ` ${index + 1}.`;
+            
+            b += `${rankIcon} ${mentionText} ➞ *${displayVal}*\n`;
         });
 
         if (skippedUsers > 0) {
