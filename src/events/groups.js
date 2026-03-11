@@ -41,7 +41,6 @@ module.exports = async (sock, update) => {
             return; // Detener flujo para no llamar metadata (podría causar crash si el bot ya no está)
         }
 
-        }
 
         // --- MANEJO DE INTEGRACIÓN: CUANDO EL BOT ES AÑADIDO A UN GRUPO ---
         if (action === 'add') {
