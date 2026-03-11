@@ -44,7 +44,7 @@ async function economyCommand(sock, m, chat, userObj, configKey, cooldownMinutes
             if (mins > 0) timeStr += `${mins}m `;
             if (secs > 0 || (!hours && !mins)) timeStr += `${secs}s`;
 
-            return `⏳ Debes esperar *${timeStr.trim()}* para volver a usar este comando.`;
+            return `♢ Debes esperar *${timeStr.trim()}* para volver a usar este comando.`;
         }
 
         const result = await executeFn(userObj);
