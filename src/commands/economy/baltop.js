@@ -51,53 +51,67 @@ module.exports = {
 
             // Obtener el JID correcto del usuario
             let userJid = null;
-            let userLid = null;
+            let userLid = user.lid || null;
 
             if (user.jid && !user.jid.includes('@lid')) {
                 userJid = user.jid;
-            } else if (user.lid) {
-                userLid = user.lid;
             }
 
-            // Si tenemos JID, usarlo directamente
-            if (userJid) {
-                // Resolver a JID completo si es necesario
-                const resolved = resolveJid(userJid);
-                const finalJid = resolved || userJid;
+            // Intentar resolver el JID completo
+            let finalJid = null;
+            let displayName = null;
 
-                // Obtener nombre para mostrar
-                const displayName = getDisplayNumber(finalJid, participantsForDisplay);
+            if (userJid) {
+                finalJid = resolveJid(userJid) || userJid;
+            } else if (userLid) {
+                // Buscar en participantes del grupo
+                if (!isGlobal && metadata?.participants) {
+                    const p = metadata.participants.find(x => x.lid === userLid || x.id === userLid || x.jid === userLid);
+                    if (p?.id) finalJid = p.id;
+                    if (p?.name) displayName = p.name;
+                }
+                // Si no se encontró en participantes, buscar en DB
+                if (!finalJid) {
+                    const dbUser = getUser(userLid);
+                    if (dbUser?.jid && !dbUser.jid.includes('@lid')) {
+                        finalJid = dbUser.jid;
+                    }
+                    // También intentar obtener el nombre guardado
+                    if (dbUser?.name && dbUser.name !== 'Usuario') {
+                        displayName = dbUser.name;
+                    }
+                }
+            }
+
+            // Si tenemos JID, obtener nombre de participante
+            if (finalJid && !displayName) {
+                // Buscar en participantes
+                if (!isGlobal && metadata?.participants) {
+                    const p = metadata.participants.find(x => x.id === finalJid || x.jid === finalJid || x.lid === finalJid);
+                    if (p?.name) displayName = p.name;
+                }
+                // Si no tiene nombre de participante, buscar en DB
+                if (!displayName) {
+                    const num = getCleanNumber(finalJid);
+                    const dbUser = getUser(num);
+                    if (dbUser?.name && dbUser.name !== 'Usuario') {
+                        displayName = dbUser.name;
+                    }
+                }
+            }
+
+            if (finalJid) {
                 const cleanNum = getCleanNumber(finalJid);
-                const mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : displayName;
+                // Usar nombre si existe, sino usar @numero
+                let mentionText;
+                if (displayName) {
+                    mentionText = `@${displayName}`;
+                } else {
+                    mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : 'Usuario';
+                }
 
                 mentionsList.push(finalJid);
                 b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
-            }
-            // Si solo tenemos LID, intentar resolver
-            else if (userLid) {
-                // Buscar en participantes del grupo
-                let resolvedJid = null;
-                if (!isGlobal && metadata?.participants) {
-                    const p = metadata.participants.find(x => x.lid === userLid || x.id === userLid);
-                    if (p?.id) resolvedJid = p.id;
-                }
-
-                // Si no se encontró en participantes, buscar en DB
-                if (!resolvedJid) {
-                    const dbUser = getUser(userLid);
-                    if (dbUser?.jid && !dbUser.jid.includes('@lid')) {
-                        resolvedJid = dbUser.jid;
-                    }
-                }
-
-                if (resolvedJid) {
-                    const cleanNum = getCleanNumber(resolvedJid);
-                    const mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : userLid.split('@')[0];
-                    mentionsList.push(resolvedJid);
-                    b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
-                } else {
-                    skippedUsers++;
-                }
             } else {
                 skippedUsers++;
             }

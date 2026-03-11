@@ -31,7 +31,7 @@ module.exports = {
         text += `✯ Banco: *${economy.bank.toLocaleString()}€*\n`;
         text += `✯ Total: *${(economy.wallet + economy.bank).toLocaleString()}€*`;
 
-        const card = style.createCard(`Cuenta de ${displayName}`, text);
+        const card = style.createCard(`*Cuenta de* ${displayName}`, text);
 
         professionalResponse(sock, chat, card, [realVictim, realSender], { quoted: m }).catch(() => { });
     }

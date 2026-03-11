@@ -13,7 +13,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, '♢ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const userNum = getCleanNumber(sender);
@@ -25,7 +25,7 @@ module.exports = {
         const amount = parseAmount(args[0], wallet);
 
         if (amount === null || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} €).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, `♢ Cantidad inválida o superior a tu saldo actual (*${wallet}€*).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const slot1 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
@@ -53,7 +53,7 @@ module.exports = {
         }
 
         const won = multiplier > 0;
-        let finalCard = `🎰 **SLOTS** 🎰\n\n`;
+        let finalCard = `🎰 *SLOTS* 🎰\n\n`;
         finalCard += `[ ${s1} | ${s2} | ${s3} ]\n\n`;
         let newEconomy;
 

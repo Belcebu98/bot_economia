@@ -41,6 +41,6 @@ module.exports = {
         const { displayName, participants } = getContextInfo(sender, chat);
         const content = `✯ Depositaste *${amount.toLocaleString()}€* en el banco.`;
 
-        professionalResponse(sock, chat, createCard('Depósito exitoso', content), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, createCard('*Depósito exitoso*', content), [sender], { quoted: m }).catch(() => { });
     }
 };

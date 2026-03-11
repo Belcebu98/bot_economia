@@ -38,13 +38,13 @@ module.exports = {
         const financialStatus = `✯ Dinero total *${total.toLocaleString()}€*`;
 
         const cooldownsStatus = `✯ Work *${formatCD('lastWork', 1)}*\n` +
-            `✯ Crime *${formatCD('lastCrime', 3)}*\n` +
-            `✯ Slut *${formatCD('lastSlut', 10)}*\n` +
-            `✯ Rob *${formatCD('lastSteal', 15)}*\n` +
-            `✯ Daily *${formatCD('lastDaily', 1440)}*\n` +
-            `✯ Weekly *${formatCD('lastWeekly', 10080)}*`;
+            `✯ Crime ${formatCD('lastCrime', 3)}\n` +
+            `✯ Slut ${formatCD('lastSlut', 10)}\n` +
+            `✯ Rob ${formatCD('lastSteal', 15)}\n` +
+            `✯ Daily ${formatCD('lastDaily', 1440)}\n` +
+            `✯ Weekly ${formatCD('lastWeekly', 10080)}`;
 
         const body = `${financialStatus}\n────────────────────\n${cooldownsStatus}`;
-        professionalResponse(sock, chat, style.createCard('*Estado financiero de ' + getDisplayNumber(realSender, participants) + '*', body), [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, style.createCard('*Estado financiero de* ' + getDisplayNumber(realSender, participants), body), [realSender], { quoted: m }).catch(() => { });
     }
 };
