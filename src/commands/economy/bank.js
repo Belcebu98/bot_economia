@@ -21,7 +21,7 @@ module.exports = {
         const userProfile = getUser(victimNum);
 
         if (!userProfile) {
-            return professionalResponse(sock, m, '♢ Usuario no registrado en la base de datos.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Usuario no registrado en la base de datos.', [realSender], { quoted: m });
         }
 
         const economy = userProfile.economy || { wallet: 0, bank: 0 };

@@ -14,7 +14,7 @@ module.exports = {
 
         const target = getTarget(m, args);
         if (!target || target === sender || target === chat) {
-            return professionalResponse(sock, m, '♢ Menciona o responde a alguien para robarle.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Menciona o responde a alguien para robarle.', [realSender], { quoted: m });
         }
 
         const metadata = await getCachedMetadata(sock, chat);
@@ -29,7 +29,7 @@ module.exports = {
         const targetProfile = getUser(targetNum);
 
         if (!targetProfile || !targetProfile.economy || targetProfile.economy.wallet < 50) {
-            return professionalResponse(sock, m, '♢ La víctima no tiene suficiente dinero para robarle.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ La víctima no tiene suficiente dinero para robarle.', [realSender], { quoted: m });
         }
 
         const finalMsg = await economyCommand(

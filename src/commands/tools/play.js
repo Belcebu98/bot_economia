@@ -27,7 +27,7 @@ module.exports = {
         const cleanArgs = wantsAudio ? args.slice(1) : args;
 
         if (!cleanArgs.length) {
-            return professionalResponse(sock, m, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [sender], { quoted: m });
+            return professionalResponse(sock, m, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [realSender], { quoted: m });
         }
 
         const query = cleanArgs.join(' ');

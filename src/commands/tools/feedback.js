@@ -28,7 +28,7 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
 
         const ownerJid = getSafeJid(config.owners[0]);
-        if (!ownerJid) return professionalResponse(sock, m, '⚠️ No se pudo enviar el mensaje. Owner no configurado.', [sender], { quoted: m });
+        if (!ownerJid) return professionalResponse(sock, m, '⚠️ No se pudo enviar el mensaje. Owner no configurado.', [realSender], { quoted: m });
 
         const groupName = metadata?.subject || (chat.endsWith('@g.us') ? chat : 'Chat Privado');
 
