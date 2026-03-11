@@ -89,7 +89,7 @@ module.exports = {
             `✯ Coste Total: *${totalCost.toLocaleString()}€*\n` +
             `✯ Resultado: *${roll} ${colorEmoji}*\n` +
             `✯ ${won ? 'Ganaste' : 'Perdiste'}: *${won ? '+' + earnings.toLocaleString() : '-' + totalCost.toLocaleString()}€*\n` +
-            `✯ Billetera: *${finalEconomy.wallet.toLocaleString()}€*`;
+            `✯ Cartera: *${finalEconomy.wallet.toLocaleString()}€*`;
 
         professionalResponse(sock, m, style.createCard(cardTitle, details), [sender], { quoted: m, instant: true }).catch(() => { });
     }

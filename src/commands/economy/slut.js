@@ -37,9 +37,11 @@ module.exports = {
             'lastSlut',
             10, // 10 Minutos
             (result) => {
-                const { coins, frase } = result;
-                const b = `✯ ${frase.replace('{M}', coins)}`;
-                return style.createCard(`Slut`, b);
+                const { coins, frase, totalCoins } = result;
+                let b = `✯ ${frase.replace('{M}', `*${coins.toLocaleString()}€*`)}\n`;
+                b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
+
+                return style.createCard('SLUT', b);
             },
             async (userObj) => {
                 const coins = 15000 + Math.floor(Math.random() * 15000); // 15,000 - 30,000

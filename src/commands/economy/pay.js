@@ -92,7 +92,7 @@ module.exports = {
         const content = `✯ Emisor: ${senderName}\n` +
             `✯ Receptor: ${targetName}\n` +
             `✯ Monto: *${amount.toLocaleString()}€*\n\n` +
-            `✯ Mi Billetera: *${transferResult.fromEconomy.wallet.toLocaleString()}€*`;
+            `✯ Cartera: *${transferResult.fromEconomy.wallet.toLocaleString()}€*`;
 
         const card = style.createCard('Transferencia Exitosa', content);
 

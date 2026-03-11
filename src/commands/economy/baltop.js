@@ -52,7 +52,7 @@ module.exports = {
         topUsers.forEach((user, index) => {
             const totalWealth = (user.economy?.wallet || 0) + (user.economy?.bank || 0);
             const displayVal = `${totalWealth.toLocaleString()} €`;
-            
+
             // Determinar JID/LID para la resolución
             const rawId = user.jid || user.lid;
             if (!rawId) {
@@ -63,16 +63,16 @@ module.exports = {
             // Resolver JID (LID -> PN si existe)
             const resolvedId = resolveJid(rawId);
             const cleanNum = resolvedId.split('@')[0];
-            
+
             // Crear mención limpia
             const mentionText = `@${cleanNum}${resolvedId.includes('@lid') ? '@lid' : ''}`;
 
             mentionsList.push(resolvedId);
-            
+
             // Iconos de ranking premium
             const medals = ['🥇', '🥈', '🥉'];
             const rankIcon = medals[index] || ` ${index + 1}.`;
-            
+
             b += `${rankIcon} ${mentionText} ➞ *${displayVal}*\n`;
         });
 

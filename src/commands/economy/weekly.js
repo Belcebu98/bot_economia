@@ -36,12 +36,13 @@ module.exports = {
             'lastWeekly',
             10080, // 168 Horas = 10080 Minutos
             (result) => {
-                const { coins, streak } = result;
+                const { coins, streak, totalCoins } = result;
 
                 let b = `✯ Recompensa: *+${coins.toLocaleString()}€*\n`;
-                b += `✯ Racha: *${streak} semanas*`;
+                b += `✯ Racha: *${streak} semanas*\n`;
+                b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
 
-                return style.createCard(`Recompensa semanal`, b);
+                return style.createCard(`RECOMPENSA SEMANAL`, b);
             },
             async (userObj) => {
                 const now = Date.now();
@@ -51,7 +52,6 @@ module.exports = {
                 const diff = now - lastWeekly;
                 const weekMs = 7 * 24 * 60 * 60 * 1000;
 
-                // Si han pasado más de 14 días (2 semanas), reset de racha
                 if (diff > (weekMs * 2)) {
                     streak = 1;
                 } else {
@@ -62,15 +62,15 @@ module.exports = {
                 const bonus = (streak - 1) * 25000;
                 const totalReward = base + bonus;
 
-                await executeTransactionSafe(userNum, { wallet: totalReward });
+                const newEco = await executeTransactionSafe(userNum, { wallet: totalReward });
 
-                // Guardar racha
                 if (!userObj.cooldowns) userObj.cooldowns = {};
                 userObj.cooldowns.weeklyStreak = streak;
 
                 return {
                     coins: totalReward,
-                    streak
+                    streak,
+                    totalCoins: newEco.wallet
                 };
             }
         );

@@ -41,16 +41,16 @@ module.exports = {
             return `${h > 0 ? h + 'h ' : ''}${m > 0 ? m + 'm ' : ''}${s}s`;
         };
 
-        const financialStatus = `✯ Dinero total *${total.toLocaleString()}€*`;
+        const financialStatus = `✯ Total » *${total.toLocaleString()}€*`;
 
-        const cooldownsStatus = `✯ Work *${formatCD('lastWork', 1)}*\n` +
-            `✯ Crime ${formatCD('lastCrime', 3)}\n` +
-            `✯ Slut ${formatCD('lastSlut', 10)}\n` +
-            `✯ Rob ${formatCD('lastSteal', 15)}\n` +
-            `✯ Daily ${formatCD('lastDaily', 1440)}\n` +
-            `✯ Weekly ${formatCD('lastWeekly', 10080)}`;
+        const cooldownsStatus = `✯ Work » *${formatCD('lastWork', 1)}*\n` +
+            `✯ Crime » ${formatCD('lastCrime', 3)}\n` +
+            `✯ Slut » ${formatCD('lastSlut', 10)}\n` +
+            `✯ Rob » ${formatCD('lastSteal', 15)}\n` +
+            `✯ Daily » ${formatCD('lastDaily', 1440)}\n` +
+            `✯ Weekly » ${formatCD('lastWeekly', 10080)}`;
 
         const body = `${financialStatus}\n────────────────────\n${cooldownsStatus}`;
-        professionalResponse(sock, m, style.createCard('*Estado financiero de* ' + getDisplayNumber(realSender, participants), body), [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, style.createCard('ESTADO FINANCIERO', body), [realSender], { quoted: m }).catch(() => { });
     }
 };

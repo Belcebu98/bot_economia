@@ -46,9 +46,13 @@ module.exports = {
         }
 
         if (won) {
-            professionalResponse(sock, m, style.createCard('¡GANASTE!', `✯ La moneda cayó en *${coinResult.toUpperCase()}*. Has ganado *${amount.toLocaleString()}€*`), [sender], { quoted: m, instant: true }).catch(() => { });
+            let b = `✯ La moneda cayó en *${coinResult.toUpperCase()}*. Has ganado *${amount.toLocaleString()}€*\n`;
+            b += `✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
+            professionalResponse(sock, m, style.createCard('¡GANASTE!', b), [sender], { quoted: m, instant: true }).catch(() => { });
         } else {
-            professionalResponse(sock, m, style.createCard('PERDISTE', `✯ La moneda cayó en *${coinResult.toUpperCase()}*. Has perdido *${amount.toLocaleString()}€*`), [sender], { quoted: m, instant: true }).catch(() => { });
+            let b = `✯ La moneda cayó en *${coinResult.toUpperCase()}*. Has perdido *${amount.toLocaleString()}€*\n`;
+            b += `✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
+            professionalResponse(sock, m, style.createCard('PERDISTE', b), [sender], { quoted: m, instant: true }).catch(() => { });
         }
     }
 };

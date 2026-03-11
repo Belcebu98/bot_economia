@@ -32,9 +32,9 @@ module.exports = {
 
                 let b = `✯ Recompensa: *+${coins.toLocaleString()}€*\n`;
                 b += `✯ Racha: *${streak} días* 🔥\n`;
-                b += `✯ Dinero total: *${totalCoins.toLocaleString()}€*`;
+                b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
 
-                return style.createCard('Recompensa Diaria', b);
+                return style.createCard('RECOMPENSA DIARIA', b);
             },
             async (userObj) => {
                 const now = Date.now();

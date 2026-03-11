@@ -39,8 +39,10 @@ module.exports = {
         const newEconomy = await executeTransactionSafe(userNum, { wallet: -amount, bank: amount });
 
         const { displayName, participants } = getContextInfo(sender, chat);
-        const content = `✯ Depositaste *${amount.toLocaleString()}€* en el banco.`;
+        const content = `✯ Depositaste *${amount.toLocaleString()}€*.\n` +
+            `✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*\n` +
+            `✯ Banco: *${newEconomy.bank.toLocaleString()}€*`;
 
-        professionalResponse(sock, m, createCard('*Depósito exitoso*', content), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, createCard('DEPÓSITO EXITOSO', content), [sender], { quoted: m }).catch(() => { });
     }
 };

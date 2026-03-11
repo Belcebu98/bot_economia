@@ -43,12 +43,14 @@ module.exports = {
                 let b = '';
                 let title = '';
                 if (success) {
-                    title = '✯ ROBO EXITOSO! ✯';
-                    b = `✯ Has logrado robarle *${amount.toLocaleString()}€* a ${targetName}.`;
+                    title = 'ROBO EXITOSO';
+                    b = `✯ Has logrado robarle *${amount.toLocaleString()}€* a ${targetName}.\n`;
                 } else {
-                    title = '✯ TE ATRAPARON! ✯';
-                    b = `✯ Fuiste atrapado intentando robar a ${targetName}.\n✯ Pagaste una multa de *${amount.toLocaleString()}€*.`;
+                    title = 'TE ATRAPARON';
+                    b = `✯ Fuiste atrapado intentando robar a ${targetName}.\n✯ Pagaste una multa de *${amount.toLocaleString()}€*.\n`;
                 }
+                
+                b += `✯ Cartera: *${newWallet.toLocaleString()}€*`;
 
                 return style.createCard(title, b);
             },

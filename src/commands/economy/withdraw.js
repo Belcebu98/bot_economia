@@ -40,8 +40,10 @@ module.exports = {
         const newEconomy = await executeTransactionSafe(userNum, { wallet: amount, bank: -amount });
 
         const { displayName, participants } = getContextInfo(sender, chat);
-        const content = `✯ Has retirado *${amount.toLocaleString()}€* del banco, ahora podras usarlas pero cuidado que te las pueden robar.`;
+        const content = `✯ Has retirado *${amount.toLocaleString()}€*.\n` +
+            `✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*\n` +
+            `✯ Banco: *${newEconomy.bank.toLocaleString()}€*`;
 
-        professionalResponse(sock, m, createCard('Retirada del banco', content), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, createCard('RETIRO EXITOSO', content), [sender], { quoted: m }).catch(() => { });
     }
 };

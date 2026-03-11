@@ -45,9 +45,10 @@ module.exports = {
             1, // 1 Minuto
             (result) => {
                 const { frase, coins, totalCoins } = result;
-                const b = `✯ ${frase.replace('{M}', coins)}`;
+                let b = `✯ ${frase.replace('{M}', `*${coins.toLocaleString()}€*`)}\n`;
+                b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
 
-                return style.createCard('Work', b);
+                return style.createCard('TRABAJO', b);
             },
             async (userObj) => {
                 const coins = 5000 + Math.floor(Math.random() * 10000); // 5,000 - 15,000
