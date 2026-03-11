@@ -1,5 +1,5 @@
 const { getCachedMetadata, professionalResponse, getDisplayNumber, getCleanNumber } = require('../../utils/group');
-const { resolveJid, harvestIdentities } = require('../../utils/db');
+const { resolveJid, harvestIdentities, getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -33,10 +33,12 @@ module.exports = {
         let listText = '';
 
         // Procesar TODOS los participantes para menciones
-        participants.forEach((p, i) => {
+        for (let i = 0; i < participants.length; i++) {
+            const p = participants[i];
+
             // Intentar obtener el ID correcto
             const id = p.id || p.jid || p.lid;
-            if (!id) return;
+            if (!id) continue;
 
             // Intentar resolver a JID completo
             const resolved = resolveJid(id);
@@ -50,11 +52,22 @@ module.exports = {
                 mentionJid = id;
                 phoneNumber = getCleanNumber(id);
             } else if (id.endsWith('@lid')) {
-                // Para LID, usar el número del LID
-                const lidNum = id.split('@')[0];
-                // Quitar el prefijo 100 si existe
-                phoneNumber = lidNum.startsWith('100') ? lidNum.substring(3) : lidNum;
-                mentionJid = `${phoneNumber}@s.whatsapp.net`;
+                // Para LID: primero buscar en la DB por el LID
+                const dbUser = getUser(id);
+                if (dbUser?.jid) {
+                    mentionJid = dbUser.jid;
+                    phoneNumber = getCleanNumber(dbUser.jid);
+                } else {
+                    // Extraer número del LID (quitar prefijo 100)
+                    const lidNum = id.split('@')[0];
+                    if (lidNum.startsWith('100') && lidNum.length > 3) {
+                        phoneNumber = lidNum.substring(3);
+                        mentionJid = `${phoneNumber}@s.whatsapp.net`;
+                    } else {
+                        phoneNumber = lidNum;
+                        mentionJid = `${lidNum}@s.whatsapp.net`;
+                    }
+                }
             }
 
             // Añadir a menciones si es válido
@@ -63,9 +76,9 @@ module.exports = {
             }
 
             // Mostrar número de teléfono
-            const display = phoneNumber ? `@${phoneNumber}` : getDisplayNumber(mentionJid || id, participants);
+            const display = phoneNumber ? `@${phoneNumber}` : id;
             listText += `  ${i + 1}. ${display}\n`;
-        });
+        }
 
         const body = `*MENSAJE:* ${customText}\n\n` +
             `✯ Participantes: ${participants.length}\n` +
