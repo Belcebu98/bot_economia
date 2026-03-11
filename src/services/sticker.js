@@ -56,15 +56,16 @@ async function buildSticker(inputPath, type, packname = "Jaime Premium", author 
                 // Recorte cuadrado centrado
                 filter = "crop=w='min(iw,ih)':h='min(iw,ih)',scale=512:512";
             } else {
-                // Escala dinámica (Rectangular): El lado mayor será 512px, el menor proporcional.
-                filter = "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)'";
+                // Escala y PADDING (Rectangular): Mantiene proporción rellenando con transparencia
+                filter = "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000";
             }
             qualityFlags = "-lossless 1 -q:v 100";
         } else {
             if (isSquare) {
                 filter = "crop=w='min(iw,ih)':h='min(iw,ih)',scale=512:512,fps=15";
             } else {
-                filter = "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',fps=15";
+                // Video rectangular con padding
+                filter = "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000,fps=15";
             }
             qualityFlags = "-lossless 0 -q:v 85";
         }
