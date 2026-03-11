@@ -58,7 +58,7 @@ module.exports = {
 
         const card = style.createCard('MENCIÓN GENERAL', body);
 
-        // Usar la 'manera vieja' de pasar los participantes directamente
-        await m.reply(card, { mentions: participants });
+        // Enviar la respuesta usando las menciones resueltas
+        await m.reply(card, { mentions });
     }
 };

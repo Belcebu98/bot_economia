@@ -54,6 +54,16 @@ class LowDatabase {
             User.init();
             Group.init();
             db.exec(`CREATE TABLE IF NOT EXISTS data (section TEXT PRIMARY KEY, content TEXT NOT NULL)`);
+            
+            // Tabla para mapeo permanente de identidades (LID <-> JID)
+            // Recomendado por Baileys v7 para persistencia de identidades
+            db.exec(`
+                CREATE TABLE IF NOT EXISTS identity_map (
+                    lid TEXT PRIMARY KEY,
+                    jid TEXT UNIQUE,
+                    updatedAt INTEGER
+                )
+            `);
         } catch (e) {
             logger.error('Error inicializando SQLite:', e.message);
         }
@@ -237,8 +247,32 @@ function resolveJid(jid) {
 
         if (domain === 's.whatsapp.net') return full;
         if (domain === 'lid') {
-            const mapped = global.db.jidMap?.[full];
-            if (mapped && mapped.endsWith('@s.whatsapp.net')) return mapped;
+            // 1. Check RAM Cache
+            const cached = global.db?.jidMap?.[full];
+            if (cached && cached.endsWith('@s.whatsapp.net')) return cached;
+
+            // 2. Check identity_map Table
+            try {
+                const row = db.prepare('SELECT jid FROM identity_map WHERE lid = ?').get(full);
+                if (row?.jid) {
+                    if (!global.db.jidMap) global.db.jidMap = {};
+                    global.db.jidMap[full] = row.jid;
+                    return row.jid;
+                }
+            } catch (e) {
+                logger.error(`[DB] Error resolviendo LID en DB: ${e.message}`);
+            }
+
+            // 3. Check users_v2 Table (Legacy/Alternate)
+            try {
+                const userRow = db.prepare('SELECT jid FROM users_v2 WHERE lid = ? AND jid LIKE "%@s.whatsapp.net"').get(full);
+                if (userRow?.jid) {
+                    if (!global.db.jidMap) global.db.jidMap = {};
+                    global.db.jidMap[full] = userRow.jid;
+                    return userRow.jid;
+                }
+            } catch (e) {}
+
             return full;
         }
         return full;
@@ -248,10 +282,8 @@ function resolveJid(jid) {
     const s = raw.split(':')[0];
     const full = s.length >= 15 ? `${s}@lid` : `${s}@s.whatsapp.net`;
     
-    if (full.endsWith('@lid')) {
-        const mapped = global.db.jidMap?.[full];
-        if (mapped) return mapped;
-    }
+    // Segunda pasada con dominio resuelto
+    if (full !== raw) return resolveJid(full);
     return full;
 }
 
@@ -453,13 +485,26 @@ function deleteGroupProfile(jid) {
 
 async function harvestIdentities(participants = []) {
     if (!global.db.jidMap) global.db.jidMap = {};
+    const now = Date.now();
+    
     for (const p of participants) {
         const jid = p.id || p.jid || p.participant;
         const lid = p.lid;
+        
         if (jid && lid && jid.endsWith('@s.whatsapp.net') && lid.endsWith('@lid')) {
+            // Update RAM Cache
             global.db.jidMap[lid] = jid;
-        } else if (jid && jid.endsWith('@s.whatsapp.net') && !lid) {
-            // A veces el lid está en otro campo o no viene, pero ya tenemos el PN
+            
+            // Update SQLite Table
+            try {
+                db.prepare(`
+                    INSERT INTO identity_map (lid, jid, updatedAt) 
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(lid) DO UPDATE SET jid = EXCLUDED.jid, updatedAt = EXCLUDED.updatedAt
+                `).run(lid, jid, now);
+            } catch (e) {
+                logger.error(`[DB] Error harvesting identity: ${e.message}`);
+            }
         }
     }
 }

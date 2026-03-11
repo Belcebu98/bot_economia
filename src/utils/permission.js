@@ -17,16 +17,26 @@ const permission = {
         if (typeof jid === 'object' && (jid.fromMe || jid.key?.fromMe)) return true;
 
         const { resolveJid } = require('./db');
-        const resolved = resolveJid(jid);
-        const clean = (resolved || "").split('@')[0].split(':')[0].replace(/\D/g, '');
+        const rawId = jid.toString();
+        const resolved = resolveJid(rawId);
+        
+        // Limpiar para comparación de números
+        const cleanResolved = (resolved || "").split('@')[0].split(':')[0].replace(/\D/g, '');
+        const cleanRaw = rawId.split('@')[0].split(':')[0].replace(/\D/g, '');
 
         // Cargar owners del .env y config
-        const envOwners = (process.env.OWNER_NUMBER || "").split(',').map(n => n.trim().replace(/\D/g, '')).filter(n => n.length > 0);
-        const configOwners = (config.owners || []).map(o => o.toString().replace(/\D/g, '')).filter(o => o.length > 0);
+        const envOwners = (process.env.OWNER_NUMBER || "").split(',')
+            .map(n => n.trim().replace(/\D/g, ''))
+            .filter(Boolean);
+        
+        const configOwners = (config.owners || [])
+            .map(o => o.toString().replace(/\D/g, ''))
+            .filter(Boolean);
 
-        const allOwners = new Set([...envOwners, ...configOwners]);
+        const allOwnersList = [...envOwners, ...configOwners];
+        const isMatch = allOwnersList.some(owner => owner === cleanResolved || owner === cleanRaw);
 
-        if (allOwners.has(clean)) return true;
+        if (isMatch) return true;
 
         // Cargar extraOwners de la base de datos
         try {

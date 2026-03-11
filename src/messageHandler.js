@@ -84,40 +84,19 @@ async function processSingleMessage(sock, m, type, commands) {
 
         const fromMe = m.key.fromMe;
         const isGroup = chat.endsWith('@g.us');
-        const sender = middlewares.getSender(sock, m, fromMe, chat, isGroup);
-        const lid = m.key.participant || m.participant || (fromMe ? sock.user.id : null);
-
-        // --- 🔎 IDENTIDAD (Mapping LID -> PN Pasivo) ---
-        const possiblePN = [m.key.participant, m.participant, sender].find(p => typeof p === 'string' && p.endsWith('@s.whatsapp.net'));
-        const possibleLID = [m.key.participant, m.participant, lid].find(p => typeof p === 'string' && p.endsWith('@lid'));
-
-        if (possiblePN && possibleLID) {
-            saveJidMap(possibleLID, possiblePN);
-        }
-
-        let realSender = (possiblePN && sender.endsWith('@lid')) ? possiblePN : resolveJid(sender);
+        
+        // Obtener el ID del remitente original (puede ser LID o JID)
+        const rawSender = middlewares.getSender(sock, m, fromMe, chat, isGroup);
+        
+        // --- 🔎 IDENTIDAD (Resolución Inteligente v2) ---
+        // resolveJid ahora consulta Cache RAM -> Tabla identity_map -> Tabla users_v2
+        const realSender = resolveJid(rawSender);
         const owner = isOwner(realSender);
-
-        // --- 🧠 MEJORA: APREDIZAJE ACTIVO DE LIDs ---
-        if (realSender.endsWith('@lid') && isGroup) {
-            const meta = getCachedMetadataOnly(chat);
-            if (meta?.participants) {
-                const p = meta.participants.find(part => part.lid === realSender || part.id === realSender);
-                if (p && p.id && p.id.endsWith('@s.whatsapp.net')) {
-                    const pn = p.id;
-                    logger.debug(`[LID Mapper] Mapeando ${realSender} -> ${pn} desde cache de grupo.`);
-                    saveJidMap(realSender, pn);
-                    realSender = pn;
-                }
-            }
-        }
-
-        let mSenderPN = realSender;
-        if (mSenderPN && !mSenderPN.includes('@')) mSenderPN += '@s.whatsapp.net';
-        if (!mSenderPN) mSenderPN = sender; // Fallback extremo
-
-        m.sender = mSenderPN;
+        
+        m.sender = realSender;
         m.isOwner = owner;
+        m.fromMe = fromMe;
+        const lid = rawSender.endsWith('@lid') ? rawSender : null;
 
         // --- 🔎 METADATA INTELIGENTE (RAM FAST) ---
         let meta = getCachedMetadataOnly(chat);

@@ -141,9 +141,49 @@ async function startBot() {
         // Message Listener
         sock.ev.on('messages.upsert', async (upsert) => {
             try {
+                const { harvestIdentities } = require('../utils/db');
+                // Captura proactiva de identidades desde los metadatos del mensaje (Alt fields)
+                for (const msg of upsert.messages) {
+                    const jid = msg.key.participant || msg.key.remoteJid;
+                    const pn = msg.key.participantAlt || msg.key.remoteJidAlt;
+                    if (jid && pn && jid.includes('@lid') && pn.includes('@s.whatsapp.net')) {
+                        harvestIdentities([{ id: pn, lid: jid }]).catch(() => { });
+                    }
+                }
                 await handleMessages(sock, upsert, loader.getCommandsMap());
             } catch (err) {
                 logger.error(`Error crítico procesando mensaje: ${err.message}`);
+            }
+        });
+
+        // --- 🧬 NUEVOS EVENTOS BAILEYS v7 (GESTIÓN DE IDENTIDAD) ---
+        
+        // Mapeo directo LID <-> Teléfono proporcionado por WhatsApp
+        sock.ev.on('lid-mapping.update', async (mappings) => {
+            try {
+                const { harvestIdentities } = require('../utils/db');
+                const formatted = mappings.map(m => ({ id: m.pn, lid: m.lid }));
+                await harvestIdentities(formatted);
+                logger.debug(`[Identity] Procesados ${mappings.length} nuevos mapeos LID de WhatsApp.`);
+            } catch (err) {
+                logger.error(`Error en lid-mapping.update: ${err.message}`);
+            }
+        });
+
+        // Historial inicial (contiene mapas JID-LID del dispositivo principal)
+        sock.ev.on('messaging-history.set', async ({ contacts }) => {
+            try {
+                const { harvestIdentities } = require('../utils/db');
+                const formatted = (contacts || [])
+                    .filter(c => c.id && c.lid)
+                    .map(c => ({ id: c.id, lid: c.lid }));
+                
+                if (formatted.length > 0) {
+                    await harvestIdentities(formatted);
+                    logger.info(`[Identity] Cosechadas ${formatted.length} identidades desde el historial.`);
+                }
+            } catch (err) {
+                logger.error(`Error en messaging-history.set: ${err.message}`);
             }
         });
 
@@ -229,6 +269,23 @@ async function startBot() {
                         // Sincronización controlada al entrar a nuevos grupos o al iniciar
                         autoSyncGroup(sock, g.id || g.remoteJid).catch(() => { });
                     });
+                });
+
+                // Gestión de Contactos (Captura de LIDs en perfiles)
+                sock.ev.on('contacts.upsert', async (contacts) => {
+                    const { harvestIdentities } = require('../utils/db');
+                    const formatted = contacts
+                        .filter(c => c.id && c.lid)
+                        .map(c => ({ id: c.id, lid: c.lid }));
+                    if (formatted.length > 0) await harvestIdentities(formatted);
+                });
+
+                sock.ev.on('contacts.update', async (updates) => {
+                    const { harvestIdentities } = require('../utils/db');
+                    const formatted = updates
+                        .filter(c => c.id && c.lid)
+                        .map(c => ({ id: c.id, lid: c.lid }));
+                    if (formatted.length > 0) await harvestIdentities(formatted);
                 });
             }
         });

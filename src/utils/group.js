@@ -324,37 +324,43 @@ const group = {
         const queue = require('./queue');
 
         const resolvedMentions = [];
+        let modifiedText = text || '';
 
-        // 1. Procesar mentions de forma robusta
-        const rawMentions = Array.isArray(mentions) ? mentions : [mentions];
+        // 1. Procesar mentions de forma proactiva (Resolución LID -> PN)
+        const rawMentions = Array.isArray(mentions) ? (mentions.length > 0 ? mentions : []) : [mentions];
         
-        // Si nos pasan el array de participantes directamente (Estilo Amigo)
-        if (rawMentions.length > 0 && typeof rawMentions[0] === 'object') {
-            for (const p of rawMentions) {
-                const id = p.id || p.jid || p.lid || p.participant;
-                if (id) {
-                    const cleanId = id.toString().split(':')[0];
-                    resolvedMentions.push(cleanId + (id.toString().includes('@lid') ? '@lid' : '@s.whatsapp.net'));
-                }
+        for (const item of rawMentions) {
+            if (!item) continue;
+            
+            // Extraer ID base
+            const rawId = (typeof item === 'object' ? (item.id || item.jid || item.lid || item.participant) : item).toString();
+            if (!rawId) continue;
+
+            // Intentar resolver LID a Número para mejor UX (azul/clic)
+            const resolved = resolveJid(rawId);
+            const isResolvedLid = rawId.includes('@lid') && resolved.includes('@s.whatsapp.net');
+
+            // Si resolvimos un LID a PN, actualizamos el texto de la mención si existe
+            if (isResolvedLid) {
+                const lidNum = rawId.split('@')[0];
+                const pnNum = resolved.split('@')[0];
+                // Regex para capturar @1234@lid o @1234
+                const lidRegex = new RegExp(`@${lidNum}(@lid)?`, 'g');
+                modifiedText = modifiedText.replace(lidRegex, pnNum.startsWith('@') ? pnNum : `@${pnNum}`);
             }
-        } else {
-            // Procesar JIDs/LIDs normales
-            for (const men of rawMentions) {
-                if (!men) continue;
-                const r = resolveJid(men) || men;
-                const cleanId = r.toString().split(':')[0];
-                resolvedMentions.push(cleanId + (r.toString().includes('@lid') ? '@lid' : '@s.whatsapp.net'));
-            }
+
+            resolvedMentions.push(resolved);
         }
 
         const normalizeMentionText = (rawText) => {
             if (!rawText || typeof rawText !== 'string') return '';
+            // Limpieza final de dominios para que el cliente resalte en azul
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
                 .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@$1');
         };
 
-        const normalizedText = normalizeMentionText(text);
+        const normalizedText = normalizeMentionText(modifiedText);
 
         const content = {
             text: normalizedText + (options.noInvisible ? '' : '\u200B'),
