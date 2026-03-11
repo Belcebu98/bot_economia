@@ -46,24 +46,24 @@ module.exports = {
             if (s1 === '7️⃣') multiplier = 10;
             else if (s1 === '💰') multiplier = 5;
             else multiplier = 3;
-            resultMsg = '🎉 ¡FULL JACKPOT! 🎉';
+            resultMsg = '✯ ¡FULL JACKPOT! ✯';
         } else if (s1 === s2 || s2 === s3 || s1 === s3) {
             multiplier = 1.5;
-            resultMsg = '✨ ¡Doble coincidencia! ✨';
+            resultMsg = '✯ ¡Doble coincidencia! ✯';
         }
 
         const won = multiplier > 0;
-        let finalCard = `🎰 *SLOTS* 🎰\n\n`;
+        let finalCard = `✯ *SLOTS* ✯\n\n`;
         finalCard += `✯ [ ${s1} | ${s2} | ${s3} ]\n\n`;
         let newEconomy;
 
         if (won) {
             const winnings = Math.floor(amount * multiplier);
             newEconomy = await executeTransactionSafe(userNum, { wallet: (winnings - amount) });
-            finalCard += `${resultMsg}\n✯ Has ganado: +*${winnings.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
+            finalCard += `${resultMsg}\n✯ Has ganado: *+${winnings.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
         } else {
             newEconomy = await executeTransactionSafe(userNum, { wallet: -amount });
-            finalCard += `✯ ¡Suerte la próxima vez!\n✯ Has perdido: -*${amount.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
+            finalCard += `✯ ¡Suerte la próxima vez!\n✯ Has perdido: *-${amount.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
         }
 
         professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });
