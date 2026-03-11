@@ -38,7 +38,7 @@ module.exports = {
             (result) => {
                 const { coins, streak } = result;
 
-                let b = `✯ Recompensa: +*${coins.toLocaleString()}€*\n`;
+                let b = `✯ Recompensa: *+${coins.toLocaleString()}€*\n`;
                 b += `✯ Racha: *${streak} semanas*`;
 
                 return style.createCard(`Recompensa semanal`, b);

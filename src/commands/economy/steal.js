@@ -47,7 +47,7 @@ module.exports = {
                     b = `✯ Has logrado robarle *${amount.toLocaleString()}€* a ${targetName}.`;
                 } else {
                     title = '✯ TE ATRAPARON! ✯';
-                    b = `✯ Fuiste atrapado intentando robar a ${targetName}.\n📉 Pagaste una multa de *${amount.toLocaleString()}€*.`;
+                    b = `✯ Fuiste atrapado intentando robar a ${targetName}.\n✯ Pagaste una multa de *${amount.toLocaleString()}€*.`;
                 }
 
                 return style.createCard(title, b);

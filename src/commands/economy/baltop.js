@@ -105,7 +105,7 @@ module.exports = {
                 // Usar nombre si existe, sino usar @numero
                 let mentionText;
                 if (displayName) {
-                    mentionText = `\`${displayName}\``;
+                    mentionText = `${displayName}`;
                 } else {
                     mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : 'Usuario';
                 }
