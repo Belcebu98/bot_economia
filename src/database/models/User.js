@@ -237,12 +237,13 @@ const User = {
                 let merged;
 
                 if (userByLid && userByJid && userByLid.jid && userByJid.jid && userByLid.jid !== userByJid.jid) {
-                    // IMPORTANTE: No sobrescribir el JID real con el LID malformado
-                    // El JID real siempre tiene más dígitos que el LID malformado
-                    // Elegir el JID más largo como el real
-                    const lidJidLength = (userByLid.jid || '').split('@')[0].length;
-                    const jidJidLength = (userByJid.jid || '').split('@')[0].length;
-                    const finalJid = jidJidLength > lidJidLength ? userByJid.jid : userByLid.jid;
+                    // Priorizar JID con dominio @s.whatsapp.net sobre @lid
+                    const lidJid = userByLid.jid || '';
+                    const jidJid = userByJid.jid || '';
+                    let finalJid = jidJid || lidJid;
+
+                    if (lidJid.endsWith('@s.whatsapp.net')) finalJid = lidJid;
+                    if (jidJid.endsWith('@s.whatsapp.net')) finalJid = jidJid;
 
                     const mergedWallet = (userByLid.wallet || 0) + (userByJid.wallet || 0);
                     const mergedBank = (userByLid.bank || 0) + (userByJid.bank || 0);
@@ -282,7 +283,8 @@ const User = {
                             }
                         }
                     }
-                    db.prepare('DELETE FROM users_v2 WHERE jid = ?').run(userByLid.jid);
+                    const toDelete = (finalJid === userByLid.jid) ? userByJid.jid : userByLid.jid;
+                    db.prepare('DELETE FROM users_v2 WHERE jid = ?').run(toDelete);
                 } else if (userByLid) {
                     // IMPORTANTE: No sobrescribir JID real con LID malformado
                     // Si hay un JID válido en el perfil existente, usarlo

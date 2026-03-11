@@ -57,6 +57,9 @@ async function handleMessages(sock, { messages, type }, commands) {
             m.quoted = null;
         }
 
+        // --- ⚡️ HELPER GLOBAL REEMPLAZO: m.reply ---
+        m.reply = (text, options = {}) => professionalResponse(sock, m, text, options.mentions || [], options);
+
         // --- 🛡️ SEGURIDAD INSTANTÁNEA (Pre-Cola) ---
         if (!m.key.fromMe) {
             try {
