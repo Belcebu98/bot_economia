@@ -16,7 +16,7 @@ module.exports = {
         const victim = getTarget(m, args);
         const hasExplicitTarget = Boolean(args[0] || m.mentioned?.length || m.quoted?.sender);
 
-        if (!victim || !hasExplicitTarget || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para desilenciar.', [m.sender || m.key.participant], { quoted: m });
+        if (!victim || !hasExplicitTarget || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para desilenciar.', [m.sender || m.key.participant], { quoted: m });
 
         const realVictim = resolveIdentity(victim, participants);
         const num = getCleanNumber(realVictim);
@@ -52,10 +52,10 @@ module.exports = {
             return !isMatch; // Keep if NOT a match
         });
 
-        if (before.length === after.length) return professionalResponse(sock, chat, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant], { quoted: m });
+        if (before.length === after.length) return professionalResponse(sock, m, '❌ Este usuario no está silenciado.', [m.sender || m.key.participant], { quoted: m });
 
         await updateGroupConfig(chat, { mutedUsers: after });
         const text = style.createCard('Silencio Removido', `🔊 ${getDisplayNumber(realVictim, participants)} ya puede hablar libremente.`, '');
-        professionalResponse(sock, chat, text, [victim, realVictim]).catch(() => { });
+        professionalResponse(sock, m, text, [victim, realVictim]).catch(() => { });
     }
 };

@@ -78,7 +78,7 @@ module.exports = {
         const content = `🧹 *MANTENIMIENTO COMPLETADO*\n\n🏢 *Grupos procesados:* ${groupCount}\n🔇 *Mutes saneados:* ${cleanedMutes}\n⚠️ *Warns corregidos:* ${cleanedWarns}\n\n✨ Registros migrados al nuevo esquema limpio.`;
 
         const text = style.createCard('Mantenimiento DB', content);
-        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, text, [m.sender || m.key.participant || m.participant], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
     }
 };

@@ -58,6 +58,6 @@ module.exports = {
         const content = `👤 OBJETIVO: ${getDisplayNumber(victim, participants)}\n📊 NIVEL FAN: ${percentage}%\n\n${comment}`;
         const text = style.createCard(title, content, 'FBI Watchlist');
 
-        await professionalResponse(sock, chat, text, [victim], { quoted: m });
+        await professionalResponse(sock, m, text, [victim], { quoted: m });
     }
 };

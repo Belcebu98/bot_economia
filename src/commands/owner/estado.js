@@ -31,6 +31,6 @@ module.exports = {
 
         const res = style.createCard('ESTADO DEL SISTEMA', body);
 
-        await professionalResponse(sock, m.key.remoteJid, res, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, res, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

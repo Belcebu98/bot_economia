@@ -29,7 +29,7 @@ module.exports = {
                 await updateGroupConfig(chat, { inviteCode: code });
                 await updateGroupConfig(chat, { inviteLinkFetchedAt: new Date().toISOString() });
             } catch (e) {
-                return professionalResponse(sock, chat, '❌ Error: No pude obtener el enlace. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
+                return professionalResponse(sock, m, '❌ Error: No pude obtener el enlace. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
             }
         }
 
@@ -39,6 +39,6 @@ module.exports = {
         }
 
         const response = `🔗 *Enlace de Invitación:*\nhttps://chat.whatsapp.com/${code}${modeStr}${forceRefresh ? '\n🔄 _(Enlace actualizado y guardado)_' : ''}`;
-        await professionalResponse(sock, chat, response, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, response, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

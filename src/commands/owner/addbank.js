@@ -14,18 +14,18 @@ module.exports = {
 
         const victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para añadirle dinero al banco.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Responde a un mensaje o menciona a alguien para añadirle dinero al banco.', [sender], { quoted: m });
         }
 
         // Parsear cantidad
         const amounts = args.filter(a => !a.startsWith('@') && !isNaN(a));
         if (amounts.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Indica la cantidad de monedas que quieres añadir al banco. Ej: `.addbank @usuario 5000`', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Indica la cantidad de monedas que quieres añadir al banco. Ej: `.addbank @usuario 5000`', [sender], { quoted: m });
         }
 
         const amount = parseInt(amounts[0]);
         if (amount <= 0) {
-            return professionalResponse(sock, chat, '⚠️ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---
@@ -52,6 +52,6 @@ module.exports = {
             `[ 🏛️ Inyectado por: ${getDisplayNumber(sender, participants)} ]`;
 
         const text = style.createCard('Inyección Bancaria', content, 'Administración de Economía');
-        await professionalResponse(sock, chat, text, [realVictim, sender], { quoted: m });
+        await professionalResponse(sock, m, text, [realVictim, sender], { quoted: m });
     }
 };

@@ -20,7 +20,7 @@ module.exports = {
 
         if (!text) {
             const example = isBug ? '*!reporte el comando sticker no carga*' : '*!sugerencia añadir comando de juegos*';
-            return professionalResponse(sock, chat, `⚠️ Por favor, especifica tu ${isBug ? 'error' : 'sugerencia'}.\nEj: ${example}`, [sender], { quoted: m });
+            return professionalResponse(sock, m, `⚠️ Por favor, especifica tu ${isBug ? 'error' : 'sugerencia'}.\nEj: ${example}`, [sender], { quoted: m });
         }
 
         const metadata = await getCachedMetadata(sock, chat);
@@ -28,7 +28,7 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
 
         const ownerJid = getSafeJid(config.owners[0]);
-        if (!ownerJid) return professionalResponse(sock, chat, '⚠️ No se pudo enviar el mensaje. Owner no configurado.', [sender], { quoted: m });
+        if (!ownerJid) return professionalResponse(sock, m, '⚠️ No se pudo enviar el mensaje. Owner no configurado.', [sender], { quoted: m });
 
         const groupName = metadata?.subject || (chat.endsWith('@g.us') ? chat : 'Chat Privado');
 
@@ -43,11 +43,11 @@ module.exports = {
                 ? '✅ Tu reporte ha sido enviado al creador. ¡Gracias!'
                 : '✅ ¡Gracias! Tu sugerencia ha sido enviada al creador.';
 
-            await professionalResponse(sock, chat, successMsg, [realSender], { quoted: m });
+            await professionalResponse(sock, m, successMsg, [realSender], { quoted: m });
             await sock.sendMessage(chat, { react: { text: typeEmoji, key: m.key } });
         } catch (e) {
             logger.error(`[FEEDBACK ERROR]: ${e.message || e}`);
-            await professionalResponse(sock, chat, '❌ No se pudo enviar el mensaje en este momento.', [realSender], { quoted: m });
+            await professionalResponse(sock, m, '❌ No se pudo enviar el mensaje en este momento.', [realSender], { quoted: m });
         }
     }
 };

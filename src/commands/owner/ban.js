@@ -12,7 +12,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         const victim = getTarget(m);
-        if (!victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
+        if (!victim || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
 
         let realVictim = resolveJid(victim);
         if (realVictim.endsWith('@lid')) {
@@ -22,17 +22,17 @@ module.exports = {
         }
         const num = getCleanNumber(realVictim);
 
-        if (isOwner(realVictim)) return professionalResponse(sock, chat, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
+        if (isOwner(realVictim)) return professionalResponse(sock, m, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
 
         const { getUser, updateUser } = require('../../utils/db');
         const user = getUser(num);
-        if (user.ban) return professionalResponse(sock, chat, '⚠️ Este usuario ya está vetado globalmente.', [sender], { quoted: m });
+        if (user.ban) return professionalResponse(sock, m, '⚠️ Este usuario ya está vetado globalmente.', [sender], { quoted: m });
 
         user.ban = true;
         updateUser(num, { ban: true });
 
         const metadata = await getCachedMetadata(sock, chat);
         const text = style.createCard('Usuario Vetado (Global)', `🚫 ${getDisplayNumber(realVictim, metadata?.participants || [])} ha sido vetado del bot de forma global.`, '');
-        professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

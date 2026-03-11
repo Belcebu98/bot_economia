@@ -52,6 +52,6 @@ module.exports = {
         if (mentions.length > 50) mentions = mentions.slice(0, 50);
 
         const text = style.createCard(title, content, 'Gestión de Silencios');
-        await professionalResponse(sock, chat, text, mentions, { quoted: m });
+        await professionalResponse(sock, m, text, mentions, { quoted: m });
     }
 };

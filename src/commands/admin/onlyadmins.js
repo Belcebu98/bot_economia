@@ -14,7 +14,7 @@ module.exports = {
         const groupConfig = getGroupConfig(chat);
 
         if (!args[0]) {
-            return professionalResponse(sock, chat, `⚠️ *Estado actual:* El modo Solo Admins está *${groupConfig.onlyAdmins ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}*.\n\nUso: \`.onlyadmins on/off\``, [m.sender], { quoted: m });
+            return professionalResponse(sock, m, `⚠️ *Estado actual:* El modo Solo Admins está *${groupConfig.onlyAdmins ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}*.\n\nUso: \`.onlyadmins on/off\``, [m.sender], { quoted: m });
         }
 
         const action = args[0].toLowerCase();
@@ -22,13 +22,13 @@ module.exports = {
         if (action === 'on') {
             await updateGroupConfig(chat, { onlyAdmins: true });
             const text = style.createCard('Modo Solo Admins', '✅ A partir de ahora, **solo los Administradores** pueden usar los comandos del bot en este grupo.', 'Seguridad de Grupo');
-            await professionalResponse(sock, chat, text, [m.sender]);
+            await professionalResponse(sock, m, text, [m.sender]);
         } else if (action === 'off') {
             await updateGroupConfig(chat, { onlyAdmins: false });
             const text = style.createCard('Modo Solo Admins', '❌ Se ha desactivado el modo Solo Admins. **Todos los usuarios** pueden volver a usar el bot.', 'Seguridad de Grupo');
-            await professionalResponse(sock, chat, text, [m.sender]);
+            await professionalResponse(sock, m, text, [m.sender]);
         } else {
-            await professionalResponse(sock, chat, '⚠️ Opción inválida. Usa `.onlyadmins on` o `.onlyadmins off`.', [m.sender], { quoted: m });
+            await professionalResponse(sock, m, '⚠️ Opción inválida. Usa `.onlyadmins on` o `.onlyadmins off`.', [m.sender], { quoted: m });
         }
     }
 };

@@ -11,7 +11,7 @@ module.exports = {
         const victim = getTarget(m);
 
         if (victim === (m.key.participant || m.participant)) {
-            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien.', [m.sender || m.key.participant || m.participant], {quoted: m});
+            return professionalResponse(sock, m, '⚠️ Menciona o cita a alguien.', [m.sender || m.key.participant || m.participant], {quoted: m});
         }
 
         let participants = [];
@@ -31,6 +31,6 @@ module.exports = {
         const actionText = actions[Math.floor(Math.random() * actions.length)];
         const text = style.createCard('Acción: Sexo', actionText);
 
-        await professionalResponse(sock, chat, text, [sender, victim], { quoted: m });
+        await professionalResponse(sock, m, text, [sender, victim], { quoted: m });
     }
 };

@@ -22,7 +22,7 @@ module.exports = {
         const victim = getTarget(m, args);
 
         if (!hasExplicitTarget || !victim || victim === chat) {
-            return await professionalResponse(sock, chat, '♢ Menciona o responde a un usuario para pagarle.', [sender], { quoted: m });
+            return await professionalResponse(sock, m, '♢ Menciona o responde a un usuario para pagarle.', [sender], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (LID -> PN) ---
@@ -37,7 +37,7 @@ module.exports = {
 
         const victimNum = getCleanNumber(realVictim);
         if (victimNum === senderNum) {
-            return await professionalResponse(sock, chat, '♢ No puedes enviarte dinero a ti mismo.', [sender], { quoted: m });
+            return await professionalResponse(sock, m, '♢ No puedes enviarte dinero a ti mismo.', [sender], { quoted: m });
         }
 
         // Buscar el monto en los argumentos evitando confundir menciones/jids con cantidades
@@ -51,7 +51,7 @@ module.exports = {
         });
 
         if (!amountArg) {
-            return await professionalResponse(sock, chat, '♢ Especifica una cantidad.\nEj: *.pay 100 @usuario*', [sender], { quoted: m });
+            return await professionalResponse(sock, m, '♢ Especifica una cantidad.\nEj: *.pay 100 @usuario*', [sender], { quoted: m });
         }
 
         // 2. Validar Saldo del Emisor
@@ -64,17 +64,17 @@ module.exports = {
         const amount = parseAmount(amountArg, wallet);
 
         if (amount === null) {
-            return await professionalResponse(sock, chat, '♢ Cantidad inválida. Debe ser un número positivo.', [sender], { quoted: m });
+            return await professionalResponse(sock, m, '♢ Cantidad inválida. Debe ser un número positivo.', [sender], { quoted: m });
         }
 
         if (amount > wallet) {
-            return await professionalResponse(sock, chat, `♢ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} €`, [sender], { quoted: m });
+            return await professionalResponse(sock, m, `♢ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} €`, [sender], { quoted: m });
         }
 
         // 3. Procesar Transacción
         const targetProfile = getUser(victimNum);
         if (!targetProfile) {
-            return await professionalResponse(sock, chat, '♢ El usuario no existe en la base de datos.', [sender], { quoted: m });
+            return await professionalResponse(sock, m, '♢ El usuario no existe en la base de datos.', [sender], { quoted: m });
         }
 
         let transferResult;
@@ -82,9 +82,9 @@ module.exports = {
             transferResult = await executeTransfer(senderNum, victimNum, amount);
         } catch (e) {
             if (e.message === 'INSUFFICIENT_FUNDS') {
-                return await professionalResponse(sock, chat, `♢ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} €`, [sender], { quoted: m });
+                return await professionalResponse(sock, m, `♢ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} €`, [sender], { quoted: m });
             }
-            return await professionalResponse(sock, chat, '♢ No se pudo procesar la transferencia. Inténtalo de nuevo.', [sender], { quoted: m });
+            return await professionalResponse(sock, m, '♢ No se pudo procesar la transferencia. Inténtalo de nuevo.', [sender], { quoted: m });
         }
 
         // 4. Informe de Éxito
@@ -100,7 +100,7 @@ module.exports = {
 
         const card = style.createCard('Transferencia Exitosa', content);
 
-        await professionalResponse(sock, chat, card, [sender, realVictim], { quoted: m });
+        await professionalResponse(sock, m, card, [sender, realVictim], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '💸', key: m.key } });
     }
 };

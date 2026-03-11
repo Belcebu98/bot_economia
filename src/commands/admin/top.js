@@ -17,16 +17,16 @@ module.exports = {
         if (!chat.endsWith('@g.us')) return;
 
         const topic = args.join(' ');
-        if (!topic) return professionalResponse(sock, chat, '⚠️ Escribe el tema del top.\nEj: !top borrachos', [sender], { quoted: m });
+        if (!topic) return professionalResponse(sock, m, '⚠️ Escribe el tema del top.\nEj: !top borrachos', [sender], { quoted: m });
 
         const groupMetadata = await getCachedMetadata(sock, chat);
         const participants = groupMetadata?.participants || [];
 
         if (!isAdmin(participants, sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los administradores pueden usar este comando.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '❌ Solo los administradores pueden usar este comando.', [sender], { quoted: m });
         }
 
-        if (participants.length === 0) return professionalResponse(sock, chat, '❌ No pude obtener la lista del grupo.', [sender], { quoted: m });
+        if (participants.length === 0) return professionalResponse(sock, m, '❌ No pude obtener la lista del grupo.', [sender], { quoted: m });
 
         const shuffled = [...participants].sort(() => 0.5 - Math.random());
         const top10 = shuffled.slice(0, 10);
@@ -96,6 +96,6 @@ module.exports = {
             }
         };
 
-        await professionalResponse(sock, chat, text, mentions, options);
+        await professionalResponse(sock, m, text, mentions, options);
     }
 };

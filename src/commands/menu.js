@@ -144,6 +144,6 @@ module.exports = {
             }
         };
 
-        await professionalResponse(sock, chat, text, [sender], options);
+        await professionalResponse(sock, m, text, [sender], options);
     }
 };

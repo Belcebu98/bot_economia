@@ -30,6 +30,6 @@ module.exports = {
         const warnCount = gp.warns ? Object.keys(gp.warns).length : 0;
         text += `• Usuarios con Warns: ${warnCount}\n\n`;
 
-        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, text, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

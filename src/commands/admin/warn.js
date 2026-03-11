@@ -22,7 +22,7 @@ module.exports = {
         const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
 
         const victim = getTarget(m, args);
-        if (!hasExplicitTarget || !victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para advertir.', [sender], { quoted: m });
+        if (!hasExplicitTarget || !victim) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para advertir.', [sender], { quoted: m });
 
         // --- 🔎 IDENTIDAD EXACTA DEL GRUPO (Sea LID o PN) ---
         let realVictim = victim;
@@ -34,8 +34,8 @@ module.exports = {
         }
         const num = getCleanNumber(realVictim);
 
-        if (num === getCleanNumber(sender)) return professionalResponse(sock, chat, '⚠️ No puedes advertirte a ti mismo.', [sender], { quoted: m });
-        if (isOwner(realVictim) || isAdmin(participants, realVictim)) return professionalResponse(sock, chat, '❌ No puedes advertir a Admins u Owners.', [sender], { quoted: m });
+        if (num === getCleanNumber(sender)) return professionalResponse(sock, m, '⚠️ No puedes advertirte a ti mismo.', [sender], { quoted: m });
+        if (isOwner(realVictim) || isAdmin(participants, realVictim)) return professionalResponse(sock, m, '❌ No puedes advertir a Admins u Owners.', [sender], { quoted: m });
 
         const dbConfig = getGroupConfig(chat);
         const maxWarns = Math.max(1, parseInt(dbConfig.maxWarns, 10) || 3);
@@ -49,15 +49,15 @@ module.exports = {
                 delete warns[num];
                 await updateGroupConfig(chat, { warns });
                 invalidateMetadataCache(chat);
-                professionalResponse(sock, chat, style.createCard('Expulsado por Warns', `🔥 ${getDisplayNumber(realVictim, participants)} fue expulsado (${maxWarns}/${maxWarns} advertencias).`, ''), [victim, realVictim, sender]).catch(() => { });
+                professionalResponse(sock, m, style.createCard('Expulsado por Warns', `🔥 ${getDisplayNumber(realVictim, participants)} fue expulsado (${maxWarns}/${maxWarns} advertencias).`, ''), [victim, realVictim, sender]).catch(() => { });
             } catch (e) {
                 await updateGroupConfig(chat, { warns });
-                professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} llegó a ${maxWarns}/${maxWarns} advertencias pero no pude expulsarlo: ${e.message}`).catch(() => { });
+                professionalResponse(sock, m, `⚠️ ${getDisplayNumber(realVictim, participants)} llegó a ${maxWarns}/${maxWarns} advertencias pero no pude expulsarlo: ${e.message}`).catch(() => { });
             }
         } else {
             await updateGroupConfig(chat, { warns });
             const text = style.createCard('Advertencia', `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${count}/${maxWarns}`, '¡Cumple las reglas!');
-            professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
+            professionalResponse(sock, m, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
         }
     }
 };

@@ -26,9 +26,9 @@ module.exports = {
             await updateGroupConfig(chat, { inviteLinkFetchedAt: new Date().toISOString() });
 
             const text = style.createCard('Enlace Revocado', `✅ El enlace anterior ha sido invalidado.\n\n🔗 *Nuevo enlace guardado:* \nhttps://chat.whatsapp.com/${newCode}`, 'Privacidad de Enlace');
-            await professionalResponse(sock, chat, text);
+            await professionalResponse(sock, m, text);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude restablecer el enlace. Revisa mis permisos.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '❌ Error: No pude restablecer el enlace. Revisa mis permisos.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

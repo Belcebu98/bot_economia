@@ -68,6 +68,6 @@ module.exports = {
         }
 
         // HideTag no lista los números en el texto, solo los mete en mentions
-        await professionalResponse(sock, chat, userMsg, mentions, { quoted: m });
+        await professionalResponse(sock, m, userMsg, mentions, { quoted: m });
     }
 };

@@ -11,7 +11,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length < 2) {
-            return professionalResponse(sock, chat, '♢ Uso: *!ruleta [rojo|negro|verde|1,2,3] [cantidad]*', [sender], { quoted: m, instant: true });
+            return professionalResponse(sock, m, '♢ Uso: *!ruleta [rojo|negro|verde|1,2,3] [cantidad]*', [sender], { quoted: m, instant: true });
         }
 
         const rawBet = args[0].toLowerCase();
@@ -23,7 +23,7 @@ module.exports = {
         const amountPerBet = parseAmount(args[1], wallet);
 
         if (amountPerBet === null || amountPerBet <= 0) {
-            return professionalResponse(sock, chat, `♢ Cantidad inválida por apuesta.`, [sender], { quoted: m, instant: true });
+            return professionalResponse(sock, m, `♢ Cantidad inválida por apuesta.`, [sender], { quoted: m, instant: true });
         }
 
         // --- 🎡 PARSER DE APUESTAS (NÚMEROS O COLORES) ---
@@ -42,18 +42,18 @@ module.exports = {
                 if (!isNaN(n) && n >= 0 && n <= 36) {
                     if (!bets.includes(n)) bets.push(n);
                 } else {
-                    return professionalResponse(sock, chat, `♢ "${p}" no es un número válido (0-36) o color.`, [sender], { quoted: m, instant: true });
+                    return professionalResponse(sock, m, `♢ "${p}" no es un número válido (0-36) o color.`, [sender], { quoted: m, instant: true });
                 }
             }
         }
 
         if (bets.length === 0) {
-            return professionalResponse(sock, chat, '♢ Apuesta inválida. Usa colores o números (0-36).', [sender], { quoted: m, instant: true });
+            return professionalResponse(sock, m, '♢ Apuesta inválida. Usa colores o números (0-36).', [sender], { quoted: m, instant: true });
         }
 
         const totalCost = amountPerBet * bets.length;
         if (totalCost > wallet) {
-            return professionalResponse(sock, chat, `♢ Saldo insuficiente. El coste total es de *${totalCost.toLocaleString()}€* (Tienes *${wallet.toLocaleString()}€*).`, [sender], { quoted: m, instant: true });
+            return professionalResponse(sock, m, `♢ Saldo insuficiente. El coste total es de *${totalCost.toLocaleString()}€* (Tienes *${wallet.toLocaleString()}€*).`, [sender], { quoted: m, instant: true });
         }
 
         // --- 🎡 LÓGICA DE GIRO (EUROPEA) ---
@@ -91,6 +91,6 @@ module.exports = {
             `✯ ${won ? 'Ganaste' : 'Perdiste'}: *${won ? '+' + earnings.toLocaleString() : '-' + totalCost.toLocaleString()}€*\n` +
             `✯ Billetera: *${finalEconomy.wallet.toLocaleString()}€*`;
 
-        professionalResponse(sock, chat, style.createCard(cardTitle, details), [sender], { quoted: m, instant: true }).catch(() => { });
+        professionalResponse(sock, m, style.createCard(cardTitle, details), [sender], { quoted: m, instant: true }).catch(() => { });
     }
 };

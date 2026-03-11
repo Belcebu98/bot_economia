@@ -15,7 +15,7 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
 
         if (!args.length) {
-            return professionalResponse(sock, chat, '⚠️ *Uso Incorrecto:*\nEscribe lo que quieres buscar en YouTube.', [realSender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ *Uso Incorrecto:*\nEscribe lo que quieres buscar en YouTube.', [realSender], { quoted: m });
         }
 
         const query = args.join(' ');
@@ -33,11 +33,11 @@ module.exports = {
             });
 
             const card = style.createCard('YOUTUBE SEARCH', text, 'Resultados ordenados por relevancia');
-            await professionalResponse(sock, chat, card, [realSender], { quoted: m });
+            await professionalResponse(sock, m, card, [realSender], { quoted: m });
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[YTSearch Command Error]: ${error.message}`);
-            await professionalResponse(sock, chat, `❌ *Error:* ${error.message}`, [realSender], { quoted: m });
+            await professionalResponse(sock, m, `❌ *Error:* ${error.message}`, [realSender], { quoted: m });
         }
     }
 };

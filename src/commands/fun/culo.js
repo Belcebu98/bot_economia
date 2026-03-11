@@ -30,6 +30,6 @@ module.exports = {
         const content = `👤 USUARIO: ${getDisplayNumber(victim, participants)}\n📊 NIVEL: ${percentage}%\n📝 VEREDICTO: ${result}`;
         const text = style.createCard('Test de Culo', content);
 
-        await professionalResponse(sock, chat, text, [victim], { quoted: m });
+        await professionalResponse(sock, m, text, [victim], { quoted: m });
     }
 };

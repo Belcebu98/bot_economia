@@ -15,7 +15,7 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
 
         if (!args[0] || !args[0].includes('youtu')) {
-            return professionalResponse(sock, chat, '⚠️ *Uso Incorrecto:*\nEnvía el enlace de YouTube.\nEj: *!mp4 https://youtube.com/watch...*', [realSender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ *Uso Incorrecto:*\nEnvía el enlace de YouTube.\nEj: *!mp4 https://youtube.com/watch...*', [realSender], { quoted: m });
         }
 
         await sock.sendMessage(chat, { react: { text: '🎥', key: m.key } });
@@ -49,7 +49,7 @@ module.exports = {
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
         } catch (error) {
             logger.error(`[MP4 Command Error]: ${error.message}`);
-            await professionalResponse(sock, chat, `❌ *Error:* No se pudo descargar el video. Verifica el enlace o intenta más tarde.`, [realSender], { quoted: m });
+            await professionalResponse(sock, m, `❌ *Error:* No se pudo descargar el video. Verifica el enlace o intenta más tarde.`, [realSender], { quoted: m });
         }
     }
 };

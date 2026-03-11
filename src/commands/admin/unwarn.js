@@ -20,7 +20,7 @@ module.exports = {
         const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
 
         const victim = getTarget(m, args);
-        if (!hasExplicitTarget || !victim) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para quitarle la advertencia.', [sender], { quoted: m });
+        if (!hasExplicitTarget || !victim) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para quitarle la advertencia.', [sender], { quoted: m });
 
         let realVictim = victim;
         const found = findParticipant(participants, victim);
@@ -32,7 +32,7 @@ module.exports = {
         const num = getCleanNumber(realVictim);
 
         if (num === getCleanNumber(sender) && !isOwner(sender)) {
-            return professionalResponse(sock, chat, '❌ No puedes quitarte advertencias a ti mismo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '❌ No puedes quitarte advertencias a ti mismo.', [sender], { quoted: m });
         }
 
         const groupConfig = getGroupConfig(chat);
@@ -40,7 +40,7 @@ module.exports = {
         const warns = groupConfig.warns || {};
         const count = warns[num] || 0;
 
-        if (count <= 0) return professionalResponse(sock, chat, '❌ Este usuario no tiene advertencias.', [sender], { quoted: m });
+        if (count <= 0) return professionalResponse(sock, m, '❌ Este usuario no tiene advertencias.', [sender], { quoted: m });
 
         const newCount = count - 1;
         if (newCount <= 0) delete warns[num];
@@ -50,6 +50,6 @@ module.exports = {
 
         const text = style.createCard('Advertencia Removida',
             `👤 ${getDisplayNumber(realVictim, participants)}\n⚠️ Advertencias: ${newCount}/${maxWarns}${newCount === 0 ? '\n🎉 ¡Sin advertencias!' : ''}`, '');
-        professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

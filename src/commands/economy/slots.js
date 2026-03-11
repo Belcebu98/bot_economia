@@ -13,7 +13,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '♢ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, m, '♢ Uso: *!slots [cantidad]*', [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const userNum = getCleanNumber(sender);
@@ -25,7 +25,7 @@ module.exports = {
         const amount = parseAmount(args[0], wallet);
 
         if (amount === null || amount > wallet) {
-            return professionalResponse(sock, chat, `♢ Cantidad inválida o superior a tu saldo actual (*${wallet}€*).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, m, `♢ Cantidad inválida o superior a tu saldo actual (*${wallet}€*).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const slot1 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
@@ -66,6 +66,6 @@ module.exports = {
             finalCard += `✯ ¡Suerte la próxima vez!\n✯ Has perdido: *-${amount.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
         }
 
-        professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });
+        professionalResponse(sock, m, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });
     }
 };

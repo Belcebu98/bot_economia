@@ -20,7 +20,7 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
 
         if (!args[0]) {
-            return professionalResponse(sock, chat, '⚠️ Describe el sticker: *!banana Gato astronauta*', [realSender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Describe el sticker: *!banana Gato astronauta*', [realSender], { quoted: m });
         }
 
         const prompt = args.join(' ');
@@ -64,7 +64,7 @@ module.exports = {
         } catch (e) {
             logger.error(`[Banana Command Error]: ${e.message}`);
             await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-            await professionalResponse(sock, chat, `❌ *Fallo en generación:* ${e.message}`, [realSender], { quoted: m });
+            await professionalResponse(sock, m, `❌ *Fallo en generación:* ${e.message}`, [realSender], { quoted: m });
         } finally {
             if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
             if (outputPath && fs.existsSync(outputPath)) fs.unlinkSync(outputPath);

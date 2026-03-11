@@ -18,7 +18,7 @@ module.exports = {
 
         const mainPrefix = (config.prefix && config.prefix[0]) || '!';
         if (!args.length) {
-            return professionalResponse(sock, chat, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [realSender], { quoted: m });
+            return professionalResponse(sock, m, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [realSender], { quoted: m });
         }
 
         // LÓGICA: Por defecto solo muestra info (false)
@@ -27,7 +27,7 @@ module.exports = {
         const cleanArgs = wantsAudio ? args.slice(1) : args;
 
         if (!cleanArgs.length) {
-            return professionalResponse(sock, m.key.remoteJid, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [sender], { quoted: m });
+            return professionalResponse(sock, m, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [sender], { quoted: m });
         }
 
         const query = cleanArgs.join(' ');
@@ -75,7 +75,7 @@ module.exports = {
             };
 
             // Enviar respuesta inicial RÁPIDAMENTE
-            await professionalResponse(sock, chat, infoCaption, [realSender], options);
+            await professionalResponse(sock, m, infoCaption, [realSender], options);
 
             // PASO 2: Si pidió audio, ahora descargamos (Lento)
             if (wantsAudio) {
@@ -95,14 +95,14 @@ module.exports = {
 
                     await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
                 } else if (downloadResult.downloadError) {
-                    await professionalResponse(sock, chat, downloadResult.downloadError, [realSender], { quoted: m });
+                    await professionalResponse(sock, m, downloadResult.downloadError, [realSender], { quoted: m });
                 }
             }
 
         } catch (error) {
             logger.error(`[Play Command Error]: ${error.message}`);
             await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-            await professionalResponse(sock, chat, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [realSender], { quoted: m });
+            await professionalResponse(sock, m, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [realSender], { quoted: m });
         }
     }
 };

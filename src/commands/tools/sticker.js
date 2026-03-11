@@ -38,7 +38,7 @@ module.exports = {
             }
 
             if (!mediaData) {
-                return professionalResponse(sock, m.key.remoteJid, '⚠️ *Uso Incorrecto:*\nResponde a una imagen, gif o video corto con *!s*', [sender], { quoted: m });
+                return professionalResponse(sock, m, '⚠️ *Uso Incorrecto:*\nResponde a una imagen, gif o video corto con *!s*', [sender], { quoted: m });
             }
 
             try {
@@ -47,7 +47,7 @@ module.exports = {
                 // Límite para videos (GIFs incluidos) máximo 10 segundos para no saturar FFMPEG local
                 if (type === 'video' && mediaData.seconds > 10) {
                     await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                    return professionalResponse(sock, m.key.remoteJid, '❌ *Error:*\nEl video no puede superar los 10 segundos de duración.', [sender], { quoted: m });
+                    return professionalResponse(sock, m, '❌ *Error:*\nEl video no puede superar los 10 segundos de duración.', [sender], { quoted: m });
                 }
 
                 // 4. Descargar el archivo localmente (máxima calidad)
@@ -62,7 +62,7 @@ module.exports = {
                 // Verificar que se descargó correctamente
                 if (buffer.length === 0) {
                     await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                    return professionalResponse(sock, m.key.remoteJid, '❌ Error: No se pudo descargar la media.', [sender], { quoted: m });
+                    return professionalResponse(sock, m, '❌ Error: No se pudo descargar la media.', [sender], { quoted: m });
                 }
 
                 const tmpDir = path.join(__dirname, '../../tmp');
@@ -121,7 +121,7 @@ module.exports = {
             } catch (error) {
                 logger.error(`[Sticker Command Error]: ${error.message || error}`);
                 await sock.sendMessage(m.key.remoteJid, { react: { text: '❌', key: m.key } });
-                await professionalResponse(sock, m.key.remoteJid, '❌ Lo siento, la conversión falló por un error interno.', [sender], { quoted: m });
+                await professionalResponse(sock, m, '❌ Lo siento, la conversión falló por un error interno.', [sender], { quoted: m });
             }
         });
     }

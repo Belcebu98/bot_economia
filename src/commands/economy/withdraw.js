@@ -12,7 +12,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '♢ Uso: *!with [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '♢ Uso: *!with [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const userNum = getCleanNumber(sender);
@@ -23,17 +23,17 @@ module.exports = {
         const bank = userProfile.economy.bank;
 
         if (bank <= 0) {
-            return professionalResponse(sock, chat, '♢ No tienes saldo en el banco.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ No tienes saldo en el banco.', [sender], { quoted: m });
         }
 
         const amount = parseAmount(args[0], bank);
 
         if (amount === null) {
-            return professionalResponse(sock, chat, '♢ Cantidad inválida.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Cantidad inválida.', [sender], { quoted: m });
         }
 
         if (amount > bank) {
-            return professionalResponse(sock, chat, `♢ Solo tienes *${bank}€* en el banco.`, [sender], { quoted: m });
+            return professionalResponse(sock, m, `♢ Solo tienes *${bank}€* en el banco.`, [sender], { quoted: m });
         }
 
         // Transacción atómica via helper
@@ -42,6 +42,6 @@ module.exports = {
         const { displayName, participants } = getContextInfo(sender, chat);
         const content = `✯ Has retirado *${amount.toLocaleString()}€* del banco, ahora podras usarlas pero cuidado que te las pueden robar.`;
 
-        professionalResponse(sock, chat, createCard('Retirada del banco', content), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, createCard('Retirada del banco', content), [sender], { quoted: m }).catch(() => { });
     }
 };

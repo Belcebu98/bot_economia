@@ -28,7 +28,7 @@ module.exports = {
         const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
 
-        if (!userProfile) return professionalResponse(sock, chat, '♢ Registrando tu cuenta, por favor envía otro mensaje primero.', [realSender], { quoted: m });
+        if (!userProfile) return professionalResponse(sock, m, '♢ Registrando tu cuenta, por favor envía otro mensaje primero.', [realSender], { quoted: m });
 
         const finalMsg = await economyCommand(
             sock, m, chat,
@@ -75,6 +75,6 @@ module.exports = {
             }
         );
 
-        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, finalMsg, [realSender], { quoted: m }).catch(() => { });
     }
 };

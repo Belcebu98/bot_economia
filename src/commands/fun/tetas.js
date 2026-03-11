@@ -29,6 +29,6 @@ module.exports = {
         const content = `👤 USUARIO: ${getDisplayNumber(victim, participants)}\n📊 NIVEL: ${percentage}%\n📏 RESULTADO: ${size}`;
         const text = style.createCard('Test de Pecho', content);
 
-        await professionalResponse(sock, chat, text, [victim], { quoted: m });
+        await professionalResponse(sock, m, text, [victim], { quoted: m });
     }
 };

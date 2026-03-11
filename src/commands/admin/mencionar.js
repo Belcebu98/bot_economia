@@ -10,13 +10,13 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-        if (!chat.endsWith('@g.us')) return professionalResponse(sock, chat, '⚠️ Solo para grupos.', [sender], { quoted: m });
+        if (!chat.endsWith('@g.us')) return professionalResponse(sock, m, '⚠️ Solo para grupos.', [sender], { quoted: m });
 
         await sock.sendMessage(chat, { react: { text: '📢', key: m.key } });
 
         const meta = await getCachedMetadata(sock, chat);
         if (!meta?.participants?.length) {
-            return professionalResponse(sock, chat, '⚠️ No pude obtener los participantes del grupo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ No pude obtener los participantes del grupo.', [sender], { quoted: m });
         }
 
         // Cosechar identidades para mejorar resolución LID -> PN
@@ -87,6 +87,6 @@ module.exports = {
 
         const card = style.createCard('MENCIÓN GENERAL', body);
 
-        await professionalResponse(sock, chat, card, mentions, { quoted: m });
+        await professionalResponse(sock, m, card, mentions, { quoted: m });
     }
 };

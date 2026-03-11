@@ -13,7 +13,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant;
 
         if (victim === sender || !victim) {
-            return professionalResponse(sock, chat, '⚠️ Menciona o cita a alguien.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Menciona o cita a alguien.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         let participants = [];
@@ -44,6 +44,6 @@ module.exports = {
 
 
 
-        await professionalResponse(sock, chat, actionText, [sender, victim], { quoted: m });
+        await professionalResponse(sock, m, actionText, [sender, victim], { quoted: m });
     }
 };

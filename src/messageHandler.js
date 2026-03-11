@@ -199,13 +199,13 @@ async function processSingleMessage(sock, m, type, commands) {
 
                 // Permitir admins y owners en grupo; rechazar solo a usuarios normales
                 if (command.adminOnly && isGroup && !m.isAdmin && !owner) {
-                    return await professionalResponse(sock, chat, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
+                    return await professionalResponse(sock, m, '❌ *Acceso Denegado:*\nEste comando solo puede ser usado por administradores del grupo.', [realSender], { quoted: m });
                 }
 
                 if (command.botAdminRequired && isGroup && !owner) {
                     const hasBotAdmin = await botAdmin(sock, chat);
                     if (!hasBotAdmin) {
-                        return await professionalResponse(sock, chat, '❌ *Permiso faltante:*\nNecesito ser *administrador del grupo* para ejecutar este comando.', [realSender], { quoted: m });
+                        return await professionalResponse(sock, m, '❌ *Permiso faltante:*\nNecesito ser *administrador del grupo* para ejecutar este comando.', [realSender], { quoted: m });
                     }
                 }
 
@@ -224,7 +224,7 @@ async function processSingleMessage(sock, m, type, commands) {
                 }).catch((e) => {
                     logger.error(`[EXEC ERROR] Comando "${name}" falló: ${e.message}`);
                     logger.debug(e.stack);
-                    professionalResponse(sock, chat, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
+                    professionalResponse(sock, m, `❌ *Error Interno:*\nOcurrió un error al ejecutar el comando \`${name}\`.\n\n*Error:* ${e.message}`, [realSender], { quoted: m });
                 });
             } else {
                 logger.debug(`[SKIP] Comando no encontrado: ${name}`);

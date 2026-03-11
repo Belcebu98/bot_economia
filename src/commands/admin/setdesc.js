@@ -14,8 +14,8 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         const newDesc = args.join(' ');
-        if (!newDesc) return professionalResponse(sock, chat, '⚠️ Indica la nueva descripción.', [m.sender || m.key.participant || m.participant], { quoted: m });
-        if (newDesc.length > 512) return professionalResponse(sock, chat, '⚠️ La descripción no puede superar 512 caracteres.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!newDesc) return professionalResponse(sock, m, '⚠️ Indica la nueva descripción.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (newDesc.length > 512) return professionalResponse(sock, m, '⚠️ La descripción no puede superar 512 caracteres.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         try {
             await sock.groupUpdateDescription(chat, newDesc);
@@ -25,9 +25,9 @@ module.exports = {
             await updateGroupConfig(chat, { description: newDesc });
 
             const text = style.createCard('Descripción Actualizada', `✅ La descripción ha sido cambiada correctamente.`, 'Información del Grupo');
-            await professionalResponse(sock, chat, text);
+            await professionalResponse(sock, m, text);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude cambiar la descripción. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '❌ Error: No pude cambiar la descripción. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

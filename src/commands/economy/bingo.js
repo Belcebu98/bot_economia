@@ -17,7 +17,7 @@ module.exports = {
         const userNum = getCleanNumber(sender);
 
         if (!chat.endsWith('@g.us')) {
-            return professionalResponse(sock, chat, '❌ El Bingo solo está disponible en grupos.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '❌ El Bingo solo está disponible en grupos.', [sender], { quoted: m });
         }
 
         const subCommand = args[0]?.toLowerCase();
@@ -26,15 +26,15 @@ module.exports = {
         if (!subCommand || !isNaN(parseInt(subCommand))) {
             if (activeBingos.has(chat)) {
                 const game = activeBingos.get(chat);
-                return professionalResponse(sock, chat, `⚠️ Hay un Bingo en curso (${game.status === 'waiting' ? 'Inscripciones' : 'Sorteo'}).\nUsa *!bingo join* para unirte o espera a que termine.`, [sender], { quoted: m });
+                return professionalResponse(sock, m, `⚠️ Hay un Bingo en curso (${game.status === 'waiting' ? 'Inscripciones' : 'Sorteo'}).\nUsa *!bingo join* para unirte o espera a que termine.`, [sender], { quoted: m });
             }
 
             const bet = parseAmount(args[0] || '500', 1000000); // Default 500, max 1M
-            if (!bet || bet < 100) return professionalResponse(sock, chat, '❌ La apuesta mínima es de 100 €.', [sender], { quoted: m });
+            if (!bet || bet < 100) return professionalResponse(sock, m, '❌ La apuesta mínima es de 100 €.', [sender], { quoted: m });
 
             const userProfile = getUserEconomy(userNum);
             if (!userProfile || userProfile.economy.wallet < bet) {
-                return professionalResponse(sock, chat, `❌ No tienes suficiente dinero. Necesitas ${bet.toLocaleString()} €.`, [sender], { quoted: m });
+                return professionalResponse(sock, m, `❌ No tienes suficiente dinero. Necesitas ${bet.toLocaleString()} €.`, [sender], { quoted: m });
             }
 
             // Iniciar partida
@@ -67,13 +67,13 @@ module.exports = {
         // --- 2. LÓGICA DE UNIRSE ---
         if (subCommand === 'join') {
             const game = activeBingos.get(chat);
-            if (!game) return professionalResponse(sock, chat, '❌ No hay ningún Bingo iniciado. Usa *!bingo [apuesta]* para empezar uno.', [sender], { quoted: m });
-            if (game.status !== 'waiting') return professionalResponse(sock, chat, '❌ Ya no puedes unirte, el sorteo ha comenzado.', [sender], { quoted: m });
-            if (game.players[sender]) return professionalResponse(sock, chat, '⚠️ Ya estás en la partida.', [sender], { quoted: m });
+            if (!game) return professionalResponse(sock, m, '❌ No hay ningún Bingo iniciado. Usa *!bingo [apuesta]* para empezar uno.', [sender], { quoted: m });
+            if (game.status !== 'waiting') return professionalResponse(sock, m, '❌ Ya no puedes unirte, el sorteo ha comenzado.', [sender], { quoted: m });
+            if (game.players[sender]) return professionalResponse(sock, m, '⚠️ Ya estás en la partida.', [sender], { quoted: m });
 
             const userProfile = getUserEconomy(userNum);
             if (!userProfile || userProfile.economy.wallet < game.bet) {
-                return professionalResponse(sock, chat, `❌ Saldo insuficiente. Necesitas ${game.bet.toLocaleString()} €.`, [sender], { quoted: m });
+                return professionalResponse(sock, m, `❌ Saldo insuficiente. Necesitas ${game.bet.toLocaleString()} €.`, [sender], { quoted: m });
             }
 
             await joinPlayer(sock, chat, sender, userNum, game.bet, m);
@@ -86,7 +86,7 @@ module.exports = {
             if (!game || !game.players[sender]) return;
 
             const cardStr = renderCard(game.players[sender].card, game.balls);
-            await professionalResponse(sock, chat, style.createCard('📄 TU CARTÓN', cardStr), [sender], { quoted: m });
+            await professionalResponse(sock, m, style.createCard('📄 TU CARTÓN', cardStr), [sender], { quoted: m });
             return;
         }
     }

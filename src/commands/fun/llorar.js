@@ -31,6 +31,6 @@ module.exports = {
 
 
 
-        await professionalResponse(sock, chat, actionText, mentions, { quoted: m });
+        await professionalResponse(sock, m, actionText, mentions, { quoted: m });
     }
 };

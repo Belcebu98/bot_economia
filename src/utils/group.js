@@ -322,8 +322,57 @@ const group = {
 
     /**
      * Envía una respuesta con menciones automáticas y formato premium.
+     * Soporta tanto m.reply como sock.sendMessage para menciones.
+     * @param {Object} sock - El socket de WhatsApp
+     * @param {string|Object} chatOrM - El chat JID o el mensaje m
+     * @param {string} text - El texto a enviar
+     * @param {Array} mentions - Array de JIDs para mencionar
+     * @param {Object} options - Opciones adicionales
      */
-    professionalResponse: async (sock, chat, text, mentions = [], options = {}) => {
+    professionalResponse: async (sock, chatOrM, text, mentions = [], options = {}) => {
+        // Detectar si el segundo parámetro es m (mensaje) o chat (string)
+        const isM = chatOrM && typeof chatOrM === 'object' && chatOrM.key && chatOrM.key.remoteJid;
+        const m = isM ? chatOrM : (options.m || null);
+        const chat = isM ? m.key.remoteJid : chatOrM;
+
+        // Si tenemos m, intentar usar m.reply para mejor soporte de menciones
+        if (m && typeof m.reply === 'function') {
+            const resolvedMentions = [];
+            const { getMentionJid, resolveJid } = group;
+
+            const normalizeMentionText = (rawText) => {
+                if (!rawText || typeof rawText !== 'string') return '';
+                return rawText
+                    .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
+                    .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1');
+            };
+
+            // Procesar mentions: usar getMentionJid para convertir a JID válido
+            for (const men of (Array.isArray(mentions) ? mentions : [mentions])) {
+                if (!men) continue;
+                let jid = getMentionJid(men);
+                if (!jid) jid = resolveJid(men);
+                if (jid && jid.endsWith('@s.whatsapp.net')) {
+                    resolvedMentions.push(jid);
+                }
+            }
+
+            const normalizedText = normalizeMentionText(text);
+
+            try {
+                await m.reply(normalizedText, { mentions: [...new Set(resolvedMentions)] });
+            } catch (e) {
+                logger.error(`[professionalResponse] m.reply failed: ${e.message}`);
+                // Fallback to sock.sendMessage
+                await sock.sendMessage(m.key.remoteJid, {
+                    text: normalizedText,
+                    mentions: [...new Set(resolvedMentions)]
+                }, { quoted: options.quoted });
+            }
+            return;
+        }
+
+        // Original: sock.sendMessage path (fallback)
         const queue = require('./queue');
         const resolvedMentions = [];
         const { getMentionJid } = group;

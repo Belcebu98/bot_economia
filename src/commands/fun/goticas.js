@@ -119,6 +119,6 @@ module.exports = {
         const text = style.createCard(title, content);
 
         const sender = m.sender || m.key.participant || m.participant || chat;
-        await professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m });
+        await professionalResponse(sock, m, text, [victim, realVictim, sender], { quoted: m });
     }
 };

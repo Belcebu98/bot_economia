@@ -13,23 +13,23 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (!isOwner(sender)) {
-            return professionalResponse(sock, chat, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [sender], { quoted: m });
         }
 
         const victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, chat, '⚠️ Responde a un mensaje o menciona a alguien para quitarle dinero.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Responde a un mensaje o menciona a alguien para quitarle dinero.', [sender], { quoted: m });
         }
 
         // Parsear cantidad
         const amounts = args.filter(a => !a.startsWith('@') && !isNaN(a));
         if (amounts.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Indica la cantidad de monedas que quieres quitar. Ej: `.removemoney @usuario 5000`', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Indica la cantidad de monedas que quieres quitar. Ej: `.removemoney @usuario 5000`', [sender], { quoted: m });
         }
 
         const amount = parseInt(amounts[0]);
         if (amount <= 0) {
-            return professionalResponse(sock, chat, '⚠️ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---
@@ -63,6 +63,6 @@ module.exports = {
             `[ 💼 Acción por: ${getDisplayNumber(sender, participants)} ]`;
 
         const text = style.createCard('Retirada de Capital', content, 'Administración de Economía');
-        await professionalResponse(sock, chat, text, [realVictim, sender], { quoted: m });
+        await professionalResponse(sock, m, text, [realVictim, sender], { quoted: m });
     }
 };

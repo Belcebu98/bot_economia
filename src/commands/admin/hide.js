@@ -10,7 +10,7 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-        if (!chat.endsWith('@g.us')) return professionalResponse(sock, chat, '⚠️ Solo para grupos.', [sender], { quoted: m });
+        if (!chat.endsWith('@g.us')) return professionalResponse(sock, m, '⚠️ Solo para grupos.', [sender], { quoted: m });
 
         const meta = await getCachedMetadata(sock, chat);
         if (!meta?.participants) return;
@@ -69,7 +69,7 @@ module.exports = {
             }
         }
 
-        if (!text && !attachment) return professionalResponse(sock, chat, '⚠️ Escribe un mensaje o responde a uno.', [sender], { quoted: m });
+        if (!text && !attachment) return professionalResponse(sock, m, '⚠️ Escribe un mensaje o responde a uno.', [sender], { quoted: m });
 
         // Limpiar posibles JIDs crudos en el texto (evita @id@s.whatsapp.net visible)
         text = (text || '')
@@ -99,7 +99,7 @@ module.exports = {
             }).filter(id => id);
         }
 
-        await professionalResponse(sock, chat, text, mentions, { attachment });
+        await professionalResponse(sock, m, text, mentions, { attachment });
 
         // Intentar borrar el comando original
         try { await sock.sendMessage(chat, { delete: m.key }); } catch (e) { }

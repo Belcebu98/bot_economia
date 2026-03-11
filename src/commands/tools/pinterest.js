@@ -61,7 +61,7 @@ module.exports = {
         } catch (error) {
             logger.error(`[Pinterest Command Error]: ${error.message}`);
             await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-            await professionalResponse(sock, chat, `❌ *Error:* No se pudo procesar tu solicitud.\n\n${error.message || 'Inténtalo de nuevo más tarde.'}`, [realSender], { quoted: m });
+            await professionalResponse(sock, m, `❌ *Error:* No se pudo procesar tu solicitud.\n\n${error.message || 'Inténtalo de nuevo más tarde.'}`, [realSender], { quoted: m });
         }
     }
 };

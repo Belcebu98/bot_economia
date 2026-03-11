@@ -13,7 +13,7 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         if (!args[0] || !['on', 'off'].includes(args[0].toLowerCase())) {
-            return professionalResponse(sock, chat, '⚠️ *Uso Incorrecto:*\nDebes especificar si quieres encender o apagar esta función.\nEjemplo: *!antilink on* o *!antilink off*', [m.sender || m.key.participant], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ *Uso Incorrecto:*\nDebes especificar si quieres encender o apagar esta función.\nEjemplo: *!antilink on* o *!antilink off*', [m.sender || m.key.participant], { quoted: m });
         }
 
         const newValue = args[0].toLowerCase() === 'on';
@@ -23,6 +23,6 @@ module.exports = {
         const content = `🛡️ ESTADO: ${newValue ? 'ACTIVADO ✅' : 'DESACTIVADO ❌'}\n\n${newValue ? '⚠️ Los usuarios que envíen enlaces serán expulsados.' : 'Ahora se pueden enviar enlaces en el grupo.'}`;
         const text = style.createCard('Anti-Enlaces', content, 'Seguridad del Bot');
 
-        await professionalResponse(sock, chat, text, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, text, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

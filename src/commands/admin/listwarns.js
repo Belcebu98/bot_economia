@@ -15,7 +15,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || (m.key.fromMe ? sock.user.id : null);
 
         if (!isAdmin(participants, sender) && !isOwner(sender)) {
-            return professionalResponse(sock, chat, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '❌ Solo los *Administradores* u *Owners* pueden ver la lista.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const dbConfig = getGroupConfig(chat);
@@ -38,7 +38,7 @@ module.exports = {
         userList.sort((a, b) => b.count - a.count);
 
         if (userList.length === 0) {
-            return professionalResponse(sock, chat, '✅ No hay usuarios con advertencias en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '✅ No hay usuarios con advertencias en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const medals = ['🥇', '🥈', '🥉', '🏅', '🎖️'];
@@ -53,6 +53,6 @@ module.exports = {
         const listText = lines.join('\n');
         const text = style.createCard('Lista de Advertencias', listText, '🛡️ Sistema de seguridad activo');
 
-        await professionalResponse(sock, chat, text, mentions, { quoted: m });
+        await professionalResponse(sock, m, text, mentions, { quoted: m });
     }
 };

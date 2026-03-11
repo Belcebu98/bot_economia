@@ -67,6 +67,6 @@ module.exports = {
             }
         );
 
-        professionalResponse(sock, chat, finalMsg, [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, finalMsg, [realSender], { quoted: m }).catch(() => { });
     }
 };

@@ -230,15 +230,23 @@ const User = {
                 let merged;
 
                 if (userByLid && userByJid && userByLid.jid && userByJid.jid && userByLid.jid !== userByJid.jid) {
+                    // IMPORTANTE: No sobrescribir el JID real (número@s.whatsapp.net) con un LID malformado
+                    // El JID real siempre tiene más de 6 dígitos antes de @s.whatsapp.net
+                    // Los LID malformados tienen 6 dígitos o menos
+                    const validJidIsLidMalformed = validJid && /^[0-9]{1,6}@s\.whatsapp\.net$/.test(validJid);
+
+                    // Determinar el JID final: usar el JID real del usuario, no el LID malformado
+                    const finalJid = validJidIsLidMalformed ? userByJid.jid : validJid;
+
                     const mergedWallet = (userByLid.wallet || 0) + (userByJid.wallet || 0);
                     const mergedBank = (userByLid.bank || 0) + (userByJid.bank || 0);
                     const mergedGems = (userByLid.gems || 0) + (userByJid.gems || 0);
                     const mergedCountMsg = (userByLid.countMsg || 0) + (userByJid.countMsg || 0);
                     const mergedLastMsg = Math.max(userByLid.lastMsg || 0, userByJid.lastMsg || 0);
 
-                    logger.info(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${validJid} | wallet ${userByLid.wallet || 0}+${userByJid.wallet || 0}=${mergedWallet} bank ${userByLid.bank || 0}+${userByJid.bank || 0}=${mergedBank} gems ${userByLid.gems || 0}+${userByJid.gems || 0}=${mergedGems}`);
+                    logger.info(`[User] Fusión de duplicados: ${userByLid.jid} + ${userByJid.jid} → ${finalJid} | wallet ${userByLid.wallet || 0}+${userByJid.wallet || 0}=${mergedWallet} bank ${userByLid.bank || 0}+${userByJid.bank || 0}=${mergedBank} gems ${userByLid.gems || 0}+${userByJid.gems || 0}=${mergedGems}`);
                     merged = {
-                        jid: validJid,
+                        jid: finalJid,
                         lid: validLid,
                         name: sanitizedData.name || userByJid.name || userByLid.name || 'Usuario',
                         wallet: mergedWallet,
@@ -270,9 +278,13 @@ const User = {
                     }
                     db.prepare('DELETE FROM users_v2 WHERE jid = ?').run(userByLid.jid);
                 } else if (userByLid) {
+                    // IMPORTANTE: No sobrescribir JID real con LID malformado
+                    const validJidIsLidMalformed = validJid && /^[0-9]{1,6}@s\.whatsapp\.net$/.test(validJid);
+                    const finalJid = validJidIsLidMalformed ? userByLid.jid : (validJid || userByLid.jid);
+
                     merged = {
                         ...userByLid,
-                        jid: validJid || userByLid.jid,
+                        jid: finalJid,
                         lid: validLid,
                         name: sanitizedData.name || userByLid.name,
                         wallet: Math.max(0, userByLid.wallet || 0),

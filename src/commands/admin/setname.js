@@ -14,8 +14,8 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         const newName = args.join(' ');
-        if (!newName) return professionalResponse(sock, chat, '⚠️ Indica el nuevo nombre para el grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
-        if (newName.length > 100) return professionalResponse(sock, chat, '⚠️ El nombre no puede superar 100 caracteres.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!newName) return professionalResponse(sock, m, '⚠️ Indica el nuevo nombre para el grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (newName.length > 100) return professionalResponse(sock, m, '⚠️ El nombre no puede superar 100 caracteres.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         try {
             await sock.groupUpdateSubject(chat, newName);
@@ -25,9 +25,9 @@ module.exports = {
             await updateGroupConfig(chat, { name: newName });
 
             const text = style.createCard('Nombre Actualizado', `✅ El grupo ahora se llama:\n*${newName}*`, 'Identidad del Grupo');
-            await professionalResponse(sock, chat, text);
+            await professionalResponse(sock, m, text);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude cambiar el nombre. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '❌ Error: No pude cambiar el nombre. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

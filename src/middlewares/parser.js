@@ -159,7 +159,7 @@ async function serializeMessage(sock, m) {
     m.user = userGlobal; // Perfil global directo en el mensaje (db.users)
 
     m.reply = async (text, mentions = [], options = {}) => {
-        return await professionalResponse(sock, chat, text, mentions, { quoted: m, ...options });
+        return await professionalResponse(sock, m, text, mentions, { quoted: m, ...options });
     };
 
     m.isSerialized = true;

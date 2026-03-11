@@ -51,6 +51,6 @@ module.exports = {
             `✯ Weekly ${formatCD('lastWeekly', 10080)}`;
 
         const body = `${financialStatus}\n────────────────────\n${cooldownsStatus}`;
-        professionalResponse(sock, chat, style.createCard('*Estado financiero de* ' + getDisplayNumber(realSender, participants), body), [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, style.createCard('*Estado financiero de* ' + getDisplayNumber(realSender, participants), body), [realSender], { quoted: m }).catch(() => { });
     }
 };

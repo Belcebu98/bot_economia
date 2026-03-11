@@ -23,7 +23,7 @@ module.exports = {
         const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
 
         let victim = getTarget(m, args);
-        if ((!hasExplicitTarget && !m.isOwner) || !victim || victim === chat) return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para degradarlo.\nEjemplo: `.demote @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if ((!hasExplicitTarget && !m.isOwner) || !victim || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para degradarlo.\nEjemplo: `.demote @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (PN JID priorizado) ---
         const { resolveIdentity } = require('../../utils/group');
@@ -31,7 +31,7 @@ module.exports = {
 
         // Protección: no puedes degradarte a ti mismo
         if (getCleanNumber(realVictim) === getCleanNumber(sender) && !m.isOwner) {
-            return professionalResponse(sock, chat, '⚠️ No puedes degradarte a ti mismo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ No puedes degradarte a ti mismo.', [sender], { quoted: m });
         }
 
         // Protección: validar si realmente es admin REAL (no mirar si es Owner del bot)
@@ -39,7 +39,7 @@ module.exports = {
         const isActuallyAdmin = victimData && (victimData.admin === 'admin' || victimData.admin === 'superadmin');
 
         if (!isActuallyAdmin) {
-            return professionalResponse(sock, chat, `⚠️ ${getDisplayNumber(realVictim, participants)} no es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
+            return professionalResponse(sock, m, `⚠️ ${getDisplayNumber(realVictim, participants)} no es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
         }
 
 
@@ -47,9 +47,9 @@ module.exports = {
             await sock.groupParticipantsUpdate(chat, [realVictim], 'demote');
             invalidateMetadataCache(chat);
             const text = style.createCard('Cargo Removido', `✅ ${getDisplayNumber(realVictim, participants)} ya no es Administrador.`, 'Actualización de Rango');
-            await professionalResponse(sock, chat, text, [victim, realVictim, sender]);
+            await professionalResponse(sock, m, text, [victim, realVictim, sender]);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ No pude quitar el admin. Asegúrate de que **el bot es Administrador** en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '❌ No pude quitar el admin. Asegúrate de que **el bot es Administrador** en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

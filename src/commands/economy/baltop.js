@@ -25,7 +25,7 @@ module.exports = {
         // 1. Obtener filtro de participantes si es por grupo
         if (!isGlobal) {
             if (!metadata) {
-                return professionalResponse(sock, chat, '♢ No se pudo obtener la lista de miembros del grupo. Prueba de nuevo en unos segundos.', [sender], { quoted: m });
+                return professionalResponse(sock, m, '♢ No se pudo obtener la lista de miembros del grupo. Prueba de nuevo en unos segundos.', [sender], { quoted: m });
             }
             pFilter = (metadata.participants || []).map(p => p.id || p.jid || p.lid).filter(Boolean);
         }
@@ -35,7 +35,7 @@ module.exports = {
         const topUsers = getTop(10, pFilter);
 
         if (!topUsers || topUsers.length === 0) {
-            return professionalResponse(sock, chat, '♢ No hay datos suficientes para el ranking.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ No hay datos suficientes para el ranking.', [sender], { quoted: m });
         }
 
         // 3. Construir el ranking visual
@@ -127,6 +127,6 @@ module.exports = {
         }
 
         const card = style.createCard(`Usuarios más ricos`, b);
-        await professionalResponse(sock, chat, card, mentionsList, { quoted: m });
+        await professionalResponse(sock, m, card, mentionsList, { quoted: m });
     }
 };

@@ -48,6 +48,6 @@ module.exports = {
             `🗑️ *Borrados:* ${removed} (datos corruptos)\n\n` +
             `✨ He sincronizado los IDs con los participantes actuales del grupo para que las menciones funcionen correctamente.`;
 
-        await professionalResponse(sock, chat, style.createCard('Limpieza de Sistema', content), [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, style.createCard('Limpieza de Sistema', content), [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

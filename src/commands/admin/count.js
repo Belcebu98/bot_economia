@@ -14,7 +14,7 @@ module.exports = {
         const stats = getGroupStats(chat, 7); // Últimos 7 días
 
         if (!stats || stats.length === 0) {
-            return professionalResponse(sock, chat, '📊 Todavía no hay datos registrados para este grupo. ¡Empieza a escribir!', [m.sender], { quoted: m });
+            return professionalResponse(sock, m, '📊 Todavía no hay datos registrados para este grupo. ¡Empieza a escribir!', [m.sender], { quoted: m });
         }
 
         const daysNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -36,6 +36,6 @@ module.exports = {
         const body = lines.join('\n');
         const card = style.createCard('ESTADÍSTICAS DEL GRUPO', body);
 
-        professionalResponse(sock, chat, card, [m.sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, card, [m.sender], { quoted: m }).catch(() => { });
     }
 };

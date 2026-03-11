@@ -105,6 +105,6 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
         const text = style.createCard(title, content, 'Detector Arcoíris');
 
-        await professionalResponse(sock, chat, text, [victim, realVictim, sender], { quoted: m });
+        await professionalResponse(sock, m, text, [victim, realVictim, sender], { quoted: m });
     }
 };

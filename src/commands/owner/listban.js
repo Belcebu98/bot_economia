@@ -30,6 +30,6 @@ module.exports = {
         if (mentions.length > 50) mentions = mentions.slice(0, 50);
 
         const text = style.createCard(title, content, 'Estos usuarios no pueden usar ningún comando del bot.');
-        await professionalResponse(sock, chat, text, mentions, { quoted: m });
+        await professionalResponse(sock, m, text, mentions, { quoted: m });
     }
 };

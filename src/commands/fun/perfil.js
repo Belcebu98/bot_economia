@@ -19,7 +19,7 @@ module.exports = {
 
         const user = getUserFresh(victimClean);
         if (!user) {
-            return professionalResponse(sock, chat, '❌ Usuario no encontrado en la base de datos.', [victimJid], { quoted: m });
+            return professionalResponse(sock, m, '❌ Usuario no encontrado en la base de datos.', [victimJid], { quoted: m });
         }
 
         const displayName = getDisplayNumber(victimJid, participants);
@@ -75,6 +75,6 @@ module.exports = {
         res += `━━━━━━━━━━━━━━━━━━━━━\n`;
 
         const text = style.createCard('📋 Perfil de Usuario', res);
-        await professionalResponse(sock, chat, text, [victimJid], { quoted: m });
+        await professionalResponse(sock, m, text, [victimJid], { quoted: m });
     }
 };

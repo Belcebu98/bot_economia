@@ -13,7 +13,7 @@ module.exports = {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
 
-        await professionalResponse(sock, chat, '👋 Adiós a todos, me retiro del grupo por orden de mi dueño.');
+        await professionalResponse(sock, m, '👋 Adiós a todos, me retiro del grupo por orden de mi dueño.');
 
         try {
             await sock.groupLeave(chat);

@@ -119,7 +119,7 @@ module.exports = async (sock, m) => {
                 if (rule) {
                     sock.sendMessage(chat, { delete: m.key }).catch(() => { });
                     sock.groupParticipantsUpdate(chat, [sender], 'remove').catch(() => { });
-                    professionalResponse(sock, chat, `🚫 *${rule}*\n👤 ${getDisplayNumber(sender, participants)} expulsado.`, [sender]).catch(() => { });
+                    professionalResponse(sock, m, `🚫 *${rule}*\n👤 ${getDisplayNumber(sender, participants)} expulsado.`, [sender]).catch(() => { });
                     return true;
                 }
             }

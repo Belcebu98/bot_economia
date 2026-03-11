@@ -25,7 +25,7 @@ module.exports = {
         const potentialPartners = participants.filter(p => getCleanNumber(p.id || p.jid || p.lid) !== cleanA);
 
         if (potentialPartners.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ No hay nadie más en el grupo para realizar el emparejamiento.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ No hay nadie más en el grupo para realizar el emparejamiento.', [sender], { quoted: m });
         }
 
         // 3. Elegir pareja aleatoria
@@ -33,7 +33,7 @@ module.exports = {
         const subjectB = partnerObj.id || partnerObj.jid || partnerObj.lid;
 
         if (!subjectB) {
-            return professionalResponse(sock, chat, '⚠️ Error al seleccionar pareja. Intenta de nuevo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ Error al seleccionar pareja. Intenta de nuevo.', [sender], { quoted: m });
         }
 
         const percentage = Math.floor(Math.random() * 101);
@@ -57,7 +57,7 @@ module.exports = {
 
         const text = style.createCard('Nuevos Enamorados', content, '¡El amor está en el aire!');
 
-        await professionalResponse(sock, chat, text, [subjectA, subjectB, sender], { quoted: m });
+        await professionalResponse(sock, m, text, [subjectA, subjectB, sender], { quoted: m });
         // Reacción romántica
         await sock.sendMessage(chat, { react: { text: '💖', key: m.key } });
     }

@@ -19,9 +19,9 @@ module.exports = {
 
         const quotedMsg = m.message?.extendedTextMessage?.contextInfo?.quotedMessage || null;
         const imageMessage = quotedMsg?.imageMessage || m.message?.imageMessage || null;
-        if (!imageMessage) return professionalResponse(sock, chat, '⚠️ Responde a una imagen para cambiar la foto.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!imageMessage) return professionalResponse(sock, m, '⚠️ Responde a una imagen para cambiar la foto.', [m.sender || m.key.participant || m.participant], { quoted: m });
         if (imageMessage.fileLength && Number(imageMessage.fileLength) > 10 * 1024 * 1024) {
-            return professionalResponse(sock, chat, '⚠️ La imagen es demasiado grande. Máximo 10MB.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ La imagen es demasiado grande. Máximo 10MB.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         try {
@@ -31,9 +31,9 @@ module.exports = {
 
             await sock.updateProfilePicture(chat, buffer);
             const text = style.createCard('Avatar Actualizado', `✅ La foto del grupo ha sido renovada con éxito.`, 'Estética del Grupo');
-            await professionalResponse(sock, chat, text);
+            await professionalResponse(sock, m, text);
         } catch (e) {
-            await professionalResponse(sock, chat, '❌ Error: No pude cambiar la foto. Revisa mis permisos.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '❌ Error: No pude cambiar la foto. Revisa mis permisos.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

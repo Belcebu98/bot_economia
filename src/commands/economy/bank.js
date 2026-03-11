@@ -21,7 +21,7 @@ module.exports = {
         const userProfile = getUser(victimNum);
 
         if (!userProfile) {
-            return professionalResponse(sock, chat, '♢ Usuario no registrado en la base de datos.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Usuario no registrado en la base de datos.', [sender], { quoted: m });
         }
 
         const economy = userProfile.economy || { wallet: 0, bank: 0 };
@@ -33,6 +33,6 @@ module.exports = {
 
         const card = style.createCard(`*Cuenta de* ${displayName}`, text);
 
-        professionalResponse(sock, chat, card, [realVictim, realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, m, card, [realVictim, realSender], { quoted: m }).catch(() => { });
     }
 };

@@ -16,7 +16,7 @@ module.exports = {
 
         // Verificar que sea Supreme Owner
         if (!isSupremeOwner(sender)) {
-            return professionalResponse(sock, chat, '🔒 Solo el Supreme Owner puede usar este comando.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '🔒 Solo el Supreme Owner puede usar este comando.', [sender], { quoted: m });
         }
 
         const subcommand = args[0]?.toLowerCase();
@@ -65,7 +65,7 @@ module.exports = {
                 text += `\n💡 Usa: *!fixusers mapear* para arreglarlo`;
 
                 db.close();
-                return professionalResponse(sock, chat, text, [sender], { quoted: m });
+                return professionalResponse(sock, m, text, [sender], { quoted: m });
 
             } else if (subcommand === 'mapear' || subcommand === 'fix') {
                 // MAPEAR: Resolver LIDs a JIDs usando jidMap
@@ -124,7 +124,7 @@ module.exports = {
                 await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
                 logger.info(`[fixusers] Mapeo: ${mapped} usuarios arreglados, ${noResolved} sin resolver`);
 
-                return professionalResponse(sock, chat, text, [sender], { quoted: m });
+                return professionalResponse(sock, m, text, [sender], { quoted: m });
 
             } else if (subcommand === 'stats') {
                 // ESTADÍSTICAS
@@ -146,7 +146,7 @@ module.exports = {
                 text += `🗺️  Con LID: ${dist.con_lid}\n\n`;
                 text += `Progress: ${Math.round((dist.con_jid / dist.total) * 100)}% completado`;
 
-                return professionalResponse(sock, chat, text, [sender], { quoted: m });
+                return professionalResponse(sock, m, text, [sender], { quoted: m });
 
             } else {
                 // AYUDA
@@ -157,12 +157,12 @@ module.exports = {
                 text += `  • *!fixusers stats* - Ver estadísticas\n\n`;
                 text += `📌 Esto resuelve usuarios LID a su verdadero JID (@s.whatsapp.net)`;
 
-                return professionalResponse(sock, chat, text, [sender], { quoted: m });
+                return professionalResponse(sock, m, text, [sender], { quoted: m });
             }
 
         } catch (e) {
             logger.error(`[fixusers] Error: ${e.message}`);
-            return professionalResponse(sock, chat, `❌ Error: ${e.message}`, [sender], { quoted: m });
+            return professionalResponse(sock, m, `❌ Error: ${e.message}`, [sender], { quoted: m });
         }
     }
 };

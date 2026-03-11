@@ -25,7 +25,7 @@ module.exports = {
                 target1 = sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a dos personas para ver su amor.', [sender], { quoted: m });
+                return professionalResponse(sock, m, '⚠️ Menciona a dos personas para ver su amor.', [sender], { quoted: m });
             }
         }
 
@@ -75,6 +75,6 @@ module.exports = {
         const content = `👤 ${getDisplayNumber(target1, participants)}\n 💞\n👤 ${getDisplayNumber(target2, participants)}\n\n📊 RESULTADO: ${percentage}% ${heart}\n\n📝 ${comment}`;
         const text = style.createCard('Compatibilidad Amor', content, 'Oráculo del Amor');
 
-        await professionalResponse(sock, chat, text, [target1, target2], { quoted: m });
+        await professionalResponse(sock, m, text, [target1, target2], { quoted: m });
     }
 };

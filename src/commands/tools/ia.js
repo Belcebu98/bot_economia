@@ -27,7 +27,7 @@ module.exports = {
                 const prompt = args.join(' ') || (imageMsg ? "Describe esta imagen en detalle." : "");
 
                 if (!prompt && !imageMsg) {
-                    return professionalResponse(sock, chat, '🤖 *¿En qué puedo ayudarte?*\nEscribe un texto o pide una imagen. Ej: *!ia dibuja un gato*', [realSender], { quoted: m });
+                    return professionalResponse(sock, m, '🤖 *¿En qué puedo ayudarte?*\nEscribe un texto o pide una imagen. Ej: *!ia dibuja un gato*', [realSender], { quoted: m });
                 }
 
                 await sock.sendMessage(chat, { react: { text: '🧠', key: m.key } });
@@ -39,7 +39,7 @@ module.exports = {
 
                 if (isImageRequest && !imageMsg) {
                     const buffer = await generateImage(prompt);
-                    await professionalResponse(sock, chat, `✨ *Imagen generada para:* ${getDisplayNumber(realSender, participants)}`, [realSender], {
+                    await professionalResponse(sock, m, `✨ *Imagen generada para:* ${getDisplayNumber(realSender, participants)}`, [realSender], {
                         attachment: { image: buffer },
                         quoted: m
                     });
@@ -58,7 +58,7 @@ module.exports = {
 
                 // 4. Renderizado y envío
                 const text = style.section('Asistente Virtual', iaResponse);
-                await professionalResponse(sock, chat, text, [realSender], { quoted: m });
+                await professionalResponse(sock, m, text, [realSender], { quoted: m });
                 await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
             } catch (error) {
@@ -71,7 +71,7 @@ module.exports = {
                     errorMsg = '❌ *Error de Clave:* Tu API Key ha sido desactivada por seguridad (posible filtración). Por favor, genera una nueva en Google AI Studio.';
                 }
 
-                professionalResponse(sock, chat, errorMsg, [realSender], { quoted: m });
+                professionalResponse(sock, m, errorMsg, [realSender], { quoted: m });
             }
         });
     }

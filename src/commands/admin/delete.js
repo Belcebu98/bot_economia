@@ -10,7 +10,7 @@ module.exports = {
         const chat = m.key.remoteJid;
 
         const ctx = m.message?.extendedTextMessage?.contextInfo;
-        if (!ctx?.stanzaId) return professionalResponse(sock, chat, '⚠️ Responde al mensaje que quieres borrar.', [m.sender || m.key.participant], { quoted: m });
+        if (!ctx?.stanzaId) return professionalResponse(sock, m, '⚠️ Responde al mensaje que quieres borrar.', [m.sender || m.key.participant], { quoted: m });
 
         try {
             await sock.sendMessage(chat, {
@@ -22,7 +22,7 @@ module.exports = {
                 }
             });
         } catch (e) {
-            await professionalResponse(sock, chat, `❌ No pude borrar: ${e.message}`, [m.sender || m.key.participant], { quoted: m });
+            await professionalResponse(sock, m, `❌ No pude borrar: ${e.message}`, [m.sender || m.key.participant], { quoted: m });
         }
     }
 };

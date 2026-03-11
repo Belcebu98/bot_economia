@@ -109,6 +109,6 @@ module.exports = {
         const content = `👤 USUARIO: ${getDisplayNumber(victim, participants)}\n📊 NIVEL: ${percentage}%\n📝 VEREDICTO: ${result}`;
         const text = style.createCard(title, content, isMasculine ? '¿Unas carreritas en el parking?' : '¿Te vienes al reservado de la Fabrik?');
 
-        await professionalResponse(sock, chat, text, [victim], { quoted: m });
+        await professionalResponse(sock, m, text, [victim], { quoted: m });
     }
 };

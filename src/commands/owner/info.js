@@ -17,7 +17,7 @@ module.exports = {
         const targetNumber = getCleanNumber(realJid);
 
         if (!targetNumber) {
-            return professionalResponse(sock, chat, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         // 3. Obtener Datos Globales y Locales (FRESH desde SQLite)
@@ -70,6 +70,6 @@ module.exports = {
 
         const text = style.createCard('Expediente de Usuario', content, 'Motor de Datos SQLite Ultra-Fast');
 
-        await professionalResponse(sock, chat, text, [targetJid, realJid], { quoted: m });
+        await professionalResponse(sock, m, text, [targetJid, realJid], { quoted: m });
     }
 };

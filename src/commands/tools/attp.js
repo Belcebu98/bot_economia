@@ -19,7 +19,7 @@ module.exports = {
     const participants = metadata?.participants || [];
     const realSender = resolveIdentity(sender, participants);
 
-    if (!args[0]) return professionalResponse(sock, chat, '⚠️ Escribe el texto para el sticker artístico: *!attp Bitcoin Gold*', [realSender], { quoted: m });
+    if (!args[0]) return professionalResponse(sock, m, '⚠️ Escribe el texto para el sticker artístico: *!attp Bitcoin Gold*', [realSender], { quoted: m });
 
     let text = args.join(' ');
     await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
@@ -48,7 +48,7 @@ module.exports = {
       });
 
       await sock.sendMessage(chat, { sticker: fs.readFileSync(outputPath) }, { quoted: m });
-      await professionalResponse(sock, chat, `✨ *Sticker artístico para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
+      await professionalResponse(sock, m, `✨ *Sticker artístico para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
       await sock.sendMessage(chat, { react: { text: '🎨', key: m.key } });
 
     } catch (e) {
@@ -68,13 +68,13 @@ module.exports = {
         });
 
         await sock.sendMessage(chat, { sticker: fs.readFileSync(outputPath) }, { quoted: m });
-        await professionalResponse(sock, chat, `✨ *Sticker (MemeGen) para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
+        await professionalResponse(sock, m, `✨ *Sticker (MemeGen) para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
         await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
       } catch (err2) {
         logger.error(`[ATTP Error]: ${err2.message}`);
         await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-        professionalResponse(sock, chat, '❌ Error crítico generando sticker.', [realSender], { quoted: m });
+        professionalResponse(sock, m, '❌ Error crítico generando sticker.', [realSender], { quoted: m });
       }
     } finally {
       // Limpieza de archivos temporales

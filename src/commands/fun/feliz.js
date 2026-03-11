@@ -22,6 +22,6 @@ module.exports = {
 
 
 
-        await professionalResponse(sock, chat, actionText, [sender], { quoted: m });
+        await professionalResponse(sock, m, actionText, [sender], { quoted: m });
     }
 };

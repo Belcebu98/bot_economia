@@ -23,6 +23,6 @@ module.exports = {
         const content = `> LATENCIA: ${latency}ms\n> UPTIME: ${uptimeStr}\n> HORA: ${time}`;
         const text = style.createCard('PONG', content, 'Bot activo y estable');
 
-        await professionalResponse(sock, m.key.remoteJid, text, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, text, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

@@ -25,7 +25,7 @@ module.exports = {
                 target1 = sender;
                 target2 = target;
             } else {
-                return professionalResponse(sock, chat, '⚠️ Menciona a la persona de la que te quieres divorciar o a los dos implicados.', [sender], { quoted: m });
+                return professionalResponse(sock, m, '⚠️ Menciona a la persona de la que te quieres divorciar o a los dos implicados.', [sender], { quoted: m });
             }
         }
 
@@ -39,7 +39,7 @@ module.exports = {
 
 
 
-        await professionalResponse(sock, chat, text, [target1, target2], {
+        await professionalResponse(sock, m, text, [target1, target2], {
             quoted: m
         });
     }

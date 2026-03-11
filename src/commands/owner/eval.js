@@ -39,7 +39,7 @@ module.exports = {
 • .eval getUser('5491234567').countMsg - Mensajes del user
 • .eval deleteUser('5491234567') - Borrar usuario de DB/RAM
 `;
-            return professionalResponse(sock, m.key.remoteJid, examples, [m.sender], { quoted: m });
+            return professionalResponse(sock, m, examples, [m.sender], { quoted: m });
         }
 
         const chat = m.key.remoteJid;
@@ -60,7 +60,7 @@ module.exports = {
         const matched = DANGEROUS_PATTERNS.find(rx => rx.test(code));
         if (matched) {
             logger.warn(`[EVAL BLOCKED] Owner: ${m.sender} | Pattern blocked | Code: ${code.substring(0, 80)}`);
-            return professionalResponse(sock, chat, '🚫 *Comando bloqueado*\nEse patrón de código está restringido por seguridad.', [m.sender], { quoted: m });
+            return professionalResponse(sock, m, '🚫 *Comando bloqueado*\nEse patrón de código está restringido por seguridad.', [m.sender], { quoted: m });
         }
 
         // Auditoría de seguridad

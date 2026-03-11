@@ -54,11 +54,12 @@ function main() {
             const num = user.jid.split('@')[0];
 
             // Buscar un perfil que tenga ese número en el LID
+            // IMPORTANTE: El LID es del formato numero@lid, no numero@s.whatsapp.net
             const lidProfile = db.prepare(`
                 SELECT jid, lid, name, wallet, bank 
                 FROM users_v2 
-                WHERE lid LIKE ? OR lid LIKE ?
-            `).get(`%${num}%@lid`, `%${num}@s.whatsapp.net`);
+                WHERE lid LIKE ?
+            `).get(`%${num}@lid`);
 
             if (lidProfile) {
                 console.log(`\n📌 Vinculando:`);
@@ -69,28 +70,40 @@ function main() {
                 if (lidProfile.wallet > 0 || lidProfile.bank > 0) {
                     const newWallet = (user.wallet || 0) + (lidProfile.wallet || 0);
                     const newBank = (user.bank || 0) + (lidProfile.bank || 0);
+                    const newGems = (user.gems || 0) + (lidProfile.gems || 0);
 
                     // Actualizar perfil principal con el dinero combinado
+                    // IMPORTANTE: Mantener el JID original (número@s.whatsapp.net), NO reemplazar con LID
                     db.prepare(`
                         UPDATE users_v2 
-                        SET wallet = ?, bank = ?, lid = ?
+                        SET wallet = ?, bank = ?, gems = ?, lid = ?
                         WHERE jid = ?
-                    `).run(newWallet, newBank, lidProfile.lid, user.jid);
+                    `).run(newWallet, newBank, newGems, lidProfile.lid, user.jid);
 
-                    // Eliminar el perfil del LID
-                    db.prepare(`DELETE FROM users_v2 WHERE lid = ?`).run(lidProfile.lid);
+                    // NO eliminar el perfil del LID - en su lugar, actualizar su JID al JID correcto
+                    // Esto evita duplicados y mantiene los datos vinculados
+                    db.prepare(`
+                        UPDATE users_v2 
+                        SET jid = ?
+                        WHERE lid = ?
+                    `).run(user.jid, lidProfile.lid);
 
-                    console.log(`   ➜ Transferido: wallet=${newWallet}, bank=${newBank}, lid=${lidProfile.lid}`);
+                    console.log(`   ➜ Transferido: wallet=${newWallet}, bank=${newBank}, gems=${newGems}, lid=${lidProfile.lid}`);
                 } else {
-                    // Solo actualizar el LID
+                    // Solo actualizar el LID del perfil principal
+                    // NO eliminar el perfil vacío del LID - actualizar su JID para evitar duplicados
                     db.prepare(`
                         UPDATE users_v2 
                         SET lid = ?
                         WHERE jid = ?
                     `).run(lidProfile.lid, user.jid);
 
-                    // Eliminar el perfil vacío del LID
-                    db.prepare(`DELETE FROM users_v2 WHERE lid = ?`).run(lidProfile.lid);
+                    // Actualizar el JID del perfil del LID para que apunte al JID correcto
+                    db.prepare(`
+                        UPDATE users_v2 
+                        SET jid = ?
+                        WHERE lid = ?
+                    `).run(user.jid, lidProfile.lid);
 
                     console.log(`   ➜ Vinculado lid=${lidProfile.lid}`);
                 }
