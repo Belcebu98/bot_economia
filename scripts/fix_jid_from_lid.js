@@ -20,7 +20,7 @@ function main() {
 
     console.log(`📊 Usuarios con JID en formato LID (@lid): ${usersWithLidJid.length}`);
 
-    // Obtener el jidMap de la tabla data (no settings)
+    // Obtener el jidMap de la tabla data
     let jidMap = {};
     try {
         const rowMap = db.prepare(`SELECT content FROM data WHERE section = ?`).get('jidMap');
@@ -42,7 +42,7 @@ function main() {
 
     let corrected = 0;
     let deleted = 0;
-    let errors = [];
+    let skipped = 0;
 
     // Procesar cada usuario con JID en formato LID
     for (const user of usersWithLidJid) {
@@ -65,7 +65,7 @@ function main() {
             }
         }
 
-        // 3. Buscar inverso en jidMap (buscar si algún LID mapea a este)
+        // 3. Buscar inverso en jidMap
         if (!correctJid) {
             for (const [key, value] of Object.entries(jidMap)) {
                 if (key.includes(lidNumber) && value.includes('@s.whatsapp.net')) {
@@ -81,30 +81,34 @@ function main() {
             console.log(`   Después: ${correctJid}`);
 
             // Verificar si ya existe un usuario con el JID correcto
-            const existing = db.prepare(`SELECT jid, countMsg FROM users_v2 WHERE jid = ?`).get(correctJid);
+            const existing = db.prepare(`SELECT jid, countMsg, lid FROM users_v2 WHERE jid = ?`).get(correctJid);
 
             if (existing) {
+                // Merge: preservar el que tiene más mensajes
                 if (user.countMsg > existing.countMsg) {
-                    // Copiar datos y eliminar duplicado
+                    // Copiar datos al usuario existente
                     db.prepare(`
                         UPDATE users_v2 
-                        SET name = COALESCE(?, name), countMsg = ?, lid = COALESCE(?, lid)
+                        SET name = COALESCE(?, name), countMsg = ?
                         WHERE jid = ?
-                    `).run(user.name, user.countMsg, currentJid, correctJid);
+                    `).run(user.name, user.countMsg, correctJid);
+
+                    // Eliminar el usuario problemático (el que tiene @lid)
                     db.prepare(`DELETE FROM users_v2 WHERE jid = ?`).run(currentJid);
-                    console.log(`   ➕ Mergeado con existente (mayor countMsg)`);
+                    console.log(`   ➕ Mergeado con existente (mayor countMsg: ${user.countMsg} vs ${existing.countMsg})`);
                 } else {
+                    // Eliminar el usuario problemático
                     db.prepare(`DELETE FROM users_v2 WHERE jid = ?`).run(currentJid);
-                    console.log(`   ❌ Eliminado (existente tiene más mensajes)`);
+                    console.log(`   ❌ Eliminado (existente tiene más mensajes: ${existing.countMsg} vs ${user.countMsg})`);
                 }
             } else {
+                // Solo corregir el JID - NO tocar el campo lid para evitar unique constraint
                 db.prepare(`UPDATE users_v2 SET jid = ? WHERE jid = ?`).run(correctJid, currentJid);
                 console.log(`   ✓ JID corregido`);
             }
             corrected++;
         } else {
-            // No se encontró en jidMap - opción: eliminar el usuario inválido
-            // ya que no se puede resolver sin el mapeo
+            // No se encontró en jidMap - eliminar el usuario inválido
             console.log(`\n⚠️ Sin mapeo para: ${user.name || 'Unknown'} (${currentJid})`);
             console.log(`   Eliminando usuario con JID inválido...`);
 
@@ -117,6 +121,7 @@ function main() {
     console.log(`\n📊 Resumen:`);
     console.log(`   - Usuarios corregidos: ${corrected}`);
     console.log(`   - Usuarios eliminados (sin solución): ${deleted}`);
+    console.log(`   - Omitidos: ${skipped}`);
 
     db.close();
 
