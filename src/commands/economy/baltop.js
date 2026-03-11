@@ -1,5 +1,5 @@
-const { professionalResponse, getCachedMetadata, getDisplayNumber } = require('../../utils/group');
-const { resolveJid } = require('../../utils/db');
+const { professionalResponse, getCachedMetadata, getDisplayNumber, getCleanNumber } = require('../../utils/group');
+const { resolveJid, getUser } = require('../../utils/db');
 const style = require('../../utils/style');
 
 module.exports = {
@@ -49,20 +49,58 @@ module.exports = {
             const displayVal = `${totalWealth.toLocaleString()} €`;
             const pos = `${index + 1}.`;
 
-            // Identidad para el ranking - usar getDisplayNumber para manejar LIDs correctamente
-            // Validar que jid no esté en formato LID incorrecto (xxx@lid)
-            const userId = (user.jid && !user.jid.includes('@lid')) ? user.jid : (user.lid || null);
-            if (!userId) {
-                // Skip users without valid identifier
-                skippedUsers++;
-                return;
-            }
-            const mention = getDisplayNumber(userId, participantsForDisplay);
+            // Obtener el JID correcto del usuario
+            let userJid = null;
+            let userLid = null;
 
-            // Resolve to full JID for WhatsApp mentions (LIDs don't work in mentions)
-            const resolvedJid = resolveJid(userId);
-            mentionsList.push(resolvedJid || userId);
-            b += `${pos} ${mention} ➞ *${displayVal}*\n`;
+            if (user.jid && !user.jid.includes('@lid')) {
+                userJid = user.jid;
+            } else if (user.lid) {
+                userLid = user.lid;
+            }
+
+            // Si tenemos JID, usarlo directamente
+            if (userJid) {
+                // Resolver a JID completo si es necesario
+                const resolved = resolveJid(userJid);
+                const finalJid = resolved || userJid;
+
+                // Obtener nombre para mostrar
+                const displayName = getDisplayNumber(finalJid, participantsForDisplay);
+                const cleanNum = getCleanNumber(finalJid);
+                const mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : displayName;
+
+                mentionsList.push(finalJid);
+                b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
+            }
+            // Si solo tenemos LID, intentar resolver
+            else if (userLid) {
+                // Buscar en participantes del grupo
+                let resolvedJid = null;
+                if (!isGlobal && metadata?.participants) {
+                    const p = metadata.participants.find(x => x.lid === userLid || x.id === userLid);
+                    if (p?.id) resolvedJid = p.id;
+                }
+
+                // Si no se encontró en participantes, buscar en DB
+                if (!resolvedJid) {
+                    const dbUser = getUser(userLid);
+                    if (dbUser?.jid && !dbUser.jid.includes('@lid')) {
+                        resolvedJid = dbUser.jid;
+                    }
+                }
+
+                if (resolvedJid) {
+                    const cleanNum = getCleanNumber(resolvedJid);
+                    const mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : userLid.split('@')[0];
+                    mentionsList.push(resolvedJid);
+                    b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
+                } else {
+                    skippedUsers++;
+                }
+            } else {
+                skippedUsers++;
+            }
         });
 
         if (skippedUsers > 0) {

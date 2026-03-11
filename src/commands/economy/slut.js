@@ -5,7 +5,7 @@ const style = require('../../utils/style');
 const { executeTransactionSafe } = require('../../utils/economy');
 
 const ESCENARIOS = [
-    "Te pusiste una falda corta y saliste a la esquina. Ganaste {M} €",
+    "Te pusiste una falda corta y saliste a la esquina. Ganaste *{M}€*",
     "Un empresario te pagó *{M}€* por una 'reunión privada'.",
     "Hiciste un directo en Twitch con escote y te donaron *{M}€*",
     "Vendiste tus calcetines usados por internet. Sacaste *{M}€*",
