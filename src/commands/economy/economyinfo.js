@@ -26,7 +26,7 @@ module.exports = {
             const last = user.cooldowns?.[key] ? new Date(user.cooldowns[key]).getTime() : 0;
             const diff = Date.now() - last;
             const cdMs = mins * 60 * 1000;
-            if (diff >= cdMs) return ' *Disponible*';
+            if (diff >= cdMs) return ' *Disponible.*';
 
             const remaining = cdMs - diff;
             const h = Math.floor(remaining / 3600000);
