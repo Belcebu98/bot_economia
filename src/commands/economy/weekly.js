@@ -28,7 +28,7 @@ module.exports = {
         const userNum = getCleanNumber(realSender);
         const userProfile = getUser(userNum);
 
-        if (!userProfile) return professionalResponse(sock, chat, '⚠️ Registrando tu cuenta, por favor envía otro mensaje primero.', [realSender], { quoted: m });
+        if (!userProfile) return professionalResponse(sock, chat, '♢ Registrando tu cuenta, por favor envía otro mensaje primero.', [realSender], { quoted: m });
 
         const finalMsg = await economyCommand(
             sock, m, chat,
@@ -38,10 +38,10 @@ module.exports = {
             (result) => {
                 const { coins, streak } = result;
 
-                let b = `✯ Recompensa: +${coins.toLocaleString()} €\n`;
-                b += `✯ Racha: ${streak} semanas`;
+                let b = `✯ Recompensa: +*${coins.toLocaleString()}€*\n`;
+                b += `✯ Racha: *${streak} semanas*`;
 
-                return style.createCard(`S E M A N A L`, b);
+                return style.createCard(`Recompensa semanal`, b);
             },
             async (userObj) => {
                 const now = Date.now();

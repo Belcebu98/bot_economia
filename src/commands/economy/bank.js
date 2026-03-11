@@ -21,14 +21,15 @@ module.exports = {
         const userProfile = getUser(victimNum);
 
         if (!userProfile) {
-            return professionalResponse(sock, chat, '❌ Usuario no registrado en la base de datos.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '♢ Usuario no registrado en la base de datos.', [sender], { quoted: m });
         }
 
         const economy = userProfile.economy || { wallet: 0, bank: 0 };
         const displayName = getDisplayNumber(realVictim, participants);
 
-        let text = `✯ Billetera: ${economy.wallet.toLocaleString()} €\n`;
-        text += `✯ Banco: ${economy.bank.toLocaleString()} €`;
+        let text = `✯ Billetera: *${economy.wallet.toLocaleString()}€*\n`;
+        text += `✯ Banco: *${economy.bank.toLocaleString()}€*\n`;
+        text += `✯ Total: *${(economy.wallet + economy.bank).toLocaleString()}€*`;
 
         const card = style.createCard(`Cuenta de ${displayName}`, text);
 

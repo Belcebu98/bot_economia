@@ -6,13 +6,13 @@ const { executeTransactionSafe } = require('../../utils/economy');
 
 const ESCENARIOS = [
     "Te pusiste una falda corta y saliste a la esquina. Ganaste {M} €",
-    "Un empresario te pagó {M} € por una 'reunión privada'.",
-    "Hiciste un directo en Twitch con escote y te donaron {M} €",
-    "Vendiste tus calcetines usados por internet. Sacaste {M} €",
-    "Acompañaste a un sugar daddy a cenar y te regaló {M} €",
-    "Tu OnlyFans tuvo éxito hoy. Ganaste {M} €",
-    "Bailaste en un club nocturno y las propinas sumaron {M} €",
-    "Un desconocido te envió {M} € por una foto de tus pies."
+    "Un empresario te pagó *{M}€* por una 'reunión privada'.",
+    "Hiciste un directo en Twitch con escote y te donaron *{M}€*",
+    "Vendiste tus calcetines usados por internet. Sacaste *{M}€*",
+    "Acompañaste a un sugar daddy a cenar y te regaló *{M}€*",
+    "Tu OnlyFans tuvo éxito hoy. Ganaste *{M}€*",
+    "Bailaste en un club nocturno y las propinas sumaron *{M}€*",
+    "Un desconocido te envió *{M}€* por una foto de tus pies."
 ];
 
 module.exports = {
@@ -37,9 +37,9 @@ module.exports = {
             'lastSlut',
             10, // 10 Minutos
             (result) => {
-                const { coins, frase, totalCoins } = result;
-                const b = `🍓 ${frase.replace('{M}', coins)}\n\n💳 Billetera Total: ${totalCoins.toLocaleString()} €`;
-                return style.createCard(`S L U T`, b);
+                const { coins, frase } = result;
+                const b = `✯ ${frase.replace('{M}', coins)}`;
+                return style.createCard(`Slut`, b);
             },
             async (userObj) => {
                 const coins = 15000 + Math.floor(Math.random() * 15000); // 15,000 - 30,000

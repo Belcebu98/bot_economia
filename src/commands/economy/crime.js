@@ -15,7 +15,7 @@ const CRIMES = [
 
 module.exports = {
     name: 'crime',
-    aliases: ['crimen', 'robamela', 'robar'],
+    aliases: ['crimen'],
     description: 'Comete un crimen para ganar (o perder) monedas cada 5 minutos.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
@@ -37,10 +37,9 @@ module.exports = {
             3, // 3 Minutos de cooldown
             (result) => {
                 const { fail, frase, coins, totalCoins } = result;
-                let b = fail ? `🚔 ${frase.replace('{M}', coins)}\n\n` : `🦹 ${frase.replace('{M}', coins)}\n\n`;
-                b += `💳 Billetera Total: ${totalCoins} €`;
+                let b = fail ? `✯ ${frase.replace('*{M}*', coins)}` : `✯ ${frase.replace('*{M}*', coins)}`
 
-                return style.createCard(fail ? `F R A C A S O` : `C R I M E N`, b);
+                return style.createCard(fail ? `Fracaso` : `Crimen exitoso`, b);
             },
             async (userObj) => {
                 const randomCrime = CRIMES[Math.floor(Math.random() * CRIMES.length)];

@@ -20,7 +20,7 @@ module.exports = {
         if (!isGlobal) {
             metadata = await getCachedMetadata(sock, chat);
             if (!metadata) {
-                return professionalResponse(sock, chat, '⚠️ No se pudo obtener la lista de miembros del grupo. Prueba de nuevo en unos segundos.', [sender], { quoted: m });
+                return professionalResponse(sock, chat, '♢ No se pudo obtener la lista de miembros del grupo. Prueba de nuevo en unos segundos.', [sender], { quoted: m });
             }
             pFilter = (metadata.participants || []).map(p => p.id || p.jid || p.lid).filter(Boolean);
         }
@@ -30,12 +30,12 @@ module.exports = {
         const topUsers = getTop(10, pFilter);
 
         if (!topUsers || topUsers.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ No hay datos suficientes para el ranking.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '♢ No hay datos suficientes para el ranking.', [sender], { quoted: m });
         }
 
         // 3. Construir el ranking visual
         const titleText = isGlobal ? 'MÁS RICOS (GLOBAL)' : 'MÁS RICOS DEL GRUPO';
-        let b = `💰 *${titleText}*\n\n`;
+        let b = `✯ *${titleText}*\n\n`;
 
         const mentionsList = [sender];
 
@@ -66,14 +66,10 @@ module.exports = {
         });
 
         if (skippedUsers > 0) {
-            b += `\n⚠️ ${skippedUsers} usuario(s) sin identificador válido omitido(s).\n`;
+            b += `\n♢ ${skippedUsers} usuario(s) sin identificador válido omitido(s).\n`;
         }
 
-        if (!isGlobal && isGroup) {
-            b += `\n💡 _Usa *.baltop global* para ver el ranking de todos los grupos._`;
-        }
-
-        const card = style.createCard(`🏆 R A N K I N G 🏆`, b);
+        const card = style.createCard(`Usuarios más ricos`, b);
         await professionalResponse(sock, chat, card, mentionsList, { quoted: m });
     }
 };

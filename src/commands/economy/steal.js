@@ -14,7 +14,7 @@ module.exports = {
 
         const target = getTarget(m, args);
         if (!target || target === sender || target === chat) {
-            return professionalResponse(sock, chat, '⚠️ Menciona o responde a alguien para robarle.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '♢ Menciona o responde a alguien para robarle.', [sender], { quoted: m });
         }
 
         const metadata = await getCachedMetadata(sock, chat);
@@ -29,7 +29,7 @@ module.exports = {
         const targetProfile = getUser(targetNum);
 
         if (!targetProfile || !targetProfile.economy || targetProfile.economy.wallet < 50) {
-            return professionalResponse(sock, chat, '❌ La víctima es demasiado pobre para robarle.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '♢ La víctima no tiene suficiente dinero para robarle.', [sender], { quoted: m });
         }
 
         const finalMsg = await economyCommand(
@@ -43,11 +43,11 @@ module.exports = {
                 let b = '';
                 let title = '';
                 if (success) {
-                    title = '¡ROBO EXITOSO! 🥷';
-                    b = `🥷 Has logrado robarle **${amount.toLocaleString()} €** a ${targetName}.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} €`;
+                    title = '✯ ROBO EXITOSO! ✯';
+                    b = `✯ Has logrado robarle *${amount.toLocaleString()}€* a ${targetName}.`;
                 } else {
-                    title = '¡TE ATRAPARON! 👮';
-                    b = `👮 Fuiste descubierto intentando robar a ${targetName}.\n📉 Pagaste una multa de **${amount.toLocaleString()} €**.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} €`;
+                    title = '✯ TE ATRAPARON! ✯';
+                    b = `✯ Fuiste atrapado intentando robar a ${targetName}.\n📉 Pagaste una multa de *${amount.toLocaleString()}€*.`;
                 }
 
                 return style.createCard(title, b);

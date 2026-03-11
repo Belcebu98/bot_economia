@@ -30,11 +30,11 @@ module.exports = {
             (result) => {
                 const { coins, totalCoins, streak } = result;
 
-                let b = `Recompensa: +${coins.toLocaleString()} €\n`;
-                b += `Racha: ${streak} días 🔥\n`;
-                b += `Saldo Total: ${totalCoins.toLocaleString()} €`;
+                let b = `✯ Recompensa: *+${coins.toLocaleString()}€*\n`;
+                b += `✯ Racha: *${streak} días* 🔥\n`;
+                b += `✯ Dinero total: *${totalCoins.toLocaleString()}€*`;
 
-                return style.createCard('Daily Bonus', b);
+                return style.createCard('Recompensa Diaria', b);
             },
             async (userObj) => {
                 const now = Date.now();
@@ -44,7 +44,6 @@ module.exports = {
                 const diff = now - lastDaily;
                 const dayMs = 24 * 60 * 60 * 1000;
 
-                // Si han pasado más de 48 horas, reset de racha
                 if (diff > (dayMs * 2)) {
                     streak = 1;
                 } else {
@@ -57,7 +56,6 @@ module.exports = {
 
                 const newEconomy = await executeTransactionSafe(userNum, { wallet: totalReward });
 
-                // Guardar racha en el objeto de usuario (persiste vía economyCommand)
                 if (!userObj.cooldowns) userObj.cooldowns = {};
                 userObj.cooldowns.dailyStreak = streak;
 

@@ -12,7 +12,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (args.length === 0) {
-            return professionalResponse(sock, chat, '⚠️ Uso: *!dep [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, chat, '♢ Uso: *!dep [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const userNum = getCleanNumber(sender);
@@ -23,25 +23,24 @@ module.exports = {
         const wallet = userProfile.economy.wallet;
 
         if (wallet <= 0) {
-            return professionalResponse(sock, chat, '❌ Tu billetera está vacía.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '✯ Tu billetera está vacía.', [sender], { quoted: m });
         }
 
         const amount = parseAmount(args[0], wallet);
 
         if (amount === null) {
-            return professionalResponse(sock, chat, '❌ Cantidad inválida.', [sender], { quoted: m });
+            return professionalResponse(sock, chat, '✯ Cantidad inválida.', [sender], { quoted: m });
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} € en la billetera.`, [sender], { quoted: m });
+            return professionalResponse(sock, chat, `✯ Solo tienes ${wallet}€ en la cartera.`, [sender], { quoted: m });
         }
 
-        // Transacción atómica via helper
         const newEconomy = await executeTransactionSafe(userNum, { wallet: -amount, bank: amount });
 
         const { displayName, participants } = getContextInfo(sender, chat);
-        const content = ` Depositaste *${amount.toLocaleString()} * en el banco.\n\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}\n🏦 Banco: ${newEconomy.bank.toLocaleString()}`;
+        const content = `✯ Depositaste *${amount.toLocaleString()}€* en el banco.`;
 
-        professionalResponse(sock, chat, createCard('DEPOSITO EXITOSO', content), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, createCard('Depósito exitoso', content), [sender], { quoted: m }).catch(() => { });
     }
 };

@@ -5,8 +5,8 @@ const style = require('../../utils/style');
 const { executeTransactionSafe } = require('../../utils/economy');
 
 const TRABAJOS = [
-    "Programaste un sistema bancario en Cobol y lograste {M} €",
-    "Paseaste a los perros del Owner y te dio {M} €",
+    "Programaste un sistema bancario en Cobol y lograste *{M}€*",
+    "Paseaste a los perros del Owner y te dio *{M}€*",
     "Explotaste una vulnerabilidad en un contrato inteligente y robaste *{M}€*",
     "Vendiste fotos de gatos por internet y sacaste *{M}€*",
     "Minaste Bitcoin con la tostadora inteligente y ganaste *{M}€*",
@@ -40,7 +40,7 @@ module.exports = {
             1, // 1 Minuto
             (result) => {
                 const { frase, coins, totalCoins } = result;
-                const b = `${frase.replace('{M}', coins)}`;
+                const b = `✯ ${frase.replace('{M}', coins)}`;
 
                 return style.createCard('Work', b);
             },
