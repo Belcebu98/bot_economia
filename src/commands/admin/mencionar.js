@@ -41,15 +41,20 @@ module.exports = {
             // Intentar resolver a JID completo
             const resolved = resolveJid(id);
             let mentionJid = null;
+            let phoneNumber = '';
 
             if (resolved) {
                 mentionJid = resolved;
+                phoneNumber = getCleanNumber(resolved);
             } else if (id.endsWith('@s.whatsapp.net')) {
                 mentionJid = id;
+                phoneNumber = getCleanNumber(id);
             } else if (id.endsWith('@lid')) {
-                // Para LID, usar el número limpio como mención
-                const num = getCleanNumber(id);
-                if (num) mentionJid = `${num}@s.whatsapp.net`;
+                // Para LID, usar el número del LID
+                const lidNum = id.split('@')[0];
+                // Quitar el prefijo 100 si existe
+                phoneNumber = lidNum.startsWith('100') ? lidNum.substring(3) : lidNum;
+                mentionJid = `${phoneNumber}@s.whatsapp.net`;
             }
 
             // Añadir a menciones si es válido
@@ -57,8 +62,8 @@ module.exports = {
                 mentions.push(mentionJid);
             }
 
-            // Obtener nombre para mostrar
-            const display = getDisplayNumber(mentionJid || id, participants);
+            // Mostrar número de teléfono
+            const display = phoneNumber ? `@${phoneNumber}` : getDisplayNumber(mentionJid || id, participants);
             listText += `  ${i + 1}. ${display}\n`;
         });
 
