@@ -255,9 +255,13 @@ function getUser(userId) {
 
     let user = User.get(resolvedJid);
     if (!user) {
+        // Lógica correcta: si es @s.whatsapp.net → JID, si es @lid → LID
+        const isJid = resolvedJid.includes('@s.whatsapp.net');
+        const isLid = resolvedJid.includes('@lid');
+
         user = {
-            jid: resolvedJid.includes('@s.whatsapp.net') ? resolvedJid : (getCleanNumber(resolvedJid) + '@s.whatsapp.net'),
-            lid: resolvedJid.includes('@lid') ? resolvedJid : null,
+            jid: isJid ? resolvedJid : (isLid ? null : getCleanNumber(resolvedJid) + '@s.whatsapp.net'),
+            lid: isLid ? resolvedJid : null,
             name: 'Usuario',
             ban: false,
             warn: 0,
@@ -288,9 +292,13 @@ function getUserFresh(userId) {
     let user = User.get(resolvedJid);
     if (!user) {
         // Si no existe en DB, crear nuevo
+        // Lógica correcta: si es @s.whatsapp.net → JID, si es @lid → LID
+        const isJid = resolvedJid.includes('@s.whatsapp.net');
+        const isLid = resolvedJid.includes('@lid');
+
         user = {
-            jid: resolvedJid.includes('@s.whatsapp.net') ? resolvedJid : (getCleanNumber(resolvedJid) + '@s.whatsapp.net'),
-            lid: resolvedJid.includes('@lid') ? resolvedJid : null,
+            jid: isJid ? resolvedJid : (isLid ? null : getCleanNumber(resolvedJid) + '@s.whatsapp.net'),
+            lid: isLid ? resolvedJid : null,
             name: 'Usuario',
             ban: false,
             warn: 0,
