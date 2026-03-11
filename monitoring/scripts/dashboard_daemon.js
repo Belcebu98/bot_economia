@@ -469,8 +469,8 @@ async function updateDashboard() {
 let lastUpdate = Date.now();
 
 async function mainLoop() {
-  // Actualizar dashboard cada 60 segundos
-  if (Date.now() - lastUpdate >= 60000) {
+  // Actualizar dashboard cada 15 segundos
+  if (Date.now() - lastUpdate >= 15000) {
     await updateDashboard();
     lastUpdate = Date.now();
   }
