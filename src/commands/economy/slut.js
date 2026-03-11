@@ -26,7 +26,7 @@ module.exports = {
         const participants = metadata?.participants || [];
         const realSender = resolveIdentity(sender, participants);
 
-        const userNum = getCleanNumber(realSender);
+        const userNum = realSender; // Usar ID completo (JID o LID)
         const userProfile = getUser(userNum);
 
         if (!userProfile) return;

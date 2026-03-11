@@ -54,72 +54,31 @@ module.exports = {
             const displayVal = `${totalWealth.toLocaleString()} €`;
             const pos = `${index + 1}.`;
 
-            // Obtener el JID correcto del usuario
-            let userJid = null;
-            let userLid = user.lid || null;
-
-            if (user.jid && !user.jid.includes('@lid')) {
-                userJid = user.jid;
-            }
-
-            // Intentar resolver el JID completo
-            let finalJid = null;
-            let displayName = null;
-
-            if (userJid) {
-                finalJid = resolveJid(userJid) || userJid;
-            } else if (userLid) {
-                // Buscar en participantes del grupo
-                if (!isGlobal && metadata?.participants) {
-                    const p = metadata.participants.find(x => x.lid === userLid || x.id === userLid || x.jid === userLid);
-                    if (p?.id) finalJid = p.id;
-                    if (p?.name) displayName = p.name;
-                }
-                // Si no se encontró en participantes, buscar en DB
-                if (!finalJid) {
-                    const dbUser = getUser(userLid);
-                    if (dbUser?.jid && !dbUser.jid.includes('@lid')) {
-                        finalJid = dbUser.jid;
-                    }
-                    // También intentar obtener el nombre guardado
-                    if (dbUser?.name && dbUser.name !== 'Usuario') {
-                        displayName = dbUser.name;
-                    }
-                }
-            }
-
-            // Si tenemos JID, obtener nombre de participante
-            if (finalJid && !displayName) {
-                // Buscar en participantes
-                if (!isGlobal && metadata?.participants) {
-                    const p = metadata.participants.find(x => x.id === finalJid || x.jid === finalJid || x.lid === finalJid);
-                    if (p?.name) displayName = p.name;
-                }
-                // Si no tiene nombre de participante, buscar en DB
-                if (!displayName) {
-                    const num = getCleanNumber(finalJid);
-                    const dbUser = getUser(num);
-                    if (dbUser?.name && dbUser.name !== 'Usuario') {
-                        displayName = dbUser.name;
-                    }
-                }
-            }
-
-            if (finalJid) {
-                const cleanNum = getCleanNumber(finalJid);
-                // Usar nombre si existe, sino usar @numero
-                let mentionText;
-                if (displayName) {
-                    mentionText = `\`${displayName}\``;
-                } else {
-                    mentionText = cleanNum.length >= 7 ? `@${cleanNum}` : 'Usuario';
-                }
-
-                mentionsList.push(finalJid);
-                b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
-            } else {
+            // Determinar JID/LID final
+            const finalId = user.jid || user.lid;
+            if (!finalId) {
                 skippedUsers++;
+                return;
             }
+
+            // Intentar obtener nombre
+            let displayName = user.name;
+            if ((!displayName || displayName === 'Usuario') && !isGlobal && metadata?.participants) {
+                const p = metadata.participants.find(x => x.id === finalId || x.lid === finalId || x.jid === finalId);
+                if (p?.name) displayName = p.name;
+            }
+
+            // Mentions
+            const cleanNum = finalId.split('@')[0];
+            let mentionText;
+            if (displayName && displayName !== 'Usuario') {
+                mentionText = `\`${displayName}\``;
+            } else {
+                mentionText = `@${cleanNum}`;
+            }
+
+            mentionsList.push(finalId);
+            b += `${pos} ${mentionText} ➞ *${displayVal}*\n`;
         });
 
         if (skippedUsers > 0) {

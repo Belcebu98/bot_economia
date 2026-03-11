@@ -164,7 +164,7 @@ async function processSingleMessage(sock, m, type, commands) {
 
         // ✅ SOLO contar mensajes de USUARIOS (no del bot)
         if (!fromMe) {
-            updateUserStats(getCleanNumber(realSender), !!prefix, m.pushName, lid);
+            updateUserStats(realSender, !!prefix, m.pushName, lid);
         }
 
         // (Seguridad ahora se procesa en handleMessages antes de entrar a la cola)
@@ -209,7 +209,7 @@ async function processSingleMessage(sock, m, type, commands) {
                     }
                 }
 
-                const userStats = getUser(getCleanNumber(realSender));
+                const userStats = getUser(realSender);
                 if (userStats.ban && !owner) return;
 
                 logger.debug(`[EXEC] ${name} por ${getCleanNumber(realSender)}`);

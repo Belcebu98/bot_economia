@@ -62,17 +62,16 @@ module.exports = {
         }
 
         const fullTargetJid = resolveJid(targetJid);
-        const targetPN = getCleanNumber(fullTargetJid);
         const conf = getGlobalConfig();
         let extras = conf.extraOwners || [];
 
         if (action === 'add') {
-            if (extras.includes(fullTargetJid) || extras.includes(targetPN)) {
-                return professionalResponse(sock, m, `⚠️ @${targetPN} ya es Owner extra.`, [m.sender, fullTargetJid], { quoted: m });
+            if (extras.includes(fullTargetJid)) {
+                return professionalResponse(sock, m, `⚠️ @${fullTargetJid.split('@')[0]} ya es Owner extra.`, [m.sender, fullTargetJid], { quoted: m });
             }
             extras.push(fullTargetJid);
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, m, `✅ @${targetPN} ha sido nombrado **Owner Extra** del bot.\n\n⚠️ Nota: No podrá quitar a otros Owners ni al Supremo.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, m, `✅ @${fullTargetJid.split('@')[0]} ha sido nombrado **Owner Extra** del bot.\n\n⚠️ Nota: No podrá quitar a otros Owners ni al Supremo.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         if (action === 'remove' || action === 'del') {
@@ -81,14 +80,14 @@ module.exports = {
             }
 
             const initialLen = extras.length;
-            extras = extras.filter(o => o !== fullTargetJid && o !== targetPN);
+            extras = extras.filter(o => o !== fullTargetJid);
 
             if (extras.length === initialLen) {
-                return professionalResponse(sock, m, `⚠️ @${targetPN} no está en la lista de Owners extras.`, [m.sender], { quoted: m });
+                return professionalResponse(sock, m, `⚠️ @${fullTargetJid.split('@')[0]} no está en la lista de Owners extras.`, [m.sender], { quoted: m });
             }
 
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, m, `🚮 @${targetPN} ya no es Owner Extra del bot.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, m, `🚮 @${fullTargetJid.split('@')[0]} ya no es Owner Extra del bot.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         if (action === 'reset') {

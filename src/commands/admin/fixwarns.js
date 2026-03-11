@@ -19,8 +19,8 @@ module.exports = {
         const dbConfig = getGroupConfig(chat);
         const rawWarns = dbConfig.warns || {};
         const sanitized = {};
-        const participantNums = new Set((participants || [])
-            .map(p => getCleanNumber(p.id || p.jid || p.lid))
+        const participantIds = new Set((participants || [])
+            .map(p => p.id || p.jid || p.lid)
             .filter(Boolean));
 
         let initialCount = Object.keys(rawWarns).length;
@@ -31,13 +31,27 @@ module.exports = {
             const count = parseInt(rawWarns[key]);
             if (isNaN(count) || count <= 0) { removed++; continue; }
 
-            const cleanNum = getCleanNumber(key);
-            if (!cleanNum || cleanNum.length < 7 || key.includes('@g.us')) { removed++; continue; }
-            if (participantNums.size > 0 && !participantNums.has(cleanNum)) { removed++; continue; }
+            // Si es un ID de grupo o algo raro, borrar
+            if (key.includes('@g.us')) { removed++; continue; }
 
-            // Si ya existe este número limpio en el proceso, nos quedamos con el máximo de avisos
-            sanitized[cleanNum] = Math.max(sanitized[cleanNum] || 0, count);
-            fixed++;
+            // Si el usuario no está en el grupo actualmente, borrar sus warns
+            if (participantIds.size > 0 && !participantIds.has(key)) {
+                // Intentar buscar por número limpio (compatibilidad)
+                const clean = getCleanNumber(key);
+                const foundInGroup = Array.from(participantIds).find(p => getCleanNumber(p) === clean);
+                
+                if (!foundInGroup) {
+                    removed++; 
+                    continue; 
+                }
+                
+                // Si estaba pero con otro ID (PN vs LID), migrar al ID actual del grupo
+                sanitized[foundInGroup] = Math.max(sanitized[foundInGroup] || 0, count);
+                fixed++;
+            } else {
+                sanitized[key] = Math.max(sanitized[key] || 0, count);
+                fixed++;
+            }
         }
 
         await updateGroupConfig(chat, { warns: sanitized });

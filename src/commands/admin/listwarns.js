@@ -25,12 +25,9 @@ module.exports = {
         // Agrega con max() en vez de suma para evitar contar duplicados (mismo user guardado como LID y PN)
         const aggregated = {};
         for (const key in rawWarns) {
-            const cleanNum = getCleanNumber(key);
-            if (!cleanNum) continue;
-            const jid = cleanNum + '@s.whatsapp.net';
             const count = parseInt(rawWarns[key]);
             if (count > 0) {
-                aggregated[jid] = Math.max(aggregated[jid] || 0, count);
+                aggregated[key] = Math.max(aggregated[key] || 0, count);
             }
         }
 

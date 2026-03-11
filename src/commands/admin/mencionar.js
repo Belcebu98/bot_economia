@@ -32,61 +32,33 @@ module.exports = {
         const mentions = [];
         let listText = '';
 
+        const { resolveIdentity } = require('../../utils/group');
+
         // Procesar TODOS los participantes para menciones
         for (let i = 0; i < participants.length; i++) {
             const p = participants[i];
-
-            // Intentar obtener el ID correcto
             const id = p.id || p.jid || p.lid;
             if (!id) continue;
 
-            // Intentar resolver a JID completo
-            const resolved = resolveJid(id);
-            let mentionJid = null;
-            let phoneNumber = '';
-
-            if (resolved) {
-                mentionJid = resolved;
-                phoneNumber = getCleanNumber(resolved);
-            } else if (id.endsWith('@s.whatsapp.net')) {
-                mentionJid = id;
-                phoneNumber = getCleanNumber(id);
-            } else if (id.endsWith('@lid')) {
-                // Para LID: primero buscar en la DB por el LID
-                const dbUser = getUser(id);
-                if (dbUser?.jid) {
-                    mentionJid = dbUser.jid;
-                    phoneNumber = getCleanNumber(dbUser.jid);
-                } else {
-                    // Extraer número del LID (quitar prefijo 100)
-                    const lidNum = id.split('@')[0];
-                    if (lidNum.startsWith('100') && lidNum.length > 3) {
-                        phoneNumber = lidNum.substring(3);
-                        mentionJid = `${phoneNumber}@s.whatsapp.net`;
-                    } else {
-                        phoneNumber = lidNum;
-                        mentionJid = `${lidNum}@s.whatsapp.net`;
-                    }
-                }
+            // Intentar resolver a JID completo de forma robusta
+            const resolved = resolveIdentity(id, participants);
+            
+            if (resolved && !mentions.includes(resolved)) {
+                mentions.push(resolved);
             }
 
-            // Añadir a menciones si es válido
-            if (mentionJid && !mentions.includes(mentionJid)) {
-                mentions.push(mentionJid);
-            }
-
-            // Mostrar número de teléfono
-            const display = phoneNumber ? `@${phoneNumber}` : id;
+            // Mostrar display (ej: @346...)
+            const display = getDisplayNumber(resolved || id, participants);
             listText += `  ${i + 1}. ${display}\n`;
         }
 
         const body = `*MENSAJE:* ${customText}\n\n` +
-            `✯ Participantes: ${participants.length}\n` +
-            `✯ Mocionados: ${mentions.length}\n\n` +
+            `✯ Participantes: ${participants.length}\n\n` +
             `✯ Lista:\n${listText}`;
 
         const card = style.createCard('MENCIÓN GENERAL', body);
 
-        await professionalResponse(sock, m, card, mentions, { quoted: m });
+        // Usar la 'manera vieja' de pasar los participantes directamente
+        await m.reply(card, { mentions: participants });
     }
 };

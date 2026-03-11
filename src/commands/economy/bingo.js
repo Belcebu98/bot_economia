@@ -14,7 +14,7 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant;
-        const userNum = getCleanNumber(sender);
+        const userNum = sender; // Usar ID completo (JID o LID)
 
         if (!chat.endsWith('@g.us')) {
             return professionalResponse(sock, m, '❌ El Bingo solo está disponible en grupos.', [sender], { quoted: m });
@@ -171,7 +171,7 @@ async function startGame(sock, chat) {
     const playerCount = Object.keys(game.players).length;
     if (playerCount < 2) {
         // Cancelar si solo hay uno
-        const hostNum = getCleanNumber(game.host);
+        const hostNum = game.host; // Usar ID completo (JID o LID)
         await executeTransactionSafe(hostNum, { wallet: game.bet });
         activeBingos.delete(chat);
         return sock.sendMessage(chat, { text: '⚠️ Bingo cancelado por falta de participantes (mínimo 2). Se ha devuelto la apuesta.' });
@@ -225,7 +225,7 @@ async function startGame(sock, chat) {
         if (winnerLine && !game.lineWon) {
             game.lineWon = true;
             const linePrize = Math.floor(totalPot * 0.2);
-            await executeTransactionSafe(getCleanNumber(winnerLine), { wallet: linePrize });
+            await executeTransactionSafe(winnerLine, { wallet: linePrize });
             const name = getDisplayNumber(winnerLine, []);
             await sock.sendMessage(chat, { text: `🎉 *¡LÍNEA!* @${winnerLine.split('@')[0]} ha completado una línea y gana ${linePrize.toLocaleString()} €!`, mentions: [winnerLine] });
         }
@@ -233,7 +233,7 @@ async function startGame(sock, chat) {
         if (winnerBingo) {
             clearInterval(interval);
             const bingoPrize = game.lineWon ? Math.floor(totalPot * 0.8) : totalPot;
-            await executeTransactionSafe(getCleanNumber(winnerBingo), { wallet: bingoPrize });
+            await executeTransactionSafe(winnerBingo, { wallet: bingoPrize });
             const name = getDisplayNumber(winnerBingo, []);
 
             const winText = style.createCard('🏆 ¡BINGO! 🏆',

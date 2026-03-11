@@ -15,7 +15,7 @@ module.exports = {
             return professionalResponse(sock, m, '♢ Uso: *!with [cantidad | all]*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
-        const userNum = getCleanNumber(sender);
+        const userNum = sender; // Usar ID completo (JID o LID)
         const userProfile = getUserEconomy(userNum);
 
         if (!userProfile) return;

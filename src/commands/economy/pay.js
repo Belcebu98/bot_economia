@@ -1,7 +1,7 @@
 const { professionalResponse, getCleanNumber, getTarget, getDisplayNumber, getCachedMetadata } = require('../../utils/group');
 const { getUser, resolveJid } = require('../../utils/db');
 const style = require('../../utils/style');
-const { executeTransfer, parseAmount } = require('../../utils/economy');
+const { executeTransfer, parseAmount, getUserEconomy } = require('../../utils/economy');
 
 module.exports = {
     name: 'pay',
@@ -10,7 +10,7 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
-        const senderNum = getCleanNumber(sender);
+        const senderNum = sender; // Usar ID completo (JID o LID)
 
         const hasQuotedTarget = Boolean(m?.message?.extendedTextMessage?.contextInfo?.participant || m?.quoted?.sender);
         const hasMentionTarget = Boolean((m?.mentioned && m.mentioned.length > 0) || m?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length);
@@ -35,7 +35,7 @@ module.exports = {
             if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
         }
 
-        const victimNum = getCleanNumber(realVictim);
+        const victimNum = realVictim; // Usar ID completo (JID o LID)
         if (victimNum === senderNum) {
             return await professionalResponse(sock, m, '♢ No puedes enviarte dinero a ti mismo.', [sender], { quoted: m });
         }
@@ -55,11 +55,7 @@ module.exports = {
         }
 
         // 2. Validar Saldo del Emisor
-        const senderProfile = getUser(senderNum);
-        if (!senderProfile.economy) {
-            senderProfile.economy = { wallet: 0, bank: 0, gems: 0 };
-        }
-
+        const senderProfile = getUserEconomy(senderNum);
         const wallet = senderProfile.economy.wallet;
         const amount = parseAmount(amountArg, wallet);
 

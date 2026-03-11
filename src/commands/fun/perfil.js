@@ -9,7 +9,7 @@ module.exports = {
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const victimJid = getTarget(m);
-        const victimClean = getCleanNumber(victimJid);
+        const victimClean = victimJid; // Usar ID completo (JID o LID)
 
         let participants = [];
         if (chat.endsWith('@g.us')) {

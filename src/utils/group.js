@@ -335,141 +335,51 @@ const group = {
         const m = isM ? chatOrM : (options.m || null);
         const chat = isM ? m.key.remoteJid : chatOrM;
 
-        // Si tenemos m, intentar usar m.reply para mejor soporte de menciones
-        if (m && typeof m.reply === 'function') {
-            const resolvedMentions = [];
-            const { getMentionJid, resolveJid, resolveIdentity, getCachedMetadata } = group;
-
-            const normalizeMentionText = (rawText) => {
-                if (!rawText || typeof rawText !== 'string') return '';
-                return rawText
-                    .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                    .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1');
-            };
-
-            // Intentar obtener participantes para mejor resolución de LID -> JID
-            let participants = [];
-            if (chat.endsWith('@g.us')) {
-                try {
-                    const metadata = await getCachedMetadata(sock, chat, false);
-                    participants = metadata?.participants || [];
-                } catch (e) {
-                    // Ignorar errores de metadata
-                }
-            }
-
-            // Procesar mentions: usar resolveIdentity para convertir a JID válido
-            for (const men of (Array.isArray(mentions) ? mentions : [mentions])) {
-                if (!men) continue;
-
-                // Intentar resolver primero con resolveIdentity (si hay participants)
-                let jid = null;
-                if (participants.length > 0) {
-                    jid = resolveIdentity(men, participants);
-                }
-
-                // Fallback a getMentionJid y resolveJid
-                if (!jid || !jid.endsWith('@s.whatsapp.net')) {
-                    jid = getMentionJid(men);
-                }
-                if (!jid || !jid.endsWith('@s.whatsapp.net')) {
-                    jid = resolveJid(men);
-                }
-
-                // Si sigue sin ser JID válido pero es un número, formatearlo
-                if (jid && !jid.endsWith('@s.whatsapp.net') && !jid.endsWith('@lid')) {
-                    const clean = String(jid).replace(/\D/g, '');
-                    if (clean.length >= 7) {
-                        jid = `${clean}@s.whatsapp.net`;
-                    }
-                }
-
-                if (jid && (jid.endsWith('@s.whatsapp.net') || jid.includes('@s.whatsapp.net'))) {
-                    resolvedMentions.push(jid);
-                }
-            }
-
-            const normalizedText = normalizeMentionText(text);
-
-            try {
-                await m.reply(normalizedText, { mentions: [...new Set(resolvedMentions)] });
-            } catch (e) {
-                logger.error(`[professionalResponse] m.reply failed: ${e.message}`);
-                // Fallback to sock.sendMessage
-                await sock.sendMessage(m.key.remoteJid, {
-                    text: normalizedText,
-                    mentions: [...new Set(resolvedMentions)]
-                }, { quoted: options.quoted });
-            }
-            return;
-        }
-
-        // Original: sock.sendMessage path (fallback)
+        const { resolveJid } = require('./db');
         const queue = require('./queue');
+
         const resolvedMentions = [];
-        const { getMentionJid } = group;
+
+        // 1. Procesar mentions de forma robusta
+        const rawMentions = Array.isArray(mentions) ? mentions : [mentions];
+        
+        // Si nos pasan el array de participantes directamente (Estilo Amigo)
+        if (rawMentions.length > 0 && typeof rawMentions[0] === 'object') {
+            for (const p of rawMentions) {
+                const id = p.id || p.jid || p.lid || p.participant;
+                if (id) {
+                    const cleanId = id.toString().split(':')[0];
+                    resolvedMentions.push(cleanId + (id.toString().includes('@lid') ? '@lid' : '@s.whatsapp.net'));
+                }
+            }
+        } else {
+            // Procesar JIDs/LIDs normales
+            for (const men of rawMentions) {
+                if (!men) continue;
+                const r = resolveJid(men) || men;
+                const cleanId = r.toString().split(':')[0];
+                resolvedMentions.push(cleanId + (r.toString().includes('@lid') ? '@lid' : '@s.whatsapp.net'));
+            }
+        }
 
         const normalizeMentionText = (rawText) => {
             if (!rawText || typeof rawText !== 'string') return '';
             return rawText
                 .replace(/@?(\d{7,20})@s\.whatsapp\.net/gi, '@$1')
-                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1'); // Coincide con getDisplayNumber
+                .replace(/@?([a-z0-9._-]+)(?::\d+)?@lid/gi, '@user_$1');
         };
-
-        const extractJidsFromText = (rawText) => {
-            if (!rawText || typeof rawText !== 'string') return [];
-            const found = [];
-            const jidRegex = /@?(\d{7,20})@(s\.whatsapp\.net|lid)/gi;
-            const plainMentionRegex = /(^|\s)@(\d{7,20})(?=\s|$|[.,;:!?])/g;
-            let match;
-            while ((match = jidRegex.exec(rawText)) !== null) {
-                const number = match[1];
-                const domain = match[2];
-                found.push(`${number}@${domain}`);
-            }
-
-            while ((match = plainMentionRegex.exec(rawText)) !== null) {
-                const number = match[2];
-                found.push(`${number}@s.whatsapp.net`);
-            }
-            return found;
-        };
-
-        // Procesar mentions: usar getMentionJid para convertir a JID válido
-        for (const m of (Array.isArray(mentions) ? mentions : [mentions])) {
-            if (!m) continue;
-
-            // Intentar obtener JID válido
-            let jid = getMentionJid(m);
-            if (!jid) {
-                // Fallback: resolver directamente
-                jid = resolveJid(m);
-            }
-
-            if (jid && jid.endsWith('@s.whatsapp.net')) {
-                resolvedMentions.push(jid);
-            }
-        }
-
-        // También extraer JIDs del texto
-        for (const jidInText of extractJidsFromText(text)) {
-            const resolved = resolveJid(jidInText);
-            if (resolved && resolved.endsWith('@s.whatsapp.net')) resolvedMentions.push(resolved);
-        }
 
         const normalizedText = normalizeMentionText(text);
 
         const content = {
-            text: normalizedText + '\u200B',
-            mentions: [...new Set(resolvedMentions)],
+            text: normalizedText + (options.noInvisible ? '' : '\u200B'),
+            mentions: [...new Set(resolvedMentions.filter(j => j && j.includes('@')))],
             contextInfo: options.contextInfo || {}
         };
 
         if (options.attachment) {
             const mediaKey = Object.keys(options.attachment).find(k => k !== 'mimetype' && k !== 'fileName' && k !== 'caption');
-
             if (mediaKey) {
-                // Solo añadir caption si el tipo de media lo soporta
                 if (['image', 'video', 'document'].includes(mediaKey)) {
                     content.caption = content.text;
                 }
@@ -478,7 +388,8 @@ const group = {
             }
         }
 
-        return queue.enqueue(sock, chat, content, { quoted: options.quoted });
+        // --- 🚀 ENVÍO DIRECTO (SIN RECURSIÓN) ---
+        return queue.enqueue(sock, chat, content, { quoted: options.quoted || m });
     },
 
     /**

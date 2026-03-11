@@ -38,7 +38,7 @@ module.exports = {
             if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
         }
 
-        const victimNum = getCleanNumber(realVictim);
+        const victimNum = realVictim; // Usar ID completo (JID o LID)
 
         // Modificar Economía (con lock atómico para evitar race conditions)
         const updatedEconomy = await executeTransactionSafe(victimNum, { wallet: amount });

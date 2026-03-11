@@ -25,7 +25,7 @@ module.exports = {
         }
 
         const { getCleanNumber } = require('../../utils/group');
-        const userNum = getCleanNumber(realSender);
+        const userNum = realSender; // Usar ID completo (JID o LID)
         const userProfile = getUser(userNum);
 
         if (!userProfile) return professionalResponse(sock, m, '♢ Registrando tu cuenta, por favor envía otro mensaje primero.', [realSender], { quoted: m });

@@ -159,6 +159,12 @@ async function serializeMessage(sock, m) {
     m.user = userGlobal; // Perfil global directo en el mensaje (db.users)
 
     m.reply = async (text, mentions = [], options = {}) => {
+        // Soporta m.reply(text, { mentions: [...] }) estilo Baileys/Amigo
+        if (mentions && !Array.isArray(mentions) && typeof mentions === 'object') {
+            options = mentions;
+            mentions = options.mentions || [];
+        }
+        const { professionalResponse } = require('../utils/group');
         return await professionalResponse(sock, m, text, mentions, { quoted: m, ...options });
     };
 

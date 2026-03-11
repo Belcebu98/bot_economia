@@ -141,14 +141,21 @@ const User = {
     },
 
     upsert(u) {
+        // Asegurar que jid tenga un valor (usar lid como fallback si jid es null)
+        const finalJid = u.jid || u.lid;
+        if (!finalJid) {
+            logger.error('[User] upsert: No identifier provided (jid/lid null)');
+            return null;
+        }
+
         const stmt = db.prepare(`
             INSERT OR REPLACE INTO users_v2 (jid, lid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg, lastMerge)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
 
         return stmt.run(
-            u.jid,
-            u.lid || null,
+            finalJid,
+            u.lid || (finalJid.includes('@lid') ? finalJid : null),
             u.name || 'Usuario',
             u.economy?.wallet || u.wallet || 0,
             u.economy?.bank || u.bank || 0,
@@ -322,16 +329,19 @@ const User = {
                     };
                 }
 
-                if (!merged.jid) {
-                    logger.warn(`[User] upsertUserByLidAndJid: jid es null para lid=${validLid}, se omite upsert`);
+                if (!merged.jid && !merged.lid) {
+                    logger.warn(`[User] upsertUserByLidAndJid: identifiers are null, skipping`);
                 } else {
+                    const finalJid = merged.jid || merged.lid;
+                    const finalLid = merged.lid || (finalJid.includes('@lid') ? finalJid : null);
+
                     const upsertStmt = db.prepare(`
                         INSERT OR REPLACE INTO users_v2 (jid, lid, name, wallet, bank, gems, countMsg, warn, ban, "limit", cooldowns, lastMsg, lastMerge)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     `);
                     const result = upsertStmt.run(
-                        merged.jid,
-                        merged.lid || null,
+                        finalJid,
+                        finalLid,
                         merged.name || 'Usuario',
                         merged.wallet || 0,
                         merged.bank || 0,
@@ -344,7 +354,7 @@ const User = {
                         merged.lastMsg || Date.now(),
                         merged.lastMerge || Date.now()
                     );
-                    if (!result) throw new Error(`[User] upsert falló en transacción de fusión para jid=${merged.jid}`);
+                    if (!result) throw new Error(`[User] upsert falló en transacción de fusión para jid=${finalJid}`);
                 }
                 return merged;
             });

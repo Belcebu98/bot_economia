@@ -14,7 +14,7 @@ module.exports = {
         // 2. Identificar al objetivo
         let targetJid = getTarget(m);
         const realJid = resolveJid(targetJid);
-        const targetNumber = getCleanNumber(realJid);
+        const targetNumber = realJid; // Usar ID completo (JID o LID)
 
         if (!targetNumber) {
             return professionalResponse(sock, m, '⚠️ No pude identificar al usuario.', [m.sender || m.key.participant || m.participant], { quoted: m });
@@ -39,7 +39,7 @@ module.exports = {
             try {
                 const metadata = await getCachedMetadata(sock, chat);
                 groupParticipants = metadata?.participants || [];
-                const participant = groupParticipants.find(p => getCleanNumber(p.id) === targetNumber);
+                const participant = groupParticipants.find(p => p.id === targetNumber || p.lid === targetNumber);
                 if (participant) {
                     if (participant.admin || participant.isSuperAdmin) adminStatus = 'SÍ ✅';
                 }

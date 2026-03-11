@@ -35,17 +35,12 @@ module.exports = {
         let list = '';
 
         top10.forEach((p, i) => {
-            const validJid = p.jid || p.id;
-            if (!validJid) return;
+            const jid = p.id || p.jid || p.lid;
+            if (!jid) return;
             
-            let jid = validJid;
-            if (!jid.includes('@')) {
-                jid = getCleanNumber(jid) + '@s.whatsapp.net';
-            }
-            
-            const pn = resolveJid(jid);
-            if (pn && pn.endsWith('@s.whatsapp.net')) mentions.push(pn);
-            list += `┃ ${i + 1}. ${getDisplayNumber(pn, participants)}\n`;
+            const realJid = resolveJid(jid) || jid;
+            mentions.push(realJid);
+            list += `┃ ${i + 1}. ${getDisplayNumber(realJid, participants)}\n`;
         });
 
         const DECO_MID = '┣━━━━━━━━━━━━━━━━━━━━━┫\n';

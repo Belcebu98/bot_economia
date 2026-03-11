@@ -57,6 +57,6 @@ module.exports = {
         delete warns[realVictim];
         await updateGroupConfig(chat, { warns });
 
-        await professionalResponse(sock, m, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(victimJid, participants)}.`, [victimJid], { quoted: m });
+        await professionalResponse(sock, m, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(realVictim, participants)}.`, [realVictim], { quoted: m });
     }
 };

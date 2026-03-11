@@ -18,7 +18,7 @@ module.exports = {
         }
 
         const realSender = resolveIdentity(sender, participants);
-        const userNum = getCleanNumber(realSender);
+        const userNum = realSender; // Usar ID completo (JID o LID)
         const user = getUser(userNum);
 
         if (!user) return;

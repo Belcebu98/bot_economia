@@ -37,13 +37,7 @@ module.exports = {
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        // Asegurar PN si es posible
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => (p.id === realVictim || p.lid === realVictim) && p.id?.endsWith('@s.whatsapp.net'));
-            if (p) realVictim = p.id;
-        }
-
-        const victimNum = getCleanNumber(realVictim);
+        const victimNum = realVictim; // Usar ID completo (JID o LID)
 
         // Modificar Economía (con lock atómico)
         const userObj = getUser(victimNum);

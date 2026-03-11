@@ -29,16 +29,16 @@ module.exports = {
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---
-        let realVictim = resolveJid(victim);
+        let targetJid = resolveJid(victim);
         const metadata = await getCachedMetadata(sock, chat);
         const participants = metadata?.participants || [];
 
-        if (realVictim.endsWith('@lid')) {
-            const p = participants.find(p => p.lid === realVictim || p.id === realVictim);
-            if (p && p.id.endsWith('@s.whatsapp.net')) realVictim = p.id;
+        if (targetJid.endsWith('@lid')) {
+            const p = participants.find(p => p.lid === targetJid || p.id === targetJid);
+            if (p && p.id.endsWith('@s.whatsapp.net')) targetJid = p.id;
         }
 
-        const victimNum = getCleanNumber(realVictim);
+        const victimNum = targetJid; // Usar ID completo (JID o LID)
 
         // Modificar Economía
         const updatedEconomy = await executeTransactionSafe(victimNum, { bank: amount });

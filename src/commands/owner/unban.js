@@ -15,7 +15,7 @@ module.exports = {
         if (!victim || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para desvetar.', [sender], { quoted: m });
 
         let realVictim = resolveJid(victim);
-        const num = getCleanNumber(realVictim);
+        const num = realVictim; // Usar ID completo (JID o LID)
 
         const user = getUser(num);
         if (!user.ban) return professionalResponse(sock, m, '❌ Este usuario no está vetado.', [sender], { quoted: m });

@@ -15,7 +15,7 @@ module.exports = {
         }
 
         const rawBet = args[0].toLowerCase();
-        const userNum = getCleanNumber(sender);
+        const userNum = sender; // Usar ID completo (JID o LID)
         const userProfile = getUserEconomy(userNum);
 
         if (!userProfile || !userProfile.economy) return;

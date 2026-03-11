@@ -38,13 +38,18 @@ module.exports = {
         const groupConfig = getGroupConfig(chat);
         const maxWarns = Math.max(1, parseInt(groupConfig.maxWarns, 10) || 3);
         const warns = groupConfig.warns || {};
-        const count = warns[num] || 0;
+        const count = warns[realVictim] || warns[num] || 0;
 
         if (count <= 0) return professionalResponse(sock, m, '❌ Este usuario no tiene advertencias.', [sender], { quoted: m });
 
         const newCount = count - 1;
-        if (newCount <= 0) delete warns[num];
-        else warns[num] = newCount;
+        if (newCount <= 0) {
+            delete warns[num];
+            delete warns[realVictim];
+        } else {
+            warns[realVictim] = newCount;
+            if (num !== realVictim) delete warns[num];
+        }
 
         await updateGroupConfig(chat, { warns });
 

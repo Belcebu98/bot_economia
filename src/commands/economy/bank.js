@@ -17,7 +17,7 @@ module.exports = {
         const target = getTarget(m, args) || sender;
         const realVictim = resolveIdentity(target, participants);
 
-        const victimNum = getCleanNumber(realVictim);
+        const victimNum = realVictim; // Usar ID completo (JID o LID)
         const userProfile = getUser(victimNum);
 
         if (!userProfile) {
@@ -27,7 +27,7 @@ module.exports = {
         const economy = userProfile.economy || { wallet: 0, bank: 0 };
         const displayName = getDisplayNumber(realVictim, participants);
 
-        let text = `✯ Billetera: *${economy.wallet.toLocaleString()}€*\n`;
+        let text = `✯ Cartera: *${economy.wallet.toLocaleString()}€*\n`;
         text += `✯ Banco: *${economy.bank.toLocaleString()}€*\n`;
         text += `✯ Total: *${(economy.wallet + economy.bank).toLocaleString()}€*`;
 

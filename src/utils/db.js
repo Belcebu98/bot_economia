@@ -13,7 +13,10 @@ const Group = require('../database/models/Group');
 function getCleanNumber(jid) {
     if (!jid) return '';
     const raw = typeof jid === 'object' ? (jid.id || jid.lid || jid.jid || '') : jid.toString();
-    return raw.split('@')[0].split(':')[0].replace(/\D/g, '');
+    // Retornar solo la parte del ID antes del @, sin :xx
+    // No usamos replace(/\D/g, '') aquí porque los LIDs tienen letras
+    const idPart = raw.split('@')[0].split(':')[0];
+    return idPart;
 }
 
 /**
@@ -224,45 +227,58 @@ motor.start();
 
 function resolveJid(jid) {
     if (!jid) return null;
-    const s = jid.toString().split(':')[0];
-    const full = s.includes('@') ? s : (s + (s.length >= 15 ? '@lid' : '@s.whatsapp.net'));
+    const raw = jid.toString();
+    
+    // Si ya tiene dominio, procesarlo
+    if (raw.includes('@')) {
+        const [id, domain] = raw.split('@');
+        const cleanId = id.split(':')[0];
+        const full = `${cleanId}@${domain}`;
 
-    // PRIORIZAR JID siempre que sea válido (@s.whatsapp.net)
-    if (full.endsWith('@s.whatsapp.net')) {
-        return full; // Ya es un JID válido, usarlo directamente
-    }
-
-    // Si es LID, buscar el mapeo a JID
-    if (full.endsWith('@lid')) {
-        const mapped = global.db.jidMap?.[full];
-        if (mapped && mapped.endsWith('@s.whatsapp.net')) {
-            return mapped; // Retornar el JID mapeado
+        if (domain === 's.whatsapp.net') return full;
+        if (domain === 'lid') {
+            const mapped = global.db.jidMap?.[full];
+            if (mapped && mapped.endsWith('@s.whatsapp.net')) return mapped;
+            return full;
         }
-        // Si no tiene mapeo, devolver el LID tal cual
         return full;
     }
 
+    // Si no tiene dominio, intentar adivinar por longitud (fallback legacy)
+    const s = raw.split(':')[0];
+    const full = s.length >= 15 ? `${s}@lid` : `${s}@s.whatsapp.net`;
+    
+    if (full.endsWith('@lid')) {
+        const mapped = global.db.jidMap?.[full];
+        if (mapped) return mapped;
+    }
     return full;
 }
 
 function getUser(userId) {
     if (!userId) return null;
-    const resolvedJid = resolveJid(userId);
+    
+    // Si ya es un ID completo (con @), usarlo directamente (Estilo Amigo: guarda lo que recibe)
+    let inputId = userId.toString();
+    if (!inputId.includes('@')) {
+        inputId = inputId.length >= 15 ? `${inputId}@lid` : `${inputId}@s.whatsapp.net`;
+    }
 
-    // Intentar desde el cache usando jid o lid
-    if (global.db.users[resolvedJid]) return global.db.users[resolvedJid];
-    if (global.db.users[userId]) return global.db.users[userId];
+    // Intentar desde el cache RAM primero (Latencia cero)
+    if (global.db.users[inputId]) return global.db.users[inputId];
 
-    let user = User.get(resolvedJid);
+    // Buscar en el mapa de JIDs si es un LID
+    const resolvedJid = resolveJid(inputId);
+    if (resolvedJid && global.db.users[resolvedJid]) return global.db.users[resolvedJid];
+
+    // Cargar de base de datos
+    let user = User.get(inputId) || (resolvedJid ? User.get(resolvedJid) : null);
+    
     if (!user) {
-        // Simplificado: guardar exactamente lo que llega
-        // Si es @s.whatsapp.net → es JID, si es @lid → es LID
-        const isJid = resolvedJid?.includes('@s.whatsapp.net');
-        const isLid = resolvedJid?.includes('@lid');
-
+        const isLid = inputId.includes('@lid');
         user = {
-            jid: isJid ? resolvedJid : (isLid ? null : resolvedJid),
-            lid: isLid ? resolvedJid : null,
+            jid: isLid ? null : inputId,
+            lid: isLid ? inputId : null,
             name: 'Usuario',
             ban: false,
             warn: 0,
@@ -275,8 +291,8 @@ function getUser(userId) {
         User.upsert(user);
     }
 
-    // Cachear usando jid/lid según corresponda
-    const cacheKey = user.lid || user.jid;
+    // Cachear
+    const cacheKey = user.lid || user.jid || inputId;
     global.db.users[cacheKey] = user;
     return user;
 }
@@ -287,19 +303,19 @@ function getUser(userId) {
  */
 function getUserFresh(userId) {
     if (!userId) return null;
-    const resolvedJid = resolveJid(userId);
+    let inputId = userId.toString();
+    if (!inputId.includes('@')) {
+        inputId = inputId.length >= 15 ? `${inputId}@lid` : `${inputId}@s.whatsapp.net`;
+    }
 
-    // Leer DIRECTAMENTE desde SQLite
-    let user = User.get(resolvedJid);
+    const resolvedJid = resolveJid(inputId);
+    let user = User.get(inputId) || (resolvedJid ? User.get(resolvedJid) : null);
+    
     if (!user) {
-        // Si no existe en DB, crear nuevo
-        // Simplificado: guardar exactamente lo que llega
-        const isJid = resolvedJid?.includes('@s.whatsapp.net');
-        const isLid = resolvedJid?.includes('@lid');
-
+        const isLid = inputId.includes('@lid');
         user = {
-            jid: isJid ? resolvedJid : (isLid ? null : resolvedJid),
-            lid: isLid ? resolvedJid : null,
+            jid: isLid ? null : inputId,
+            lid: isLid ? inputId : null,
             name: 'Usuario',
             ban: false,
             warn: 0,
@@ -312,80 +328,50 @@ function getUserFresh(userId) {
         User.upsert(user);
     }
 
-    // Actualizar cache con datos frescos
-    const cacheKey = user.lid || user.jid;
+    const cacheKey = user.lid || user.jid || inputId;
     global.db.users[cacheKey] = user;
-
     return user;
 }
 
 async function updateUserStats(userId, isCommand = false, name = null, lid = null) {
-    const resolvedJid = resolveJid(userId);
-    const cleanNumber = getCleanNumber(resolvedJid);
-    const cleanJid = cleanNumber ? `${cleanNumber}@s.whatsapp.net` : null;
-
-    // Early return if no valid JID - can't merge or update stats without it
-    if (!cleanJid) {
-        logger.debug(`[updateUserStats] No valid JID for userId=${userId}, resolvedJid=${resolvedJid}`);
-        return;
-    }
-
-    // Mapeo LID inmediato en RAM
-    if (lid && lid.endsWith('@lid') && cleanJid) {
+    if (!userId) return;
+    const inputId = userId.toString();
+    
+    // 1. Mapeo LID inmediato en RAM (jidMap)
+    if (lid && lid.endsWith('@lid') && inputId.endsWith('@s.whatsapp.net')) {
         if (!global.db.jidMap) global.db.jidMap = {};
-        global.db.jidMap[lid] = cleanJid;
-    }
-
-    // Fusión automática LID+JID en la base de datos — solo una vez por par lid/jid
-    if (lid && lid.endsWith('@lid') && cleanJid) {
-        if (!global.db) {
-            global.db = { settings: {}, users: {}, _mergedLids: new Map(), jidMap: {} };
-        } else {
-            if (!global.db.users) global.db.users = {};
-            if (!global.db.jidMap) global.db.jidMap = {};
-            if (!(global.db._mergedLids instanceof Map)) {
-                global.db._mergedLids = new Map();
-            }
-        }
-
+        global.db.jidMap[lid] = inputId;
+        
+        // Fusión asíncrona en DB (en segundo plano para no laggear el chat)
+        if (!global.db._mergedLids) global.db._mergedLids = new Map();
         const now = Date.now();
-        const existingTimestamp = global.db._mergedLids.get(lid);
-        if (existingTimestamp && (now - existingTimestamp) < 300000) {
-            return;
+        if (!global.db._mergedLids.has(lid) || (now - global.db._mergedLids.get(lid)) > 300000) {
+            global.db._mergedLids.set(lid, now);
+            setImmediate(() => {
+                User.upsertUserByLidAndJid(lid, inputId, { name: name || undefined });
+            });
         }
-        global.db._mergedLids.set(lid, now);
-
-        setImmediate(() => {
-            try {
-                const mergeResult = User.upsertUserByLidAndJid(lid, cleanJid, { name: name || undefined });
-                if (!mergeResult) {
-                    global.db._mergedLids.delete(lid);
-                    logger.warn(`[updateUserStats] Merge returned null for lid=${lid}, jid=${cleanJid}, will retry`);
-                }
-            } catch (e) {
-                global.db._mergedLids.delete(lid);
-                logger.error(`[updateUserStats] Merge failed: ${e.message}`);
-            }
-        });
     }
 
-    // Almacenar en búfer de RAM para flush posterior (latencia cero en el hilo principal)
-    const current = statsBuffer.get(cleanJid) || { count: 0, last: 0, name: null };
+    // 2. Usar el ID que recibimos (Estilo Amigo) para el búfer
+    const statsId = inputId;
+    const current = statsBuffer.get(statsId) || { count: 0, last: 0, name: null };
     current.count++;
     current.last = Date.now();
     if (name) current.name = name;
-    statsBuffer.set(cleanJid, current);
+    statsBuffer.set(statsId, current);
 
-    // Si está en el "hot cache", actualizarlo ahí también para lecturas coherentes
-    const cacheKey = lid || resolvedJid;
-    if (global.db.users[cacheKey]) {
-        const u = global.db.users[cacheKey];
+    // 3. Actualizar Hot Cache si existe
+    if (global.db.users[statsId]) {
+        const u = global.db.users[statsId];
         u.countMsg++;
         u.lastMsg = current.last;
         if (name) u.name = name;
         if (lid && !u.lid) u.lid = lid;
     }
 }
+
+
 
 /**
  * Actualiza las estadísticas diarias de un grupo (mensajes y comandos).

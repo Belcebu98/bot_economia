@@ -13,7 +13,7 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         const realSender = resolveJid(sender);
-        const userNum = getCleanNumber(realSender);
+        const userNum = realSender; // Usar ID completo (JID o LID)
 
         const userProfile = getUser(userNum);
         if (!userProfile) return; // Fallback hardcoded por si acaso

@@ -23,8 +23,7 @@ module.exports = {
         if (!Array.isArray(mutedUsers)) mutedUsers = [];
 
         // Filtrar y limpiar
-        let usersToDisplay = mutedUsers.map(u => getCleanNumber(u)).filter(Boolean);
-        usersToDisplay = [...new Set(usersToDisplay)];
+        let usersToDisplay = [...new Set(mutedUsers)].filter(Boolean);
 
         let content = '';
         let title = 'Silenciados en este Grupo';
@@ -33,19 +32,12 @@ module.exports = {
         if (usersToDisplay.length === 0) {
             content = 'No hay usuarios silenciados en este grupo.';
         } else {
-            // Generar contenido con los números procesados (convertir a JID seguro primero)
             content = usersToDisplay
-                .map(num => {
-                    const validJid = num.endsWith('@s.whatsapp.net') ? num : num + '@s.whatsapp.net';
-                    return getDisplayNumber(validJid, participants);
-                })
+                .map(jid => getDisplayNumber(jid, participants))
                 .sort()
                 .join('\n');
 
-            // Menciones con validación de formato
-            mentions = usersToDisplay
-                .map(num => num.endsWith('@s.whatsapp.net') ? num : num + '@s.whatsapp.net')
-                .filter(jid => jid.endsWith('@s.whatsapp.net'));
+            mentions = usersToDisplay.slice(0, 50);
         }
 
         // Limitar menciones para evitar excesos visuales

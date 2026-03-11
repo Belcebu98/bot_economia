@@ -40,8 +40,11 @@ module.exports = {
         const dbConfig = getGroupConfig(chat);
         const maxWarns = Math.max(1, parseInt(dbConfig.maxWarns, 10) || 3);
         const warns = dbConfig.warns || {};
-        const count = (warns[num] || 0) + 1;
-        warns[num] = count;
+        
+        // Usar JID completo como clave principal, pero permitir fallback al número limpio
+        const count = (warns[realVictim] || warns[num] || 0) + 1;
+        warns[realVictim] = count;
+        if (num !== realVictim) delete warns[num]; // Migrar al nuevo formato si existe el viejo
 
         if (count >= maxWarns) {
             try {

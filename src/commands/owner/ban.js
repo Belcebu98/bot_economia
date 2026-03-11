@@ -15,12 +15,7 @@ module.exports = {
         if (!victim || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para vetar.', [sender], { quoted: m });
 
         let realVictim = resolveJid(victim);
-        if (realVictim.endsWith('@lid')) {
-            const metadata = await getCachedMetadata(sock, chat);
-            const p = metadata?.participants?.find(p => p.lid === victim || p.lid === realVictim);
-            if (p?.id) realVictim = p.id;
-        }
-        const num = getCleanNumber(realVictim);
+        const num = realVictim; // Usar ID completo (JID o LID)
 
         if (isOwner(realVictim)) return professionalResponse(sock, m, '❌ No puedes vetar a un Owner del bot.', [sender], { quoted: m });
 

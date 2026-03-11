@@ -22,8 +22,8 @@ module.exports = {
         const realSender = resolveIdentity(sender, participants);
         const realTarget = resolveIdentity(target, participants);
 
-        const senderNum = getCleanNumber(sender);
-        const targetNum = getCleanNumber(target);
+        const senderNum = sender; // Usar ID completo
+        const targetNum = target; // Usar ID completo
 
         const senderProfile = getUser(senderNum);
         const targetProfile = getUser(targetNum);
