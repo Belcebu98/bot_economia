@@ -37,7 +37,7 @@ module.exports = {
             3, // 3 Minutos de cooldown
             (result) => {
                 const { fail, frase, coins, totalCoins } = result;
-                let b = fail ? `✯ ${frase.replace('*{M}*', coins)}` : `✯ ${frase.replace('*{M}*', coins)}`
+                let b = fail ? `✯ ${frase.replace('{M}', coins)}` : `✯ ${frase.replace('{M}', coins)}`
 
                 return style.createCard(fail ? `Fracaso` : `Crimen exitoso`, b);
             },
