@@ -69,16 +69,20 @@ module.exports = {
                 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
                 const tempId = `stk_${Date.now()}`;
-                const inputPath = path.join(tmpDir, `${tempId}.${type === 'image' ? 'jpg' : 'mp4'}`);
+                // Usamos .png para imágenes para preservar transparencias si existen
+                const inputPath = path.join(tmpDir, `${tempId}.${type === 'image' ? 'png' : 'mp4'}`);
                 fs.writeFileSync(inputPath, buffer);
 
-                // 5. Configurar Autoría Personalizada (EXIF Metadata)
-                // Usamos el argumento del usuario si puso texto, sino default. Ej: !s Paquete - Creador
+                // 5. Configurar Autoría y Opciones
                 let packname = "";
                 let author = "";
+                
+                // Detectar si el usuario quiere recorte cuadrado (!s crop)
+                const isSquare = args.some(a => ['crop', 'square', 'c', 'cuadrado'].includes(a.toLowerCase()));
+                const cleanArgs = args.filter(a => !['crop', 'square', 'c', 'cuadrado'].includes(a.toLowerCase()));
 
-                if (args.length > 0) {
-                    const text = args.join(' ');
+                if (cleanArgs.length > 0) {
+                    const text = cleanArgs.join(' ');
                     if (text.includes('|') || text.includes('-')) {
                         const parts = text.split(/\||\-/);
                         packname = parts[0].trim();
@@ -90,11 +94,11 @@ module.exports = {
 
                 // Sanitizar para evitar corrupción del buffer EXIF
                 const sanitize = (str) => str.replace(/[\x00-\x1F\x7F]/g, '').slice(0, 50) || '?';
-                packname = sanitize(packname);
-                author = sanitize(author);
+                packname = sanitize(packname) === '?' ? "Jaime Premium" : sanitize(packname);
+                author = sanitize(author) === '?' ? "Bot System" : sanitize(author);
 
                 // 6. Enviar al core del Sticker Engine (FFMPEG + WebpMux)
-                const stickerBuffer = await buildSticker(inputPath, type, packname, author);
+                const stickerBuffer = await buildSticker(inputPath, type, packname, author, { isSquare });
 
                 // 6.5. Enviar el sticker
                 await sock.sendMessage(m.key.remoteJid, {

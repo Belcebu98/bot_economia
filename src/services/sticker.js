@@ -42,25 +42,30 @@ async function addExif(webpPath, packname, author) {
 /**
  * Convierte imagen o video a Sticker WebP con Autoría y máxima calidad
  */
-async function buildSticker(inputPath, type, packname = "Jaime Premium", author = "Bot System") {
+async function buildSticker(inputPath, type, packname = "Jaime Premium", author = "Bot System", options = {}) {
     return new Promise((resolve, reject) => {
         const outputPath = `${inputPath}.webp`;
 
-        // Filtro FFmpeg optimizado: MANTIENE LA IMAGEN COMPLETA sin recortes
-        // Para videos añade control de FPS y loop
-        // MÁXIMA CALIDAD: lossless=1, q:v=100, preset=5 (máximo)
         let filter = '';
         let qualityFlags = '';
 
+        const { isSquare } = options;
+
         if (type === 'image') {
-            // Escala a 512px manteniendo aspecto (sin crop)
-            filter = "scale=512:-1";
-            // Imágenes: máxima calidad con lossless
+            if (isSquare) {
+                // Recorte cuadrado centrado
+                filter = "crop=w='min(iw,ih)':h='min(iw,ih)',scale=512:512";
+            } else {
+                // Escala dinámica (Rectangular): El lado mayor será 512px, el menor proporcional.
+                filter = "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)'";
+            }
             qualityFlags = "-lossless 1 -q:v 100";
         } else {
-            // Videos: escala a 512px y limita a 15fps
-            filter = "scale=512:-1,fps=15";
-            // Videos: alta calidad lossy
+            if (isSquare) {
+                filter = "crop=w='min(iw,ih)':h='min(iw,ih)',scale=512:512,fps=15";
+            } else {
+                filter = "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',fps=15";
+            }
             qualityFlags = "-lossless 0 -q:v 85";
         }
 
