@@ -1,14 +1,22 @@
-# Logs dinámicos
-*.log
+# Folders
+/build
+/dist
+/discloud
+/deprecated
+/node_modules
 
-# Estado dinámico (se genera en runtime)
-dashboard_state.env
+# Files
+/.env
+/.env.dev
+/.env.development
 
-# Credenciales locales (no compartir en git)
-config/monitor.env
+# Config files
+/firebase.json
 
-# Carpeta de logs completa
-logs/
-
-# Estado dinámico
-state/
+# Extensions
+*.zip
+*.sqlite
+*.sql
+*.exe
+*.db
+*.development.json
