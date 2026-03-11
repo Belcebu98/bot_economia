@@ -28,7 +28,7 @@ module.exports = {
         const amount = parseAmount(args[1], wallet);
 
         if (amount === null || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} €).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const winChance = 0.60;
@@ -46,9 +46,9 @@ module.exports = {
         }
 
         if (won) {
-            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🪙 La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
+            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `€ La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📈 +${amount.toLocaleString()} €\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
         } else {
-            professionalResponse(sock, chat, style.createCard('PERDISTE', `🪙 La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
+            professionalResponse(sock, chat, style.createCard('PERDISTE', `€ La moneda cayó en **${coinResult.toUpperCase()}**.\n\n📉 -${amount.toLocaleString()} €\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
         }
     }
 };

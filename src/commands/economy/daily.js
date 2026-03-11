@@ -30,9 +30,9 @@ module.exports = {
             (result) => {
                 const { coins, totalCoins, streak } = result;
 
-                let b = `Recompensa: +${coins.toLocaleString()} 🪙\n`;
+                let b = `Recompensa: +${coins.toLocaleString()} €\n`;
                 b += `Racha: ${streak} días 🔥\n`;
-                b += `Saldo Total: ${totalCoins.toLocaleString()} 🪙`;
+                b += `Saldo Total: ${totalCoins.toLocaleString()} €`;
 
                 return style.createCard('Daily Bonus', b);
             },

@@ -31,7 +31,7 @@ module.exports = {
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 para apostar.`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} € para apostar.`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const won = Math.random() < 0.60;
@@ -43,9 +43,9 @@ module.exports = {
         }
 
         if (won) {
-            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🎲 Tiraste los dados y doblaste tu apuesta.\n\n📈 +${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
+            professionalResponse(sock, chat, style.createCard('¡GANASTE!', `🎲 Tiraste los dados y doblaste tu apuesta.\n\n📈 +${amount.toLocaleString()} €\n💳 Nuevo Saldo: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
         } else {
-            professionalResponse(sock, chat, style.createCard('PERDISTE', `🎲 Te salió un 1 en los dados tirados contra el bot.\n\n📉 -${amount.toLocaleString()} 🪙\n💳 Nuevo Saldo: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
+            professionalResponse(sock, chat, style.createCard('PERDISTE', `🎲 Te salió un 1 en los dados tirados contra el bot.\n\n📉 -${amount.toLocaleString()} €\n💳 Nuevo Saldo: ${newEconomy.wallet.toLocaleString()}`), [sender], { quoted: m, instant: true }).catch(() => { });
         }
     }
 };

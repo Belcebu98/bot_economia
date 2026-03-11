@@ -33,7 +33,7 @@ module.exports = {
         }
 
         if (amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} 🪙 en la billetera.`, [sender], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Solo tienes ${wallet} € en la billetera.`, [sender], { quoted: m });
         }
 
         // Transacción atómica via helper

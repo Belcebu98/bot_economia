@@ -30,11 +30,11 @@ module.exports = {
             }
 
             const bet = parseAmount(args[0] || '500', 1000000); // Default 500, max 1M
-            if (!bet || bet < 100) return professionalResponse(sock, chat, '❌ La apuesta mínima es de 100 🪙.', [sender], { quoted: m });
+            if (!bet || bet < 100) return professionalResponse(sock, chat, '❌ La apuesta mínima es de 100 €.', [sender], { quoted: m });
 
             const userProfile = getUserEconomy(userNum);
             if (!userProfile || userProfile.economy.wallet < bet) {
-                return professionalResponse(sock, chat, `❌ No tienes suficiente dinero. Necesitas ${bet.toLocaleString()} 🪙.`, [sender], { quoted: m });
+                return professionalResponse(sock, chat, `❌ No tienes suficiente dinero. Necesitas ${bet.toLocaleString()} €.`, [sender], { quoted: m });
             }
 
             // Iniciar partida
@@ -52,7 +52,7 @@ module.exports = {
 
             const timerSecs = 60;
             const text = style.createCard('🎰 NUEVO BINGO 🎰',
-                `💰 Apuesta: ${bet.toLocaleString()} 🪙\n` +
+                `💰 Apuesta: ${bet.toLocaleString()} €\n` +
                 `⏳ Tiempo para unirse: ${timerSecs} segundos\n\n` +
                 `Escribe *!bingo join* para participar.`
             );
@@ -73,7 +73,7 @@ module.exports = {
 
             const userProfile = getUserEconomy(userNum);
             if (!userProfile || userProfile.economy.wallet < game.bet) {
-                return professionalResponse(sock, chat, `❌ Saldo insuficiente. Necesitas ${game.bet.toLocaleString()} 🪙.`, [sender], { quoted: m });
+                return professionalResponse(sock, chat, `❌ Saldo insuficiente. Necesitas ${game.bet.toLocaleString()} €.`, [sender], { quoted: m });
             }
 
             await joinPlayer(sock, chat, sender, userNum, game.bet, m);
@@ -180,7 +180,7 @@ async function startGame(sock, chat) {
     game.status = 'playing';
     const totalPot = game.bet * playerCount;
 
-    await sock.sendMessage(chat, { text: style.createCard('🎱 EL SORTEO COMIENZA', `Total Jugadores: ${playerCount}\n💰 Bote Total: ${totalPot.toLocaleString()} 🪙\n\n¡Mucha suerte a todos!`) });
+    await sock.sendMessage(chat, { text: style.createCard('🎱 EL SORTEO COMIENZA', `Total Jugadores: ${playerCount}\n💰 Bote Total: ${totalPot.toLocaleString()} €\n\n¡Mucha suerte a todos!`) });
 
     const availableBalls = Array.from({ length: 75 }, (_, i) => i + 1);
 
@@ -227,7 +227,7 @@ async function startGame(sock, chat) {
             const linePrize = Math.floor(totalPot * 0.2);
             await executeTransactionSafe(getCleanNumber(winnerLine), { wallet: linePrize });
             const name = getDisplayNumber(winnerLine, []);
-            await sock.sendMessage(chat, { text: `🎉 *¡LÍNEA!* @${winnerLine.split('@')[0]} ha completado una línea y gana ${linePrize.toLocaleString()} 🪙!`, mentions: [winnerLine] });
+            await sock.sendMessage(chat, { text: `🎉 *¡LÍNEA!* @${winnerLine.split('@')[0]} ha completado una línea y gana ${linePrize.toLocaleString()} €!`, mentions: [winnerLine] });
         }
 
         if (winnerBingo) {
@@ -238,7 +238,7 @@ async function startGame(sock, chat) {
 
             const winText = style.createCard('🏆 ¡BINGO! 🏆',
                 `Ganador: @${winnerBingo.split('@')[0]}\n` +
-                `Premio: ${bingoPrize.toLocaleString()} 🪙\n\n` +
+                `Premio: ${bingoPrize.toLocaleString()} €\n\n` +
                 `Números cantados: ${game.balls.length}`
             );
 

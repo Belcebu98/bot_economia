@@ -7,7 +7,7 @@ const { executeTransactionSafe } = require('../../utils/economy');
 module.exports = {
     name: 'weekly',
     aliases: ['semanal'],
-    description: 'Reclama tu botín semanal. ¡Gemas aseguradas!',
+    description: 'Reclama tu recompensa semanal.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
@@ -36,11 +36,10 @@ module.exports = {
             'lastWeekly',
             10080, // 168 Horas = 10080 Minutos
             (result) => {
-                const { coins, gems, streak } = result;
+                const { coins, streak } = result;
 
-                let b = `Monedas: +${coins.toLocaleString()} 🪙\n`;
-                b += `Gemas: +${gems} 💎\n`;
-                b += `Racha: ${streak} semanas 🔥`;
+                let b = `✯ Recompensa: +${coins.toLocaleString()} €\n`;
+                b += `✯ Racha: ${streak} semanas`;
 
                 return style.createCard(`S E M A N A L`, b);
             },
@@ -62,9 +61,8 @@ module.exports = {
                 const base = 125000;
                 const bonus = (streak - 1) * 25000;
                 const totalReward = base + bonus;
-                const gems = 1 + Math.floor(Math.random() * 3);
 
-                await executeTransactionSafe(userNum, { wallet: totalReward, gems });
+                await executeTransactionSafe(userNum, { wallet: totalReward });
 
                 // Guardar racha
                 if (!userObj.cooldowns) userObj.cooldowns = {};
@@ -72,7 +70,6 @@ module.exports = {
 
                 return {
                     coins: totalReward,
-                    gems,
                     streak
                 };
             }

@@ -24,12 +24,11 @@ module.exports = {
             return professionalResponse(sock, chat, '❌ Usuario no registrado en la base de datos.', [sender], { quoted: m });
         }
 
-        const economy = userProfile.economy || { wallet: 0, bank: 0, gems: 0 };
+        const economy = userProfile.economy || { wallet: 0, bank: 0 };
         const displayName = getDisplayNumber(realVictim, participants);
 
-        let text = `💳 *BILLETERA:* ${economy.wallet.toLocaleString()} 🪙\n`;
-        text += `🏦 *BANCO:* ${economy.bank.toLocaleString()} 🪙\n`;
-        text += `💎 *GEMAS:* ${economy.gems.toLocaleString()} 💎\n`;
+        let text = `✯ Billetera: ${economy.wallet.toLocaleString()} €\n`;
+        text += `✯ Banco: ${economy.bank.toLocaleString()} €`;
 
         const card = style.createCard(`Cuenta de ${displayName}`, text);
 

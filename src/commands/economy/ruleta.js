@@ -53,7 +53,7 @@ module.exports = {
 
         const totalCost = amountPerBet * bets.length;
         if (totalCost > wallet) {
-            return professionalResponse(sock, chat, `❌ Saldo insuficiente. El coste total es de ${totalCost.toLocaleString()} 🪙 (Tienes ${wallet.toLocaleString()} 🪙)`, [sender], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, `❌ Saldo insuficiente. El coste total es de ${totalCost.toLocaleString()} € (Tienes ${wallet.toLocaleString()} €)`, [sender], { quoted: m, instant: true });
         }
 
         // --- 🎡 LÓGICA DE GIRO (EUROPEA) ---
@@ -86,10 +86,10 @@ module.exports = {
         // --- ✨ RENDER v7 ---
         const cardTitle = won ? '¡BINGO EN LA RULETA!' : 'BANCARROTA';
         const details = `Apuestas: ${bets.join(', ')}\n` +
-            `Coste Total: ${totalCost.toLocaleString()} 🪙\n` +
+            `Coste Total: ${totalCost.toLocaleString()} €\n` +
             `Resultado: ${roll} ${colorEmoji}\n` +
-            `${won ? 'Ganaste' : 'Perdiste'}: ${won ? '+' + earnings.toLocaleString() : '-' + totalCost.toLocaleString()} 🪙\n` +
-            `Billetera: ${finalEconomy.wallet.toLocaleString()} 🪙`;
+            `${won ? 'Ganaste' : 'Perdiste'}: ${won ? '+' + earnings.toLocaleString() : '-' + totalCost.toLocaleString()} €\n` +
+            `Billetera: ${finalEconomy.wallet.toLocaleString()} €`;
 
         professionalResponse(sock, chat, style.createCard(cardTitle, details), [sender], { quoted: m, instant: true }).catch(() => { });
     }

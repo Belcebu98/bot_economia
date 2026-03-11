@@ -2,7 +2,7 @@ const { professionalResponse, getCleanNumber } = require('../../utils/group');
 const style = require('../../utils/style');
 const { getUserEconomy, parseAmount, executeTransactionSafe } = require('../../utils/economy');
 
-const EMOJIS = ['🍒', '🔔', '🍉', '🍋', '💎', '7️⃣'];
+const EMOJIS = ['🍒', '🔔', '🍉', '🍋', '💰', '7️⃣'];
 
 module.exports = {
     name: 'slots',
@@ -25,7 +25,7 @@ module.exports = {
         const amount = parseAmount(args[0], wallet);
 
         if (amount === null || amount > wallet) {
-            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} 🪙).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
+            return professionalResponse(sock, chat, `❌ Cantidad inválida o superior a tu saldo actual (${wallet} €).`, [m.sender || m.key.participant || m.participant], { quoted: m, instant: true });
         }
 
         const slot1 = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
@@ -44,7 +44,7 @@ module.exports = {
 
         if (s1 === s2 && s2 === s3) {
             if (s1 === '7️⃣') multiplier = 10;
-            else if (s1 === '💎') multiplier = 5;
+            else if (s1 === '💰') multiplier = 5;
             else multiplier = 3;
             resultMsg = '🎉 ¡FULL JACKPOT! 🎉';
         } else if (s1 === s2 || s2 === s3 || s1 === s3) {
@@ -60,10 +60,10 @@ module.exports = {
         if (won) {
             const winnings = Math.floor(amount * multiplier);
             newEconomy = await executeTransactionSafe(userNum, { wallet: (winnings - amount) });
-            finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`;
+            finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} €\n💳 Billetera: ${newEconomy.wallet.toLocaleString()} €`;
         } else {
             newEconomy = await executeTransactionSafe(userNum, { wallet: -amount });
-            finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} 🪙\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}`;
+            finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} €\n💳 Billetera: ${newEconomy.wallet.toLocaleString()} €`;
         }
 
         professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });

@@ -68,7 +68,7 @@ module.exports = {
         }
 
         if (amount > wallet) {
-            return await professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} 🪙`, [sender], { quoted: m });
+            return await professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} €`, [sender], { quoted: m });
         }
 
         // 3. Procesar Transacción
@@ -82,7 +82,7 @@ module.exports = {
             transferResult = await executeTransfer(senderNum, victimNum, amount);
         } catch (e) {
             if (e.message === 'INSUFFICIENT_FUNDS') {
-                return await professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} 🪙`, [sender], { quoted: m });
+                return await professionalResponse(sock, chat, `❌ No tienes suficientes monedas. Tu saldo actual es: ${wallet.toLocaleString()} €`, [sender], { quoted: m });
             }
             return await professionalResponse(sock, chat, '❌ No se pudo procesar la transferencia. Inténtalo de nuevo.', [sender], { quoted: m });
         }
@@ -96,8 +96,8 @@ module.exports = {
         const content = `✅ **¡Transferencia Exitosa!**\n\n` +
             `👤 **Emisor:** ${senderName}\n` +
             `👤 **Receptor:** ${targetName}\n` +
-            `💰 **Monto:** ${amount.toLocaleString()} 🪙\n\n` +
-            `💳 Mi Billetera: ${transferResult.fromEconomy.wallet.toLocaleString()} 🪙`;
+            `💰 **Monto:** ${amount.toLocaleString()} €\n\n` +
+            `💳 Mi Billetera: ${transferResult.fromEconomy.wallet.toLocaleString()} €`;
 
         const card = style.createCard('SISTEMA DE PAGOS', content);
 
