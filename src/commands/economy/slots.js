@@ -54,16 +54,16 @@ module.exports = {
 
         const won = multiplier > 0;
         let finalCard = `🎰 *SLOTS* 🎰\n\n`;
-        finalCard += `[ ${s1} | ${s2} | ${s3} ]\n\n`;
+        finalCard += `✯ [ ${s1} | ${s2} | ${s3} ]\n\n`;
         let newEconomy;
 
         if (won) {
             const winnings = Math.floor(amount * multiplier);
             newEconomy = await executeTransactionSafe(userNum, { wallet: (winnings - amount) });
-            finalCard += `${resultMsg}\n📈 GANAS: +${winnings.toLocaleString()} €\n💳 Billetera: ${newEconomy.wallet.toLocaleString()} €`;
+            finalCard += `${resultMsg}\n✯ Has ganado: +*${winnings.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
         } else {
             newEconomy = await executeTransactionSafe(userNum, { wallet: -amount });
-            finalCard += `❌ ¡Suerte la próxima vez!\n📉 PIERDES: -${amount.toLocaleString()} €\n💳 Billetera: ${newEconomy.wallet.toLocaleString()} €`;
+            finalCard += `✯ ¡Suerte la próxima vez!\n✯ Has perdido: -*${amount.toLocaleString()}€*\n✯ Cartera: *${newEconomy.wallet.toLocaleString()}€*`;
         }
 
         professionalResponse(sock, chat, style.createCard('TRAGAPERRAS', finalCard), [sender], { quoted: m, instant: true }).catch(() => { });
