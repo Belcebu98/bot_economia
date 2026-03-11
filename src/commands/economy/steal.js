@@ -44,10 +44,10 @@ module.exports = {
                 let title = '';
                 if (success) {
                     title = '¡ROBO EXITOSO! 🥷';
-                    b = `🥷 Has logrado robarle **${amount.toLocaleString()} 🪙** a ${targetName}.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} 🪙`;
+                    b = `🥷 Has logrado robarle **${amount.toLocaleString()} €** a ${targetName}.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} €`;
                 } else {
                     title = '¡TE ATRAPARON! 👮';
-                    b = `👮 Fuiste descubierto intentando robar a ${targetName}.\n📉 Pagaste una multa de **${amount.toLocaleString()} 🪙**.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} 🪙`;
+                    b = `👮 Fuiste descubierto intentando robar a ${targetName}.\n📉 Pagaste una multa de **${amount.toLocaleString()} €**.\n\n💳 Tu Billetera: ${newWallet.toLocaleString()} €`;
                 }
 
                 return style.createCard(title, b);
@@ -58,16 +58,19 @@ module.exports = {
                 let newWallet = 0;
 
                 if (success) {
-                    // Roba entre el 5% y el 20% de la billetera de la víctima
-                    const percent = 0.05 + (Math.random() * 0.15);
+                    // Roba entre el 8% y el 25% de la billetera de la víctima
+                    const percent = 0.08 + (Math.random() * 0.17);
                     amount = Math.floor(targetProfile.economy.wallet * percent);
-                    if (amount < 20) amount = 20;
+                    if (amount < 50) amount = 50;
 
                     const transferResult = await executeTransfer(targetNum, senderNum, amount);
                     newWallet = transferResult.toEconomy.wallet;
                 } else {
-                    // Multa: pierde entre 50 y 200 monedas
-                    amount = 50 + Math.floor(Math.random() * 150);
+                    // Multa: pierde entre 8% y 15% de tu wallet
+                    const wallet = senderProfile.economy?.wallet || 0;
+                    const penaltyPercent = 0.08 + (Math.random() * 0.07);
+                    amount = Math.floor(wallet * penaltyPercent);
+                    if (amount < 50) amount = 50;
                     const economyResult = await executeTransactionSafe(senderNum, { wallet: -amount });
                     newWallet = economyResult.wallet;
                 }

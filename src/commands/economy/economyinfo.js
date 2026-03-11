@@ -5,7 +5,7 @@ const style = require('../../utils/style');
 module.exports = {
     name: 'economyinfo',
     aliases: ['einfo'],
-    description: 'Muestra información financiera resumida de los miembros del grupo.',
+    description: 'Muestra tu información financiera.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
@@ -17,39 +17,7 @@ module.exports = {
 
         if (!user) return;
 
-        // --- 📊 OPCIÓN 1: ESTADÍSTICAS DE GRUPO ---
-        if (args[0] === 'group' || args[0] === 'grupo') {
-            let totalGroupWallet = 0;
-            let totalGroupBank = 0;
-            let richestMember = null;
-            let highestTotal = -1;
-
-            for (const p of participants) {
-                const num = getCleanNumber(p.id || p.jid);
-                const u = getUser(num);
-                if (u && u.economy) {
-                    const wallet = u.economy.wallet || 0;
-                    const bank = u.economy.bank || 0;
-                    const total = wallet + bank;
-                    totalGroupWallet += wallet;
-                    totalGroupBank += bank;
-                    if (total > highestTotal) {
-                        highestTotal = total;
-                        richestMember = p.id || p.jid;
-                    }
-                }
-            }
-
-            const b = `💰 **Carteras:** ${totalGroupWallet.toLocaleString()} 🪙\n` +
-                `🏦 **Bancos:** ${totalGroupBank.toLocaleString()} 🪙\n` +
-                `🌍 **Total:** ${(totalGroupWallet + totalGroupBank).toLocaleString()} 🪙\n\n` +
-                `🏆 **Top Rico:** ${getDisplayNumber(richestMember, participants)}\n` +
-                `➞ ${highestTotal.toLocaleString()} 🪙`;
-
-            return professionalResponse(sock, chat, style.createCard('ECONOMÍA GRUPAL', b), [realSender], { quoted: m });
-        }
-
-        // --- � OPCIÓN 2: ESTADO FINANCIERO PERSONAL (Default) ---
+        // --- ESTADO FINANCIERO PERSONAL ---
         const wallet = user.economy?.wallet || 0;
         const bank = user.economy?.bank || 0;
         const total = wallet + bank;
@@ -64,21 +32,19 @@ module.exports = {
             const h = Math.floor(remaining / 3600000);
             const m = Math.floor((remaining % 3600000) / 60000);
             const s = Math.floor((remaining % 60000) / 1000);
-            return `⏳ ${h > 0 ? h + 'h ' : ''}${m > 0 ? m + 'm ' : ''}${s}s`;
+            return `${h > 0 ? h + 'h ' : ''}${m > 0 ? m + 'm ' : ''}${s}s`;
         };
 
-        const financialStatus = `💳 **Billetera:** ${wallet.toLocaleString()} 🪙\n` +
-            `🏦 **Banco:** ${bank.toLocaleString()} 🪙\n` +
-            `💎 **Total:** ${total.toLocaleString()} 🪙`;
+        const financialStatus = `✯ Dinero total ${total.toLocaleString()}€`;
 
-        const cooldownsStatus = `💼 **Work:** ${formatCD('lastWork', 5)}\n` +
-            `🎭 **Crime:** ${formatCD('lastCrime', 5)}\n` +
-            `🍓 **Slut:** ${formatCD('lastSlut', 10)}\n` +
-            `🥷 **Rob:** ${formatCD('lastSteal', 15)}\n` +
-            `📅 **Daily:** ${formatCD('lastDaily', 1440)}\n` +
-            `🗓️ **Weekly:** ${formatCD('lastWeekly', 10080)}`;
+        const cooldownsStatus = `✯ Work ${formatCD('lastWork', 1)}\n` +
+            `✯ Crime ${formatCD('lastCrime', 3)}\n` +
+            `✯ Slut ${formatCD('lastSlut', 10)}\n` +
+            `✯ Rob ${formatCD('lastSteal', 15)}\n` +
+            `✯ Daily ${formatCD('lastDaily', 1440)}\n` +
+            `✯ Weekly ${formatCD('lastWeekly', 10080)}`;
 
         const body = `${financialStatus}\n────────────────────\n${cooldownsStatus}`;
-        professionalResponse(sock, chat, style.createCard('MI ESTADO FINANCIERO', body), [realSender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, style.createCard('*Estado financiero de ' + getDisplayNumber(realSender, participants) + '*', body), [realSender], { quoted: m }).catch(() => { });
     }
 };

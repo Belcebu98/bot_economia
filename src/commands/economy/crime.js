@@ -5,12 +5,12 @@ const style = require('../../utils/style');
 const { executeTransactionSafe } = require('../../utils/economy');
 
 const CRIMES = [
-    { text: "Hackeaste los servidores de un casino online y extrajiste {M} 🪙", min: 15000, max: 35000, prob: 0.6 },
-    { text: "Robaste un cargamento de consolas de última generación y las vendiste por {M} 🪙", min: 12000, max: 28000, prob: 0.55 },
-    { text: "Le quitaste el bocadillo a un niño rico y tenía {M} 🪙 dentro", min: 5000, max: 10000, prob: 0.8 },
-    { text: "Asaltaste un banco con una pistola de agua y conseguiste {M} 🪙", min: 50000, max: 120000, prob: 0.3 },
-    { text: "Vendiste criptomonedas falsas a un gurú de internet por {M} 🪙", min: 20000, max: 45000, prob: 0.45 },
-    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa de {M} 🪙", min: 10000, max: 25000, prob: -0.4 } // Prob negativa = Fracaso
+    { text: "Hackeaste los servidores de un casino online y extrajiste {M} 🪙", min: 30000, max: 70000, prob: 0.7 },
+    { text: "Robaste un cargamento de consolas de última generación y las vendiste por {M} 🪙", min: 25000, max: 55000, prob: 0.65 },
+    { text: "Le quitaste el bocadillo a un niño rico y tenía {M} 🪙 dentro", min: 10000, max: 25000, prob: 0.85 },
+    { text: "Asaltaste un banco con una pistola de agua y conseguiste {M} 🪙", min: 100000, max: 250000, prob: 0.45 },
+    { text: "Vendiste criptomonedas falsas a un gurú de internet por {M} 🪙", min: 40000, max: 90000, prob: 0.55 },
+    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa del 15% de tu dinero {M} 🪙", min: 0, max: 0, prob: -0.3 } // Prob negativa = Fracaso
 ];
 
 module.exports = {
@@ -34,7 +34,7 @@ module.exports = {
             sock, m, chat,
             userProfile,
             'lastCrime',
-            5, // 5 Minutos de cooldown
+            3, // 3 Minutos de cooldown
             (result) => {
                 const { fail, frase, coins, totalCoins } = result;
                 let b = fail ? `🚔 ${frase.replace('{M}', coins)}\n\n` : `🦹 ${frase.replace('{M}', coins)}\n\n`;
@@ -67,11 +67,16 @@ module.exports = {
                         const newEconomy = await executeTransactionSafe(userNum, { wallet: coins });
                         userObj.economy = newEconomy;
                     } else {
-                        const penalty = Math.min(coins, userObj.economy.wallet || 0);
-                        const newEconomy = penalty > 0
-                            ? await executeTransactionSafe(userNum, { wallet: -penalty })
+                        // Penalty: 10-20% del wallet
+                        const wallet = userObj.economy.wallet || 0;
+                        const penaltyPercent = 0.10 + (Math.random() * 0.10);
+                        const penalty = Math.floor(wallet * penaltyPercent);
+                        const finalPenalty = Math.max(penalty, 100); // Mínimo 100
+                        const newEconomy = finalPenalty > 0
+                            ? await executeTransactionSafe(userNum, { wallet: -finalPenalty })
                             : userObj.economy;
                         userObj.economy = newEconomy;
+                        coins = finalPenalty;
                     }
                 } else {
                     // Éxito

@@ -141,5 +141,6 @@ check_new_url.js
 src/database/*.db
 src/database/*.db-shm
 src/database/*.db-wal
+src/database/backups/*.db
 database.json
 database.json.bak

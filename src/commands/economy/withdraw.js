@@ -33,15 +33,15 @@ module.exports = {
         }
 
         if (amount > bank) {
-            return professionalResponse(sock, chat, `❌ Solo tienes ${bank} 🪙 en el banco.`, [sender], { quoted: m });
+            return professionalResponse(sock, chat, `❌ Solo tienes *${bank}€* en el banco.`, [sender], { quoted: m });
         }
 
         // Transacción atómica via helper
         const newEconomy = await executeTransactionSafe(userNum, { wallet: amount, bank: -amount });
 
         const { displayName, participants } = getContextInfo(sender, chat);
-        const content = `✅ Has retirado **${amount.toLocaleString()} 🪙** del banco.\n\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}\n🏦 Banco: ${newEconomy.bank.toLocaleString()}`;
+        const content = `Has retirado *${amount.toLocaleString()}€* del banco.\n\n💳 Billetera: ${newEconomy.wallet.toLocaleString()}\n🏦 Banco: ${newEconomy.bank.toLocaleString()}`;
 
-        professionalResponse(sock, chat, createCard('RETIRO EXITOSO', content), [sender], { quoted: m }).catch(() => { });
+        professionalResponse(sock, chat, createCard('Retirada del banco', content), [sender], { quoted: m }).catch(() => { });
     }
 };
