@@ -1,133 +1,108 @@
 /**
  * Script para corregir usuarios con JID en formato LID
- * Este script busca usuarios donde el JID es un número largo (formato LID)
- * y lo corrige usando el jidMap si existe un mapeo válido
+ * Usa la base de datos SQLite
  */
 
-const fs = require('fs');
-const path = require('path');
-
-const DB_PATH = path.join(__dirname, '..', 'src', 'database', 'json', 'users.json');
-
-function loadDatabase() {
-    try {
-        const data = fs.readFileSync(DB_PATH, 'utf8');
-        return JSON.parse(data);
-    } catch (err) {
-        console.error('❌ Error al cargar la base de datos:', err.message);
-        process.exit(1);
-    }
-}
-
-function saveDatabase(db) {
-    try {
-        fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-        console.log('✅ Base de datos guardada');
-    } catch (err) {
-        console.error('❌ Error al guardar la base de datos:', err.message);
-        process.exit(1);
-    }
-}
-
-/**
- * Detecta si un JID es un LID (número largo que parece LID)
- * Los LID tienen más de 11 dígitos typically
- */
-function isLidFormat(jid) {
-    if (!jid || !jid.includes('@s.whatsapp.net')) return false;
-    const number = jid.split('@')[0];
-    // Los LID typically tienen más de 11 dígitos
-    // Los números de teléfono españoles tienen 11-12 dígitos (34 + 9)
-    return number.length > 11;
-}
-
-/**
- * Intenta resolver el JID correcto usando el jidMap
- */
-function resolveJid(jid, jidMap) {
-    if (!jid) return null;
-
-    // Si ya es un JID válido (número de teléfono), devolverlo
-    if (!isLidFormat(jid)) return jid;
-
-    // Buscar en jidMap si hay un mapeo
-    // Primero probar con el JID tal cual
-    if (jidMap && jidMap[jid]) {
-        const mapped = jidMap[jid];
-        // Verificar que el mapeo no sea también un LID
-        if (!isLidFormat(mapped)) {
-            return mapped;
-        }
-    }
-
-    // Probar con formato @lid
-    const lidVersion = jid.replace('@s.whatsapp.net', '@lid');
-    if (jidMap && jidMap[lidVersion]) {
-        const mapped = jidMap[lidVersion];
-        if (!isLidFormat(mapped)) {
-            return mapped;
-        }
-    }
-
-    return null;
-}
+const Database = require('better-sqlite3');
 
 function main() {
     console.log('🔧 Iniciando corrección de usuarios con JID en formato LID...\n');
 
-    const db = loadDatabase();
-    const users = db.users || {};
-    const jidMap = db.jidMap || {};
+    const dbPath = './src/database/database.db';
+    const db = new Database(dbPath);
 
-    let correctedCount = 0;
-    let fixedJids = [];
+    // Obtener usuarios con JID en formato LID (número largo que parece LID)
+    // JIDs válidos tienen números de teléfono (11-12 dígitos para España)
+    // Los LID tienen números más largos (15-18 dígitos)
+    const usersWithLidJid = db.prepare(`
+    SELECT jid, lid, name FROM users_v2 
+    WHERE jid LIKE '%@s.whatsapp.net'
+  `).all();
+
+    // Filtrar los que tienen JID con más de 12 dígitos (formato LID)
+    const lidPattern = usersWithLidJid.filter(u => {
+        const number = u.jid.split('@')[0];
+        return number.length > 12;
+    });
+
+    console.log(`📊 Usuarios con JID en formato LID (número > 12 dígitos): ${lidPattern.length}`);
+
+    // Obtener el jidMap de la tabla de configuración
+    let jidMap = {};
+    try {
+        const settings = db.prepare(`SELECT value FROM settings WHERE key = 'jidMap'`).get();
+        if (settings && settings.value) {
+            jidMap = JSON.parse(settings.value);
+            console.log(`📊 jidMap cargado con ${Object.keys(jidMap).length} mapeos`);
+        }
+    } catch (e) {
+        console.log('⚠️ No se pudo cargar jidMap de settings');
+    }
+
+    let corrected = 0;
     let errors = [];
 
-    // Procesar cada usuario
-    for (const [key, user] of Object.entries(users)) {
-        let needsSave = false;
+    // Procesar cada usuario problemático
+    for (const user of lidPattern) {
+        const currentJid = user.jid;
+        const lidVersion = currentJid.replace('@s.whatsapp.net', '@lid');
 
-        // Verificar si el JID es un LID
-        if (user.jid && isLidFormat(user.jid)) {
-            const correctJid = resolveJid(user.jid, jidMap);
+        // Buscar en jidMap
+        let correctJid = null;
 
-            if (correctJid) {
-                console.log(`🔄 Corrigiendo JID para ${user.name || 'Unknown'}:`);
-                console.log(`   Antes: ${user.jid}`);
-                console.log(`   Después: ${correctJid}`);
-
-                // Verificar si ya existe un usuario con el JID correcto
-                if (users[correctJid]) {
-                    // Mergear datos - preservar el que tiene más mensajes
-                    const existingUser = users[correctJid];
-                    if (user.countMsg > existingUser.countMsg) {
-                        // Copiar datos del usuario actual al correcto
-                        Object.assign(existingUser, user);
-                        existingUser.jid = correctJid;
-                    }
-                    // Eliminar el usuario con JID incorrecto
-                    delete users[key];
-                    console.log(`   ➕ Mergeado con usuario existente`);
-                } else {
-                    // Solo corregir el JID
-                    user.jid = correctJid;
-                    // Renombrar la clave
-                    delete users[key];
-                    users[correctJid] = user;
-                    console.log(`   ✓ JID corregido`);
-                }
-
-                correctedCount++;
-                needsSave = true;
-            } else {
-                errors.push(`No se pudo resolver JID para ${user.name}: ${user.jid}`);
-                console.log(`⚠️ No se pudo resolver JID para ${user.name}: ${user.jid}`);
+        // 1. Buscar con el JID tal cual
+        if (jidMap[currentJid]) {
+            const mapped = jidMap[currentJid];
+            const number = mapped.split('@')[0];
+            if (number.length <= 12) {
+                correctJid = mapped;
             }
+        }
+
+        // 2. Buscar con la versión @lid
+        if (!correctJid && jidMap[lidVersion]) {
+            const mapped = jidMap[lidVersion];
+            const number = mapped.split('@')[0];
+            if (number.length <= 12) {
+                correctJid = mapped;
+            }
+        }
+
+        if (correctJid) {
+            console.log(`🔄 Corrigiendo: ${user.name || 'Unknown'}`);
+            console.log(`   Antes: ${currentJid}`);
+            console.log(`   Después: ${correctJid}`);
+
+            // Verificar si ya existe un usuario con el JID correcto
+            const existing = db.prepare(`SELECT jid, countMsg FROM users_v2 WHERE jid = ?`).get(correctJid);
+
+            if (existing) {
+                // Merge: preservar el que tiene más mensajes
+                if (user.countMsg > existing.countMsg) {
+                    db.prepare(`
+            UPDATE users_v2 SET jid = ?, lid = COALESCE(?, lid)
+            WHERE jid = ?
+          `).run(correctJid, user.lid, currentJid);
+                    console.log(`   ➕ Mergeado con usuario existente (mayor countMsg)`);
+                } else {
+                    // Eliminar el usuario duplicado
+                    db.prepare(`DELETE FROM users_v2 WHERE jid = ?`).run(currentJid);
+                    console.log(`   ❌ Eliminado (usuario existente tiene más mensajes)`);
+                }
+            } else {
+                // Solo corregir el JID
+                db.prepare(`UPDATE users_v2 SET jid = ? WHERE jid = ?`).run(correctJid, currentJid);
+                console.log(`   ✓ JID corregido`);
+            }
+
+            corrected++;
+        } else {
+            errors.push(`No se pudo resolver: ${user.name} (${currentJid})`);
         }
     }
 
     console.log(`\n📊 Resumen:`);
-    console.log(`   - Usuarios corregidos: ${correctedCount}`);
+    console.log(`   - Usuarios corregidos: ${corrected}`);
     console.log(`   - Errores: ${errors.length}`);
 
     if (errors.length > 0) {
@@ -135,9 +110,11 @@ function main() {
         errors.forEach(e => console.log(`   - ${e}`));
     }
 
-    if (correctedCount > 0) {
-        saveDatabase(db);
-        console.log(`\n✅ Proceso completado. ${correctedCount} usuarios corregidos.`);
+    db.close();
+
+    if (corrected > 0) {
+        console.log(`\n✅ Proceso completado. ${corrected} usuarios corregidos.`);
+        console.log(`   Ejecuta node scripts/check_db_health.js para verificar.`);
     } else {
         console.log(`\nℹ️ No se encontró ningún usuario con JID en formato LID que corregir.`);
     }
