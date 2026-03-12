@@ -35,7 +35,7 @@ module.exports = {
             sock, m, chat,
             userProfile,
             'lastSlut',
-            10, // 10 Minutos
+            3, // 10 Minutos
             (result) => {
                 const { coins, frase, totalCoins } = result;
                 let b = `✯ ${frase.replace('{M}', `${coins.toLocaleString()}`)}\n`;

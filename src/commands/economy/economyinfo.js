@@ -45,7 +45,7 @@ module.exports = {
 
         const cooldownsStatus = `✯ Work » *${formatCD('lastWork', 1)}*\n` +
             `✯ Crime » *${formatCD('lastCrime', 3)}*\n` +
-            `✯ Slut » *${formatCD('lastSlut', 10)}*\n` +
+            `✯ Slut » *${formatCD('lastSlut', 3)}*\n` +
             `✯ Rob » *${formatCD('lastSteal', 15)}*\n` +
             `✯ Daily » *${formatCD('lastDaily', 1440)}*\n` +
             `✯ Weekly » *${formatCD('lastWeekly', 10080)}*`;
