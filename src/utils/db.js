@@ -64,6 +64,21 @@ class LowDatabase {
                     updatedAt INTEGER
                 )
             `);
+
+            // Tabla para caché de medios (Audios y Videos)
+            db.exec(`
+                CREATE TABLE IF NOT EXISTS media_cache (
+                    id TEXT PRIMARY KEY,
+                    localPath TEXT NOT NULL,
+                    title TEXT,
+                    views TEXT,
+                    duration TEXT,
+                    thumbnail TEXT,
+                    url TEXT,
+                    fileSize INTEGER,
+                    createdAt INTEGER
+                )
+            `);
         } catch (e) {
             logger.error('Error inicializando SQLite:', e.message);
         }
@@ -622,5 +637,22 @@ module.exports = {
         global.db.jidMap[lid] = pn;
     },
     getTop: (limit, filter) => User.getTop(limit, filter),
+    getMediaFromCache: (id) => {
+        try {
+            const row = db.prepare('SELECT * FROM media_cache WHERE id = ?').get(id);
+            if (row && fs.existsSync(row.localPath)) return row;
+            // Si el archivo no existe físicamente, limpiar de DB
+            if (row) db.prepare('DELETE FROM media_cache WHERE id = ?').run(id);
+            return null;
+        } catch (e) { return null; }
+    },
+    saveMediaToCache: (data) => {
+        try {
+            db.prepare(`
+                INSERT OR REPLACE INTO media_cache (id, localPath, title, views, duration, thumbnail, url, fileSize, createdAt)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(data.id, data.localPath, data.title, data.views, data.duration, data.thumbnail, data.url, data.fileSize || 0, Date.now());
+        } catch (e) { logger.error(`[DB Cache] Error saving: ${e.message}`); }
+    },
     initDB: async () => global.db
 };

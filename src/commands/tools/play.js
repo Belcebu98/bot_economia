@@ -47,7 +47,7 @@ module.exports = {
                 sectionTitle,
                 `✯ Título: *${result.title}*\n` +
                 `✯ Publicado: *${result.published || 'Desconocido'}*\n` +
-                `✯ Vistas: *${result.views}*\n` +
+                `✯ Vistas: *${result.views.toLocaleString('es-ES')}*\n` +
                 `✯ Duración: *${result.duration}*\n` +
                 `✯ Enlace: ${result.url}\n\n` +
                 `${footerText}`
@@ -88,10 +88,7 @@ module.exports = {
                         ptt: false
                     }, { quoted: m });
 
-                    // Delay antes de borrar
-                    setTimeout(() => {
-                        if (fs.existsSync(downloadResult.tmpFilePath)) fs.unlinkSync(downloadResult.tmpFilePath);
-                    }, 10000);
+                    // El archivo ahora se guarda permanentemente en la caché para usos futuros instantáneos.
 
                     await sock.sendMessage(m.key.remoteJid, { react: { text: '✅', key: m.key } });
                 } else if (downloadResult.downloadError) {

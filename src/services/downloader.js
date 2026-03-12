@@ -1,5 +1,14 @@
 const axios = require('axios');
 const logger = require('../utils/logger');
+const { getMediaFromCache, saveMediaToCache } = require('../utils/db');
+const crypto = require('crypto');
+
+/**
+ * Genera un ID único para la caché basado en el query o URL
+ */
+function getCacheId(input) {
+    return crypto.createHash('md5').update(input.toLowerCase().trim()).digest('hex');
+}
 
 /**
  * Servicio genérico para descargas de redes sociales (Titan Mesh V2)
@@ -129,12 +138,25 @@ async function playYouTube(query, downloadRequested = true) {
         const path = require('path');
         const fs = require('fs');
 
+        // 🔍 Check Cache First
+        const cacheId = getCacheId(query);
+        const cached = getMediaFromCache(cacheId);
+        if (cached && cached.localPath && fs.existsSync(cached.localPath)) {
+            logger.debug(`[Cache Hit] ${query}`);
+            return {
+                ...cached,
+                tmpFilePath: cached.localPath, // Reusamos el path local
+                isCached: true
+            };
+        }
+
         // ✅ PASO 1: Búsqueda de metadatos (Casi infalible)
         const searchRes = await ytSearch(query);
         const video = searchRes.videos?.[0];
         if (!video) throw new Error("Canción no encontrada en YouTube.");
 
         const result = {
+            id: cacheId,
             title: video.title,
             channel: video.author.name,
             thumbnail: video.thumbnail,
@@ -154,9 +176,11 @@ async function playYouTube(query, downloadRequested = true) {
                 let binPath = path.resolve(__dirname, '../../', binName);
                 if (!fs.existsSync(binPath)) binPath = binName;
 
+                const cacheDir = path.resolve(__dirname, '../../src/database/cache/media');
+                if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
+
+                const finalFile = path.join(cacheDir, `${cacheId}.mp3`);
                 const tmpFile = path.resolve(__dirname, '../../tmp', `audio_${Date.now()}.mp3`);
-                const tmpDir = path.dirname(tmpFile);
-                if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
                 const ffmpegPath = require('ffmpeg-static');
                 const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36' };
@@ -220,7 +244,18 @@ async function playYouTube(query, downloadRequested = true) {
                 }
 
                 if (success && fs.existsSync(tmpFile)) {
-                    result.tmpFilePath = tmpFile;
+                    // Mover a Cache permanente
+                    fs.renameSync(tmpFile, finalFile);
+                    result.tmpFilePath = finalFile;
+                    saveMediaToCache({
+                        id: cacheId,
+                        localPath: finalFile,
+                        title: result.title,
+                        views: result.views.toString(),
+                        duration: result.duration,
+                        thumbnail: result.thumbnail,
+                        url: result.url
+                    });
                 } else {
                     result.downloadError = "⚠️ *Aviso:* Las descargas de audio están bloqueadas en este servidor por el momento.";
                 }
@@ -248,6 +283,16 @@ async function universalDownload(url) {
         'Content-Type': 'application/json'
     };
 
+    const cacheId = getCacheId(url);
+    const cached = getMediaFromCache(cacheId);
+    if (cached && fs.existsSync(cached.localPath)) {
+        return {
+            ...cached,
+            tmpPath: cached.localPath,
+            isCached: true
+        };
+    }
+
     // --- NIVEL 0: yt-dlp Local (POTENCIA MÁXIMA) ---
     try {
         const { execFile } = require('child_process');
@@ -259,9 +304,11 @@ async function universalDownload(url) {
         let binPath = path.resolve(__dirname, '../../', binName);
         if (!fs.existsSync(binPath)) binPath = binName;
 
+        const cacheDir = path.resolve(__dirname, '../../src/database/cache/media');
+        if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
+
+        const finalFile = path.join(cacheDir, `${cacheId}.mp4`);
         const tmpFile = path.resolve(__dirname, '../../tmp', `media_${Date.now()}.mp4`);
-        const tmpDir = path.dirname(tmpFile);
-        if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
         const ffmpegPath = require('ffmpeg-static');
 
@@ -296,14 +343,19 @@ async function universalDownload(url) {
         });
 
         if (fs.existsSync(tmpFile)) {
-            return {
+            // Mover a Cache
+            fs.renameSync(tmpFile, finalFile);
+            const result = {
+                id: cacheId,
                 url,
-                tmpPath: tmpFile,
+                tmpPath: finalFile,
                 title: metadata.title || 'Video Local',
-                views: metadata.view_count ? metadata.view_count.toLocaleString() : 'N/A',
+                views: metadata.view_count ? metadata.view_count.toLocaleString('es-ES') : 'N/A',
                 duration: metadata.duration_string || 'N/A',
                 type: 'video'
             };
+            saveMediaToCache(result);
+            return result;
         }
     } catch (e) {
         logger.debug(`[Downloader - Universal - Local]: ${e.message}`);
