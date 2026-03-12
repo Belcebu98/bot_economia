@@ -19,14 +19,14 @@ module.exports = {
         text += `✯ Nombre: *${gp.name || metadata?.subject || 'Desconocido'}*\n`;
        
         text += `✯ Seguridad:\n`;
-        text += `✯ Antilink: *${gp.antilink ? '✔ Activado' : '✘ Desactivado'}*\n`;
-        text += `✯ Antigp: *${gp.antigp ? '✔ Activado' : '✘ Desactivado'}*\n`;
-        text += `✯ AntiViewOnce: *${gp.antiviewonce ? '✔ Activado' : '✘ Desactivado'}*\n`;
-        text += `✯ ForceViewOnce: *${gp.forceviewonce ? '✔ Activado' : '✘ Desactivado'}*\n`;
-        text += `✯ Solo Admins: *${gp.onlyAdmins ? '✔ Activado' : '✘ Desactivado'}*\n\n`;
+        text += `✯ Antilink: *${gp.antilink ? '✓ Activado' : '✘ Desactivado'}*\n`;
+        text += `✯ Antigp: *${gp.antigp ? '✓ Activado' : '✘ Desactivado'}*\n`;
+        text += `✯ AntiViewOnce: *${gp.antiviewonce ? '✓ Activado' : '✘ Desactivado'}*\n`;
+        text += `✯ ForceViewOnce: *${gp.forceviewonce ? '✓ Activado' : '✘ Desactivado'}*\n`;
+        text += `✯ Solo Admins: *${gp.onlyAdmins ? '✓ Activado' : '✘ Desactivado'}*\n\n`;
 
         text += `✯ Estado del Bot:\n`;
-        text += `✯ Bot Activo: *${gp.botEnabled ? '✔ Activado' : '✘ Desactivado'}*\n`;
+        text += `✯ Bot Activo: *${gp.botEnabled ? '✓ Activado' : '✘ Desactivado'}*\n`;
         text += `✯ Usuarios Muteados: *${gp.mutedUsers ? gp.mutedUsers.length : 0}*\n`;
         const warnCount = gp.warns ? Object.keys(gp.warns).length : 0;
         text += `✯ Usuarios con Warns: *${warnCount}*\n\n`;

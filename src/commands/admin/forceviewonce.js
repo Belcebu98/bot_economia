@@ -19,6 +19,6 @@ module.exports = {
 
         await updateGroupConfig(chat, { forceviewonce: newValue });
 
-        await professionalResponse(sock, m, `✯ *FORZAR VIEWONCE:* *${newValue ? '✔ Activado' : '✖ Desactivado'}*\n\n${newValue ? '✯ Todas las imágenes/videos se enviarán como "ver una vez".' : '✯ Las imágenes se enviarán normalmente.'}`, [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, `✯ *FORZAR VIEWONCE:* *${newValue ? '✓ Activado' : '✖ Desactivado'}*\n\n${newValue ? '✯ Todas las imágenes/videos se enviarán como "ver una vez".' : '✯ Las imágenes se enviarán normalmente.'}`, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

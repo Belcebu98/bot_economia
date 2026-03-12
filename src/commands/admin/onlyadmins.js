@@ -14,7 +14,7 @@ module.exports = {
         const groupConfig = getGroupConfig(chat);
 
         if (!args[0]) {
-            return professionalResponse(sock, m, `✯ *Estado actual:* El modo Solo Admins está *${groupConfig.onlyAdmins ? '✔ Activado' : '✘ desactivado'}*.\n\nUso: \`.onlyadmins on/off\``, [m.sender], { quoted: m });
+            return professionalResponse(sock, m, `✯ *Estado actual:* El modo Solo Admins está *${groupConfig.onlyAdmins ? '✓ Activado' : '✘ desactivado'}*.\n\nUso: \`.onlyadmins on/off\``, [m.sender], { quoted: m });
         }
 
         const action = args[0].toLowerCase();

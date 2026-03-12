@@ -20,7 +20,7 @@ module.exports = {
 
         await updateGroupConfig(chat, { antilink: newValue });
 
-        const content = `✯ ESTADO: *${newValue ? '✔ Activado' : '✘ Desactivado'}*\n\n*${newValue ? '✯ Los usuarios que envíen enlaces serán expulsados.' : '✯ Ahora se pueden enviar enlaces en el grupo.'}*`;
+        const content = `✯ ESTADO: *${newValue ? '✓ Activado' : '✘ Desactivado'}*\n\n*${newValue ? '✯ Los usuarios que envíen enlaces serán expulsados.' : '✯ Ahora se pueden enviar enlaces en el grupo.'}*`;
         const text = style.createCard('Anti-Enlaces', content, 'Seguridad del Bot');
 
         await professionalResponse(sock, m, text, [m.sender || m.key.participant || m.participant], { quoted: m });

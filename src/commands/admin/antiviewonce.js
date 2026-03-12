@@ -20,7 +20,7 @@ module.exports = {
 
         await updateGroupConfig(chat, { antiviewonce: newValue });
 
-        const content = `✯ ESTADO: *${newValue ? '✔ Activado' : '✘ Desactivado'}*\n\n*${newValue ? '✯ Los mensajes efímeros serán revelados automáticamente.' : '✯ Los mensajes de una sola vez ya no se revelarán.'}*`;
+        const content = `✯ ESTADO: *${newValue ? '✓ Activado' : '✘ Desactivado'}*\n\n*${newValue ? '✯ Los mensajes efímeros serán revelados automáticamente.' : '✯ Los mensajes de una sola vez ya no se revelarán.'}*`;
         const text = style.createCard('Anti-ViewOnce', content, 'Privacidad Transparente');
 
         await professionalResponse(sock, m, text, [m.sender || m.key.participant || m.participant], { quoted: m });

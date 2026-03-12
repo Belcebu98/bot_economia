@@ -20,7 +20,7 @@ module.exports = {
 
         await updateGroupConfig(chat, { antigp: newValue });
 
-        const statusLabel = newValue ? '✔ Activado' : '✘ Desactivado';
+        const statusLabel = newValue ? '✓ Activado' : '✘ Desactivado';
         const detailMsg = newValue ? '✯ Los enlaces de otros grupos serán eliminados automáticamente.' : 'Ahora se permiten enlaces de otros grupos.';
 
         const content = `Estado: *${statusLabel}*\nDetalles: *${detailMsg}*`;
