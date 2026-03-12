@@ -47,10 +47,9 @@ module.exports = {
         const updatedUser = getUser(victimNum);
 
         // Responder
-        const content = `🏦 **Usuario:** ${getDisplayNumber(realVictim, participants)}\n` +
-            `📉 **Retirado del Banco:** -${finalAmount.toLocaleString()} 🪙\n` +
-            `💳 **Banco Actual:** ${(updatedUser?.economy?.bank || 0).toLocaleString()} 🪙\n\n` +
-            `[ 🏛️ Acción por: ${getDisplayNumber(sender, participants)} ]`;
+        const content = `✯ Usuario: ${getDisplayNumber(realVictim, participants)}\n` +
+            `✯ Retirado del Banco: *-${finalAmount.toLocaleString()}€*\n` +
+            `✯ Banco Actual: *${(updatedUser?.economy?.bank || 0).toLocaleString()}€*`
 
         const text = style.createCard('Retirada Bancaria', content, 'Administración de Economía');
         await professionalResponse(sock, m, text, [realVictim, sender], { quoted: m });

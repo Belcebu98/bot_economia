@@ -14,18 +14,18 @@ module.exports = {
 
         const victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, m, '⚠️ Responde a un mensaje o menciona a alguien para añadirle dinero al banco.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Responde a un mensaje o menciona a alguien para añadirle dinero al banco.', [sender], { quoted: m });
         }
 
         // Parsear cantidad
         const amounts = args.filter(a => !a.startsWith('@') && !isNaN(a));
         if (amounts.length === 0) {
-            return professionalResponse(sock, m, '⚠️ Indica la cantidad de monedas que quieres añadir al banco. Ej: `.addbank @usuario 5000`', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Indica la cantidad de monedas que quieres añadir al banco. Ej: `.addbank @usuario 5000`', [sender], { quoted: m });
         }
 
         const amount = parseInt(amounts[0]);
         if (amount <= 0) {
-            return professionalResponse(sock, m, '⚠️ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---
@@ -46,10 +46,9 @@ module.exports = {
         const updatedUser = getUser(victimNum);
 
         // Responder
-        const content = `🏦 **Usuario:** ${getDisplayNumber(realVictim, participants)}\n` +
-            `✨ **Añadido al Banco:** +${amount.toLocaleString()} 🪙\n` +
-            `💳 **Banco Actual:** ${(updatedUser?.economy?.bank || 0).toLocaleString()} 🪙\n\n` +
-            `[ 🏛️ Inyectado por: ${getDisplayNumber(sender, participants)} ]`;
+        const content = `✯ Usuario: ${getDisplayNumber(realVictim, participants)}\n` +
+            `✯ Añadido al Banco: *+${amount.toLocaleString()}€*\n` +
+            `✯ Banco Actual: *${(updatedUser?.economy?.bank || 0).toLocaleString()}€*\n`
 
         const text = style.createCard('Inyección Bancaria', content, 'Administración de Economía');
         await professionalResponse(sock, m, text, [realVictim, sender], { quoted: m });

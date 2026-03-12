@@ -24,7 +24,7 @@ module.exports = {
         updateUser(num, { ban: false });
 
         const metadata = await getCachedMetadata(sock, chat);
-        const text = style.createCard('Veto Levantado', `✅ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot globalmente.`, '');
+        const text = style.createCard('Veto Levantado', `✯ ${getDisplayNumber(realVictim, metadata?.participants || [])} ya puede usar el bot globalmente.`, '');
         professionalResponse(sock, m, text, [victim, realVictim, sender], { quoted: m }).catch(() => { });
     }
 };

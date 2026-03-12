@@ -56,19 +56,19 @@ module.exports = {
         const showGlobal = globalTags.length > 0 ? `\n🌍 *ESTADO:* ${globalTags.join(', ')}` : '';
 
         // 6. Construir el Card Premium
-        const content = `👤 *USUARIO:* ${getDisplayNumber(realJid, groupParticipants)}
-📱 *NÚMERO:* ${formatPhoneNumber(targetNumber)}
-👑 *ADMIN (GP):* ${adminStatus}${showGlobal}
+        const content = `✯ *USUARIO:* ${getDisplayNumber(realJid, groupParticipants)}
+                        ✯ *NÚMERO:* ${formatPhoneNumber(targetNumber)}
+                        ✯ *ADMIN (GP):* ${adminStatus}${showGlobal}
 
-📊 *ACTIVIDAD:*
-📩 Mensajes: ${userGlobal.countMsg || 0}
-🕒 Último: ${lastMsgStr}
+                        ✯ *ACTIVIDAD:*
+                        ✯ Mensajes: ${userGlobal.countMsg || 0}
+                        ✯ Último: ${lastMsgStr}
 
-🛡️ *SEGURIDAD (ESTADO):*
-⚠️ Advertencias: ${totalWarns}/3 ${totalWarns > 0 ? '❗' : '✅'}
-🔇 Mute Local: ${isGroupMuted ? 'SILENCIADO 🔇' : 'Limpio ✅'}`;
+                        ✯ *SEGURIDAD (ESTADO):*
+                        ✯ Advertencias: ${totalWarns}/3 ${totalWarns > 0 ? '❗' : '✅'}
+                        ✯ Mute Local: ${isGroupMuted ? 'SILENCIADO 🔇' : 'Limpio ✅'}`;
 
-        const text = style.createCard('Expediente de Usuario', content, 'Motor de Datos SQLite Ultra-Fast');
+        const text = style.createCard('Expediente de Usuario', content);
 
         await professionalResponse(sock, m, text, [targetJid, realJid], { quoted: m });
     }
