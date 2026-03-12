@@ -38,8 +38,8 @@ module.exports = {
             10, // 10 Minutos
             (result) => {
                 const { coins, frase, totalCoins } = result;
-                let b = `✯ ${frase.replace('{M}', `*${coins.toLocaleString()}€*`)}\n`;
-                b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
+                let b = `✯ ${frase.replace('{M}', `${coins.toLocaleString()}`)}\n`;
+                b += `✯ Cartera: ${totalCoins.toLocaleString()}`;
 
                 return style.createCard('SLUT', b);
             },

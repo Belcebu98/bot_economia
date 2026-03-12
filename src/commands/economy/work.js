@@ -45,7 +45,7 @@ module.exports = {
             1, // 1 Minuto
             (result) => {
                 const { frase, coins, totalCoins } = result;
-                let b = `✯ ${frase.replace('{M}', `*${coins.toLocaleString()}€*`)}\n`;
+                let b = `✯ ${frase.replace('{M}', `${coins.toLocaleString()}`)}\n`;
                 b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
 
                 return style.createCard('TRABAJO', b);

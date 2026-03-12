@@ -37,7 +37,7 @@ module.exports = {
             3, // 3 Minutos de cooldown
             (result) => {
                 const { fail, frase, coins, totalCoins } = result;
-                let b = `✯ ${frase.replace('{M}', `*${coins.toLocaleString()}€*`)}\n`;
+                let b = `✯ ${frase.replace('{M}', `${coins.toLocaleString()}`)}\n`;
                 b += `✯ Cartera: *${totalCoins.toLocaleString()}€*`;
 
                 return style.createCard(fail ? 'FRACASO' : 'CRIMEN EXITOSO', b);
