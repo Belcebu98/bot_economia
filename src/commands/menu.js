@@ -18,37 +18,50 @@ module.exports = {
         const time = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' });
 
         const owners = [
-            'addmoney @user (cantidad)', 'addbank @user (cantidad)', 'ban @user', 'cleanup', 'estado', 'eval (código)',
-            'info @user', 'inspect @user', 'leave', 'listban', 'owner', 'removemoney @user', 'removebank @user', 'restart', 'unban @user'
+            'addbank @user', 'addmoney @user', 'ban @user', 'estado', 'eval (código)',
+            'info @user', 'inspect (cmd)', 'leave', 'listban', 'owner', 'removebank @user', 
+            'removemoney @user', 'restart', 'unban @user'
         ].sort();
 
         const admins = [
-            'antilink (on/off)', 'antigp (on/off)', 'antiviewonce (on/off)',
-            'bot (on/off)', 'delete', 'demote @user', 'fixwarns @user', 'forceviewonce (on/off)',
-            'grupo (open/close)', 'hide (txt)', 'hidetag (txt)', 'infogp', 'kick @user', 'link',
-            'listmute', 'listwarns', 'mencionar (txt)', 'mute @user', 'onlyadmins (on/off)',
-            'promover @user', 'resetmute', 'resetwarns @user', 'revoke', 'setdesc (txt)',
-            'setgcpp', 'setname (txt)', 'sync', 'top (texto)', 'unmute @user', 'unwarn @user', 'warn @user'
+            'antiviewonce (on/off)', 'antigp (on/off)', 'antilink (on/off)', 'bot (on/off)', 
+            'count', 'delete', 'demote @user', 'fixwarns @user', 'forceviewonce (on/off)', 
+            'grupo (open/close)', 'hide (txt)', 'hidetag (txt)', 'infogp', 'kick @user', 
+            'link', 'listmute', 'listwarns', 'mencionar (txt)', 'mute @user', 
+            'onlyadmins (on/off)', 'promover @user', 'resetmute', 'resetwarns @user', 
+            'revoke', 'setdesc (txt)', 'setgcpp', 'setname (txt)', 'sync', 'top', 
+            'unmute @user', 'unwarn @user', 'warn @user'
         ].sort();
 
         const tools = [
-            'ia (pregunta)', 'ping', 'play (canción)', 'feedback (texto)',
-            'sticker (imagen/gif)', 'banana (texto)', 'toimg (sticker)',
-            'mp4 (link)', 'pinterest (link)', 'ytsearch (texto)'
+            'attp (texto)', 'banana', 'feedback (texto)', 'ia (pregunta)', 
+            'mp4 (link)', 'ping', 'pinterest (link)', 'play (canción)', 
+            'sticker (imagen/gif)', 'toimg', 'ytsearch (texto)'
         ].sort();
 
         const fun = [
-            'abrazo @user', 'attp (texto)', 'bailar', 'besar @user', 'bofeton @user',
-            'casar @user', 'chocar @user', 'choni @user', 'comer', 'culo @user', 'culona @user',
-            'disparar @user', 'divorciar @user', 'emparejar', 'fan @user', 'feliz', 'follar @user',
-            'gay @user', 'goticas @user', 'guarro @user', 'llorar', 'love @user',
-            'micropene @user', 'ninfomana @user', 'pajero @user', 'patada @user', 'perfil @user',
-            'rexetona @user', 'saludar', 'tetas @user', 'tetona @user', 'tonto @user', 'troll @user'
+            'aborteras @user', 'abrazo @user', 'adictos @user', 'babosos @user', 
+            'bailar', 'besar @user', 'bofeton @user', 'borrachos @user', 
+            'cagon @user', 'carroneros @user', 'casar @user', 'castrar @user', 
+            'chocar @user', 'choni @user', 'comer', 'culo @user', 'culona @user', 
+            'disparar @user', 'divorciar @user', 'emparejar', 'fan @user', 
+            'feliz', 'folladores @user', 'follar @user', 'friendzone @user', 
+            'frikis @user', 'gay @user', 'gordo @user', 'goticas @user', 
+            'guarro @user', 'huevones @user', 'infiel @user', 'llorar', 
+            'lloron @user', 'love @user', 'maltratadores @user', 'masturbadora @user', 
+            'mentirosas @user', 'micropene @user', 'ninfomana @user', 'otaku @user', 
+            'pajero @user', 'patada @user', 'payasos @user', 'perfil @user', 
+            'pescanova @user', 'pickme @user', 'psicopata @user', 'puta @user', 
+            'rata @user', 'rexetona @user', 'saludar', 'tetas @user', 
+            'tetona @user', 'tonto @user', 'toxicos @user', 'trans @user', 
+            'vagos @user', 'virgen @user', 'yonkie @user', 'zorra @user'
         ].sort();
 
         const economy = [
-            'baltop', 'bank', 'bet (cantidad)', 'bingo (apuesta)', 'coinflip (cara/cruz)', 'crime', 'daily', 'deposit (cantidad)',
-            'economyinfo', 'pay @user (cantidad)', 'ruleta (color)', 'slots (cantidad)', 'slut', 'steal @user', 'weekly', 'withdraw (cantidad)', 'work'
+            'baltop', 'bank', 'bet (cantidad)', 'bingo (apuesta)', 'coinflip (cara/cruz)', 
+            'crime', 'daily', 'deposit (cantidad)', 'economyinfo', 'pay @user', 
+            'ruleta (apuesta)', 'slots (cantidad)', 'slut', 'steal @user', 'weekly', 
+            'withdraw (cantidad)', 'work'
         ].sort();
 
         const upMs = Date.now() - (global.startTime || Date.now());
@@ -74,7 +87,7 @@ module.exports = {
         const formatCategory = (icon, title, list) => {
             let catText = `╠══ ${icon} *${title}*\n`;
             list.forEach((cmd) => {
-                catText += `║ ✧ \`*${cmd}*\`\n`;
+                catText += `║ ✧ \`${cmd}\`\n`;
             });
             return catText;
         };
@@ -94,8 +107,6 @@ module.exports = {
             text += formatCategory('👑', 'CREADOR', owners);
         }
 
-        // Administradores y Owners ven la sección de administración siempre. 
-        // También se muestra en chat privado para que el usuario sepa qué comandos existen.
         if (owner || admin || !isGroup) {
             text += formatCategory('🛡️', 'ADMINISTRACIÓN', admins);
         }
