@@ -32,7 +32,8 @@ function drawAutoText(ctx, text, maxWidth, maxHeight) {
         lines.push(currentLine);
 
         let totalHeight = lines.length * (fontSize * 1.1);
-        if (totalHeight <= maxHeight && ctx.measureText(lines.sort((a,b) => ctx.measureText(b).width - ctx.measureText(a).width)[0]).width <= maxWidth) {
+        let maxWidthUsed = Math.max(...lines.map(l => ctx.measureText(l).width));
+        if (totalHeight <= maxHeight && maxWidthUsed <= maxWidth) {
             break;
         }
         fontSize -= 5;
