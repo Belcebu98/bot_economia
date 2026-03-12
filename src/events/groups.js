@@ -19,12 +19,15 @@ module.exports = async (sock, update) => {
             // Verificación extra para grupos de Comunidad que usan LIDs anónimos en eventos
             if (!isBotRemoved && id.endsWith('@g.us')) {
                 for (const p of participants) {
-                    if (p.endsWith('@lid')) {
-                        if (global.db?.jidMap && global.db.jidMap[p] === botJid) {
+                    const jid = (typeof p === 'string' ? p : p?.id) || '';
+                    if (!jid) continue;
+
+                    if (jid.endsWith('@lid')) {
+                        if (global.db?.jidMap && global.db.jidMap[jid] === botJid) {
                             isBotRemoved = true;
                             break;
                         }
-                    } else if (p.replace(/:.*/, '') + '@s.whatsapp.net' === botJid) {
+                    } else if (jid.replace(/:.*/, '') + '@s.whatsapp.net' === botJid) {
                         isBotRemoved = true;
                         break;
                     }
@@ -50,12 +53,15 @@ module.exports = async (sock, update) => {
             // Verificación extra para grupos de Comunidad
             if (!isBotAdded && id.endsWith('@g.us')) {
                 for (const p of participants) {
-                    if (p.endsWith('@lid')) {
-                        if (global.db?.jidMap && global.db.jidMap[p] === botJid) {
+                    const jid = (typeof p === 'string' ? p : p?.id) || '';
+                    if (!jid) continue;
+
+                    if (jid.endsWith('@lid')) {
+                        if (global.db?.jidMap && global.db.jidMap[jid] === botJid) {
                             isBotAdded = true;
                             break;
                         }
-                    } else if (p.replace(/:.*/, '') + '@s.whatsapp.net' === botJid) {
+                    } else if (jid.replace(/:.*/, '') + '@s.whatsapp.net' === botJid) {
                         isBotAdded = true;
                         break;
                     }
@@ -74,8 +80,10 @@ module.exports = async (sock, update) => {
         const meta = await getCachedMetadata(sock, id);
         if (meta && meta.participants) {
             meta.participants.forEach(p => {
-                if (p.id && p.lid && p.id.endsWith('@s.whatsapp.net') && p.lid.endsWith('@lid')) {
-                    saveJidMap(p.lid, p.id);
+                const pj = p.id || '';
+                const pl = p.lid || '';
+                if (pj && pl && pj.endsWith('@s.whatsapp.net') && pl.endsWith('@lid')) {
+                    saveJidMap(pl, pj);
                 }
             });
         }
