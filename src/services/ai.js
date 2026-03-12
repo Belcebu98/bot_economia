@@ -35,9 +35,9 @@ const getAIClient = () => {
     });
 };
 
-const DEFAULT_MODEL = "gemini-2.0-flash";
-const FALLBACK_MODEL = "gemini-1.5-flash";
-const IMAGE_GEN_MODEL = "models/imagen-3.0-generate-001"; // Con prefijo correcto para v1beta
+const DEFAULT_MODEL = "gemini-1.5-flash";
+const FALLBACK_MODEL = "gemini-1.5-flash-8b";
+const IMAGE_GEN_MODEL = "imagen-3.0-generate-001";
 
 /**
  * Función principal para conversar con Gemini (Texto)
@@ -57,13 +57,14 @@ async function generateTextResponse(prompt) {
             const apiKey = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || global.GEMINI_API_KEY;
             if (!apiKey) throw new Error('API_KEY: La clave GEMINI_KEY no está configurada.');
             const genAI = new GoogleGenerativeAI(apiKey);
-            const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+            const model = genAI.getGenerativeModel({ model: DEFAULT_MODEL });
             const result = await model.generateContent(prompt);
             return result?.response?.text?.() || 'Sin respuesta de la IA.';
         }
 
         throw new Error('SDK_MISSING: No hay SDK de Gemini instalado (@google/genai o @google/generative-ai).');
     } catch (error) {
+        logger.error('[AI Error - Text Full]: ' + JSON.stringify(error, null, 2));
         logger.debug('[AI Error - Text]: ' + error.message);
         // Fallback dinámico si el modelo no está disponible
         const is429 = error.message?.includes('429') || error.message?.toLowerCase().includes('quota') || error.message?.includes('RESOURCE_EXHAUSTED');
@@ -101,6 +102,7 @@ async function generateVisionResponse(prompt, buffer, mimeType) {
 
         return response.text;
     } catch (error) {
+        logger.error('[AI Error - Vision Full]: ' + JSON.stringify(error, null, 2));
         logger.debug('[AI Error - Vision]: ' + error.message);
         const is429 = error.message?.includes('429') || error.message?.toLowerCase().includes('quota') || error.message?.includes('RESOURCE_EXHAUSTED');
         if (GoogleGenAI && is429) {
@@ -159,6 +161,7 @@ async function generateImage(prompt, options = {}) {
 
         throw new Error("No se generó ninguna imagen en la respuesta.");
     } catch (error) {
+        logger.error('[AI Error - ImageGen Full]: ' + JSON.stringify(error, null, 2));
         logger.debug('[AI Error - ImageGen]: ' + error.message);
         throw error;
     }
