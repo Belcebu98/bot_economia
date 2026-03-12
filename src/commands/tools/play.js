@@ -18,7 +18,7 @@ module.exports = {
 
         const mainPrefix = (config.prefix && config.prefix[0]) || '!';
         if (!args.length) {
-            return professionalResponse(sock, m, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [realSender], { quoted: m });
+            return professionalResponse(sock, m, `♢ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*`, [realSender], { quoted: m });
         }
 
         // LÓGICA: Por defecto solo muestra info (false)
@@ -27,7 +27,7 @@ module.exports = {
         const cleanArgs = wantsAudio ? args.slice(1) : args;
 
         if (!cleanArgs.length) {
-            return professionalResponse(sock, m, `⚠️ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [realSender], { quoted: m });
+            return professionalResponse(sock, m, `♢ *Uso Incorrecto:*\nEscribe el título de la canción a buscar.\nEj: *${mainPrefix}play My Universe Coldplay*\nPara descargar: *${mainPrefix}play audio My Universe*`, [realSender], { quoted: m });
         }
 
         const query = cleanArgs.join(' ');
@@ -41,15 +41,15 @@ module.exports = {
             const sectionTitle = 'YOUTUBE MUSIC';
 
             // Footer: Mostrar estado inicial
-            let footerText = wantsAudio ? `⏳ Descargando Audio...` : `💡 Descargar MP3: *${mainPrefix}play audio ${query}*`;
+            let footerText = wantsAudio ? `✯ Descargando Audio...` : `✯ Descargar MP3: *${mainPrefix}play audio ${query}*`;
 
             const infoCaption = style.section(
                 sectionTitle,
-                `📝 *Título:* ${result.title}\n` +
-                `🕒 *Publicado:* ${result.published || 'Desconocido'}\n` +
-                `👁️ *Vistas:* ${result.views}\n` +
-                `⏱️ *Duración:* ${result.duration}\n` +
-                `🔗 *Enlace:* ${result.url}\n\n` +
+                `✯ Título: *${result.title}*\n` +
+                `✯ Publicado: *${result.published || 'Desconocido'}*\n` +
+                `✯ Vistas: *${result.views}*\n` +
+                `✯ Duración: *${result.duration}*\n` +
+                `✯ Enlace: ${result.url}\n\n` +
                 `${footerText}`
             );
 
@@ -102,7 +102,7 @@ module.exports = {
         } catch (error) {
             logger.error(`[Play Command Error]: ${error.message}`);
             await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-            await professionalResponse(sock, m, `❌ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [realSender], { quoted: m });
+            await professionalResponse(sock, m, `♢ *Error Crítico:* ${error.message || "No se pudo procesar la búsqueda."}`, [realSender], { quoted: m });
         }
     }
 };

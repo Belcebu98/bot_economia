@@ -32,11 +32,11 @@ module.exports = {
             await sock.sendMessage(chat, {
                 video: mediaSource,
                 caption: style.createCard('YouTube Video',
-                    `📝 Título: ${result.title}\n` +
-                    `📺 Calidad: Máxima ✨\n` +
-                    `⏱️ Duración: ${result.duration}\n` +
-                    `👁️ Vistas: ${result.views}\n` +
-                    `🔗 Enlace: ${result.url}`
+                    `✯ Título: *${result.title}*\n` +
+                    `✯ Calidad: *Máxima* ✨\n` +
+                    `✯ Duración: *${result.duration}*\n` +
+                    `✯ Vistas: *${result.views}*\n` +
+                    `✯ Enlace: ${result.url}`
                 ),
                 mimetype: 'video/mp4'
             }, { quoted: m });
