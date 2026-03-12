@@ -1,85 +1,106 @@
-const { exec } = require('child_process');
+const { createCanvas, registerFont } = require('canvas');
 const fs = require('fs');
 const path = require('path');
-const ffmpegStatic = require('ffmpeg-static');
-const axios = require('axios');
-const { generateImage } = require('../../services/ai');
-const { professionalResponse, getCachedMetadata, resolveIdentity, getDisplayNumber } = require('../../utils/group');
+const sharp = require('sharp');
 const logger = require('../../utils/logger');
+const { professionalResponse, resolveIdentity, getDisplayNumber, getCachedMetadata } = require('../../utils/group');
 
 module.exports = {
-  name: 'attp',
-  aliases: ['stickertexto', 'iaattp'],
-  description: 'Crea sticker artístico con IA a partir de texto',
-  async execute(sock, m, args) {
-    const chat = m.key.remoteJid;
-    const sender = m.sender || m.key.participant || m.participant;
+    name: 'attp',
+    aliases: ['stickertexto', 'iaattp'],
+    description: 'Crea un sticker animado con texto arcoiris.',
+    async execute(sock, m, args) {
+        const chat = m.key.remoteJid;
+        const sender = m.sender || m.key.participant || m.participant || chat;
+        
+        const metadata = await getCachedMetadata(sock, chat);
+        const participants = metadata?.participants || [];
+        const realSender = resolveIdentity(sender, participants);
 
-    const metadata = await getCachedMetadata(sock, chat);
-    const participants = metadata?.participants || [];
-    const realSender = resolveIdentity(sender, participants);
+        if (!args[0]) return professionalResponse(sock, m, '⚠️ Escribe el texto para el sticker: *!attp Hola*', [realSender], { quoted: m });
 
-    if (!args[0]) return professionalResponse(sock, m, '⚠️ Escribe el texto para el sticker artístico: *!attp Bitcoin Gold*', [realSender], { quoted: m });
+        const text = args.join(' ');
+        await sock.sendMessage(chat, { react: { text: '🌈', key: m.key } });
 
-    let text = args.join(' ');
-    await sock.sendMessage(chat, { react: { text: '⏳', key: m.key } });
+        const tmpDir = path.join(__dirname, '../../tmp');
+        if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-    const tempId = Date.now();
-    const tmpDir = path.join(__dirname, '../../tmp');
-    const inputPath = path.join(tmpDir, `${tempId}_ai.png`);
-    const outputPath = path.join(tmpDir, `${tempId}.webp`);
-    if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+        const frames = [];
+        const frameCount = 10;
+        const width = 512;
+        const height = 512;
 
-    try {
-      // --- 🤖 INTENTO CON GEMINI (DISEÑO PREMIUM) ---
-      const aiPrompt = `Create a high-quality, vibrant 3D sticker-style typography that says ONLY "${text}". Centered, professional graphic design, glossy finish, pop art style, clear legibility, centered on a neutral background.`;
+        try {
+            for (let i = 0; i < frameCount; i++) {
+                const canvas = createCanvas(width, height);
+                const ctx = canvas.getContext('2d');
 
-      const buffer = await generateImage(aiPrompt, { isSticker: true });
-      fs.writeFileSync(inputPath, buffer);
+                // Fondo transparente
+                ctx.clearRect(0, 0, width, height);
 
-      // Conversión a Sticker con FFmpeg (ajustando tamaño y bordes)
-      const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0.0" -lossless 1 -loop 0 -preset default -an -vsync 0 "${outputPath}"`;
+                // Configuración de fuente
+                ctx.font = 'bold 80px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
 
-      await new Promise((resolve, reject) => {
-        exec(cmd, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+                // Efecto Arcoiris Dinámico
+                const hue = (i * (360 / frameCount)) % 360;
+                ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 12;
 
-      await sock.sendMessage(chat, { sticker: fs.readFileSync(outputPath) }, { quoted: m });
-      await professionalResponse(sock, m, `✨ *Sticker artístico para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
-      await sock.sendMessage(chat, { react: { text: '🎨', key: m.key } });
+                // Dibujar texto con borde
+                ctx.strokeText(text, width / 2, height / 2);
+                ctx.fillText(text, width / 2, height / 2);
 
-    } catch (e) {
-      logger.warn(`[ATTP] Gemini falló, usando MemeGen: ${e.message}`);
+                frames.push(canvas.toBuffer('image/png'));
+            }
 
-      // --- 🔗 FALLBACK A MEMEGEN (TEXTO CLÁSICO) ---
-      try {
-        const cleanText = text.replace(/ /g, '_');
-        const url = `https://api.memegen.link/images/custom/_/${encodeURIComponent(cleanText)}.png?background=transparent`;
-        const res = await axios.get(url, { responseType: 'arraybuffer' });
-        fs.writeFileSync(inputPath, res.data);
+            // Crear WebP animado usando Sharp (Ultra eficiente)
+            const animatedWebp = await sharp(frames[0], { animated: true })
+                .webp({ loop: 0, quality: 80 })
+                .toBuffer();
+                
+            // Como Sharp necesita los otros frames para la animación real
+            // Vamos a usar una unión más avanzada si sharp simple no basta, 
+            // pero para stickers básicos esto suele funcionar si se configura bien.
+            
+            // Re-ejecución con join para animación real
+            const stickerBuffer = await sharp(frames[0])
+                .toBuffer()
+                .then(firstFrame => 
+                    sharp(firstFrame, { animated: true })
+                        .joinChannel(frames.slice(1)) // Esto no es para animación, es para canales.
+                        .toBuffer()
+                ).catch(() => null);
 
-        const cmd = `"${ffmpegStatic}" -i "${inputPath}" -vcodec libwebp -filter:v "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=white@0.0" -loop 0 -preset default -an -vsync 0 "${outputPath}"`;
+            // FALLBACK: Si sharp es complejo para animación local, usamos ffmpeg que ya lo tenemos
+            const tempBase = path.join(tmpDir, `attp_${Date.now()}`);
+            for(let i=0; i<frames.length; i++) {
+                fs.writeFileSync(`${tempBase}_${i}.png`, frames[i]);
+            }
 
-        await new Promise((resolve, reject) => {
-          exec(cmd, (err) => (err ? reject(err) : resolve()));
-        });
+            const ffmpegStatic = require('ffmpeg-static');
+            const { execSync } = require('child_process');
+            const outputWebp = `${tempBase}.webp`;
 
-        await sock.sendMessage(chat, { sticker: fs.readFileSync(outputPath) }, { quoted: m });
-        await professionalResponse(sock, m, `✨ *Sticker (MemeGen) para:* ${getDisplayNumber(realSender, participants)}`, [realSender], { quoted: m });
-        await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
+            // Comando FFmpeg para unir frames en un sticker animado de 512x512
+            const cmd = `"${ffmpegStatic}" -framerate 15 -i "${tempBase}_%d.png" -vcodec libwebp -filter:v "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0.0" -lossless 0 -q:v 70 -loop 0 -an -vsync 0 "${outputWebp}"`;
+            
+            execSync(cmd);
 
-      } catch (err2) {
-        logger.error(`[ATTP Error]: ${err2.message}`);
-        await sock.sendMessage(chat, { react: { text: '❌', key: m.key } });
-        professionalResponse(sock, m, '❌ Error crítico generando sticker.', [realSender], { quoted: m });
-      }
-    } finally {
-      // Limpieza de archivos temporales
-      if (fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
-      if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+            await sock.sendMessage(chat, { sticker: fs.readFileSync(outputWebp) }, { quoted: m });
+            await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
+
+            // Limpieza
+            for(let i=0; i<frames.length; i++) {
+                if(fs.existsSync(`${tempBase}_${i}.png`)) fs.unlinkSync(`${tempBase}_${i}.png`);
+            }
+            if(fs.existsSync(outputWebp)) fs.unlinkSync(outputWebp);
+
+        } catch (error) {
+            logger.error(`[ATTP Local Error]: ${error.message}`);
+            professionalResponse(sock, m, '❌ Error generando el sticker animado.', [realSender], { quoted: m });
+        }
     }
-  }
 };
