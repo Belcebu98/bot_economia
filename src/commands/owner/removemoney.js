@@ -13,23 +13,23 @@ module.exports = {
         const sender = m.sender || m.key.participant || m.participant || chat;
 
         if (!isOwner(sender)) {
-            return professionalResponse(sock, m, '❌ Solo el dueño (Owner) del bot puede usar este comando.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Solo el dueño (Owner) del bot puede usar este comando.', [sender], { quoted: m });
         }
 
         const victim = getTarget(m);
         if (!victim || victim === chat) {
-            return professionalResponse(sock, m, '⚠️ Responde a un mensaje o menciona a alguien para quitarle dinero.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Responde a un mensaje o menciona a alguien para quitarle dinero.', [sender], { quoted: m });
         }
 
         // Parsear cantidad
         const amounts = args.filter(a => !a.startsWith('@') && !isNaN(a));
         if (amounts.length === 0) {
-            return professionalResponse(sock, m, '⚠️ Indica la cantidad de monedas que quieres quitar. Ej: `.removemoney @usuario 5000`', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Indica la cantidad de monedas que quieres quitar. Ej: `.removemoney @usuario 5000`', [sender], { quoted: m });
         }
 
         const amount = parseInt(amounts[0]);
         if (amount <= 0) {
-            return professionalResponse(sock, m, '⚠️ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ La cantidad debe ser mayor a 0.', [sender], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD ---

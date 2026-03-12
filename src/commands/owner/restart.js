@@ -14,13 +14,13 @@ module.exports = {
             return professionalResponse(
                 sock,
                 chat,
-                '⚠️ Para reiniciar usa: *!restart confirm*',
+                '♢ Para reiniciar usa: *!restart confirm*',
                 [m.sender || m.key.participant || m.participant],
                 { quoted: m }
             );
         }
 
-        await professionalResponse(sock, m, '🔄 Reiniciando el bot...', [m.sender || m.key.participant || m.participant], { quoted: m });
+        await professionalResponse(sock, m, '✯ Reiniciando el bot...', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // Pequeño delay para que el mensaje se envíe antes de cerrar
         setTimeout(() => {

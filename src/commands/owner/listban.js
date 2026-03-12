@@ -12,7 +12,7 @@ module.exports = {
         const chat = m.key.remoteJid;
         const isGlobal = args[0] === 'all' || args[0] === 'global';
 
-        const title = 'Lista de Usuarios Baneados (Global)';
+        const title = 'Lista de Usuarios Baneados';
         let mentions = [];
         let content = '';
 
@@ -22,7 +22,7 @@ module.exports = {
         if (bannedUsers.length === 0) {
             content = 'No hay usuarios baneados globalmente.';
         } else {
-            content = bannedUsers.map(u => `• ${getDisplayNumber(u.jid)}`).join('\n');
+            content = bannedUsers.map(u => `♢ ${getDisplayNumber(u.jid)}`).join('\n');
             mentions = bannedUsers.map(u => u.jid);
         }
 

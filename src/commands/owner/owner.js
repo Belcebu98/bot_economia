@@ -53,12 +53,12 @@ module.exports = {
 
         // Para añadir o borrar, solo el Supremo tiene poder total
         if (!supreme) {
-            return professionalResponse(sock, m, `❌ Lo siento, solo el **Owner Supremo** puede añadir o quitar otros Owners.`, [m.sender], { quoted: m });
+            return professionalResponse(sock, m, `♢ Lo siento, solo el **Owner Supremo** puede añadir o quitar otros Owners.`, [m.sender], { quoted: m });
         }
 
         const targetJid = getTarget(m, args.slice(1));
         if (!targetJid) {
-            return professionalResponse(sock, m, `⚠️ Debes mencionar a alguien o citar un mensaje.`, [m.sender], { quoted: m });
+            return professionalResponse(sock, m, `♢ Debes mencionar a alguien o citar un mensaje.`, [m.sender], { quoted: m });
         }
 
         const fullTargetJid = resolveJid(targetJid);
@@ -67,34 +67,34 @@ module.exports = {
 
         if (action === 'add') {
             if (extras.includes(fullTargetJid)) {
-                return professionalResponse(sock, m, `⚠️ @${fullTargetJid.split('@')[0]} ya es Owner extra.`, [m.sender, fullTargetJid], { quoted: m });
+                return professionalResponse(sock, m, `✯ @${fullTargetJid.split('@')[0]} ya es Owner extra.`, [m.sender, fullTargetJid], { quoted: m });
             }
             extras.push(fullTargetJid);
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, m, `✅ @${fullTargetJid.split('@')[0]} ha sido nombrado **Owner Extra** del bot.\n\n⚠️ Nota: No podrá quitar a otros Owners ni al Supremo.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, m, `✯ @${fullTargetJid.split('@')[0]} ha sido nombrado **Owner Extra** del bot.\n\n⚠️ Nota: No podrá quitar a otros Owners ni al Supremo.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         if (action === 'remove' || action === 'del') {
             if (isSupremeOwner(targetJid)) {
-                return professionalResponse(sock, m, `🚫 No puedes quitarle el poder al **Owner Supremo**.`, [m.sender], { quoted: m });
+                return professionalResponse(sock, m, `♢ No puedes quitarle el poder al **Owner Supremo**.`, [m.sender], { quoted: m });
             }
 
             const initialLen = extras.length;
             extras = extras.filter(o => o !== fullTargetJid);
 
             if (extras.length === initialLen) {
-                return professionalResponse(sock, m, `⚠️ @${fullTargetJid.split('@')[0]} no está en la lista de Owners extras.`, [m.sender], { quoted: m });
+                return professionalResponse(sock, m, `♢ @${fullTargetJid.split('@')[0]} no está en la lista de Owners extras.`, [m.sender], { quoted: m });
             }
 
             await updateGlobalConfig('extraOwners', extras);
-            return professionalResponse(sock, m, `🚮 @${fullTargetJid.split('@')[0]} ya no es Owner Extra del bot.`, [m.sender, fullTargetJid], { quoted: m });
+            return professionalResponse(sock, m, `♢ @${fullTargetJid.split('@')[0]} ya no es Owner Extra del bot.`, [m.sender, fullTargetJid], { quoted: m });
         }
 
         if (action === 'reset') {
             await updateGlobalConfig('extraOwners', []);
-            return professionalResponse(sock, m, `✅ Se ha vaciado la lista de **Extra Owners** correctamente.`, [m.sender], { quoted: m });
+            return professionalResponse(sock, m, `✯ Se ha vaciado la lista de **Extra Owners** correctamente.`, [m.sender], { quoted: m });
         }
 
-        return professionalResponse(sock, m, `⚠️ Acción no reconocida. Usa add, remove, reset o list.`, [m.sender], { quoted: m });
+        return professionalResponse(sock, m, `♢ Acción no reconocida. Usa add, remove, reset o list.`, [m.sender], { quoted: m });
     }
 };

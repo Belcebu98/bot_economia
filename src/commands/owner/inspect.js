@@ -10,13 +10,13 @@ module.exports = {
     ownerOnly: true,
     async execute(sock, m, args) {
         if (!m.isOwner) return;
-        if (!args[0]) return professionalResponse(sock, m, '⚠️ Indica el nombre del comando a inspeccionar.', [m.sender]);
+        if (!args[0]) return professionalResponse(sock, m, '♢ Indica el nombre del comando a inspeccionar.', [m.sender]);
 
         const cmdName = args[0].toLowerCase();
         const command = loader.getCommand(cmdName);
 
         if (!command || !command.filepath) {
-            return professionalResponse(sock, m, `❌ No encontré el comando "${cmdName}" o no tiene una ruta física asociada.`, [m.sender]);
+            return professionalResponse(sock, m, `♢ No encontré el comando "${cmdName}" o no tiene una ruta física asociada.`, [m.sender]);
         }
 
         try {
@@ -25,11 +25,11 @@ module.exports = {
 
             // Si el código es muy largo, WhatsApp podría cortarlo. 
             // Pero para archivos de comandos normales suele ir bien.
-            const response = `🔍 *Inspeccionando:* \`${fileName}\`\n\n\`\`\`javascript\n${content}\n\`\`\``;
+            const response = `✯ *Inspeccionando:* \`${fileName}\`\n\n\`\`\`javascript\n${content}\n\`\`\``;
 
             await sock.sendMessage(m.key.remoteJid, { text: response }, { quoted: m });
         } catch (e) {
-            await professionalResponse(sock, m, `❌ Error al leer el archivo: ${e.message}`, [m.sender]);
+            await professionalResponse(sock, m, `♢ Error al leer el archivo: ${e.message}`, [m.sender]);
         }
     }
 };
