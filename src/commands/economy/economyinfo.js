@@ -32,7 +32,7 @@ module.exports = {
             const last = user.cooldowns?.[key] ? new Date(user.cooldowns[key]).getTime() : 0;
             const diff = Date.now() - last;
             const cdMs = mins * 60 * 1000;
-            if (diff >= cdMs) return ' *Disponible.*';
+            if (diff >= cdMs) return ' Disponible.';
 
             const remaining = cdMs - diff;
             const h = Math.floor(remaining / 3600000);
@@ -44,11 +44,11 @@ module.exports = {
         const financialStatus = `✯ Total » *${total.toLocaleString()}€*`;
 
         const cooldownsStatus = `✯ Work » *${formatCD('lastWork', 1)}*\n` +
-            `✯ Crime » ${formatCD('lastCrime', 3)}\n` +
-            `✯ Slut » ${formatCD('lastSlut', 10)}\n` +
-            `✯ Rob » ${formatCD('lastSteal', 15)}\n` +
-            `✯ Daily » ${formatCD('lastDaily', 1440)}\n` +
-            `✯ Weekly » ${formatCD('lastWeekly', 10080)}`;
+            `✯ Crime » *${formatCD('lastCrime', 3)}*\n` +
+            `✯ Slut » *${formatCD('lastSlut', 10)}*\n` +
+            `✯ Rob » *${formatCD('lastSteal', 15)}*\n` +
+            `✯ Daily » *${formatCD('lastDaily', 1440)}*\n` +
+            `✯ Weekly » *${formatCD('lastWeekly', 10080)}*`;
 
         const body = `${financialStatus}\n────────────────────\n${cooldownsStatus}`;
         professionalResponse(sock, m, style.createCard('ESTADO FINANCIERO', body), [realSender], { quoted: m }).catch(() => { });
