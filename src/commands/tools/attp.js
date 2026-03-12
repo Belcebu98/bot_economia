@@ -5,10 +5,46 @@ const sharp = require('sharp');
 const logger = require('../../utils/logger');
 const { professionalResponse, resolveIdentity, getDisplayNumber, getCachedMetadata } = require('../../utils/group');
 
+/**
+ * Función para envolver texto y ajustar tamaño automáticamente
+ */
+function drawAutoText(ctx, text, maxWidth, maxHeight) {
+    let fontSize = 100;
+    let lines = [];
+    
+    // Lógica de ajuste dinámico
+    do {
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        lines = [];
+        let words = text.split(' ');
+        let currentLine = words[0];
+
+        for (let i = 1; i < words.length; i++) {
+            let word = words[i];
+            let width = ctx.measureText(currentLine + " " + word).width;
+            if (width < maxWidth) {
+                currentLine += " " + word;
+            } else {
+                lines.push(currentLine);
+                currentLine = word;
+            }
+        }
+        lines.push(currentLine);
+
+        let totalHeight = lines.length * (fontSize * 1.1);
+        if (totalHeight <= maxHeight && ctx.measureText(lines.sort((a,b) => ctx.measureText(b).width - ctx.measureText(a).width)[0]).width <= maxWidth) {
+            break;
+        }
+        fontSize -= 5;
+    } while (fontSize > 20);
+
+    return { fontSize, lines };
+}
+
 module.exports = {
     name: 'attp',
     aliases: ['stickertexto', 'iaattp'],
-    description: 'Crea un sticker animado con texto arcoiris.',
+    description: 'Crea un sticker animado con texto arcoiris auto-ajustable.',
     async execute(sock, m, args) {
         const chat = m.key.remoteJid;
         const sender = m.sender || m.key.participant || m.participant || chat;
@@ -17,7 +53,7 @@ module.exports = {
         const participants = metadata?.participants || [];
         const realSender = resolveIdentity(sender, participants);
 
-        if (!args[0]) return professionalResponse(sock, m, '⚠️ Escribe el texto para el sticker: *!attp Hola*', [realSender], { quoted: m });
+        if (!args[0]) return professionalResponse(sock, m, '⚠️ Escribe el texto para el sticker: *!attp Hola mundo*', [realSender], { quoted: m });
 
         const text = args.join(' ');
         await sock.sendMessage(chat, { react: { text: '🌈', key: m.key } });
@@ -25,66 +61,48 @@ module.exports = {
         const tmpDir = path.join(__dirname, '../../tmp');
         if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-        const frames = [];
         const frameCount = 10;
         const width = 512;
         const height = 512;
+        const tempBase = path.join(tmpDir, `attp_${Date.now()}`);
 
         try {
+            // Pre-calcular el tamaño y líneas una sola vez para consistencia entre frames
+            const dummyCanvas = createCanvas(width, height);
+            const dummyCtx = dummyCanvas.getContext('2d');
+            const { fontSize, lines } = drawAutoText(dummyCtx, text, 460, 460);
+
             for (let i = 0; i < frameCount; i++) {
                 const canvas = createCanvas(width, height);
                 const ctx = canvas.getContext('2d');
 
-                // Fondo transparente
                 ctx.clearRect(0, 0, width, height);
-
-                // Configuración de fuente
-                ctx.font = 'bold 80px sans-serif';
+                ctx.font = `bold ${fontSize}px sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
 
-                // Efecto Arcoiris Dinámico
                 const hue = (i * (360 / frameCount)) % 360;
                 ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
                 ctx.strokeStyle = 'black';
-                ctx.lineWidth = 12;
+                ctx.lineWidth = Math.max(4, fontSize / 8);
 
-                // Dibujar texto con borde
-                ctx.strokeText(text, width / 2, height / 2);
-                ctx.fillText(text, width / 2, height / 2);
+                // Dibujar multilínea centrada
+                const lineHeight = fontSize * 1.1;
+                const startY = (height / 2) - ((lines.length - 1) * lineHeight / 2);
 
-                frames.push(canvas.toBuffer('image/png'));
-            }
+                lines.forEach((line, index) => {
+                    const y = startY + (index * lineHeight);
+                    ctx.strokeText(line, width / 2, y);
+                    ctx.fillText(line, width / 2, y);
+                });
 
-            // Crear WebP animado usando Sharp (Ultra eficiente)
-            const animatedWebp = await sharp(frames[0], { animated: true })
-                .webp({ loop: 0, quality: 80 })
-                .toBuffer();
-                
-            // Como Sharp necesita los otros frames para la animación real
-            // Vamos a usar una unión más avanzada si sharp simple no basta, 
-            // pero para stickers básicos esto suele funcionar si se configura bien.
-            
-            // Re-ejecución con join para animación real
-            const stickerBuffer = await sharp(frames[0])
-                .toBuffer()
-                .then(firstFrame => 
-                    sharp(firstFrame, { animated: true })
-                        .joinChannel(frames.slice(1)) // Esto no es para animación, es para canales.
-                        .toBuffer()
-                ).catch(() => null);
-
-            // FALLBACK: Si sharp es complejo para animación local, usamos ffmpeg que ya lo tenemos
-            const tempBase = path.join(tmpDir, `attp_${Date.now()}`);
-            for(let i=0; i<frames.length; i++) {
-                fs.writeFileSync(`${tempBase}_${i}.png`, frames[i]);
+                fs.writeFileSync(`${tempBase}_${i}.png`, canvas.toBuffer('image/png'));
             }
 
             const ffmpegStatic = require('ffmpeg-static');
             const { execSync } = require('child_process');
             const outputWebp = `${tempBase}.webp`;
 
-            // Comando FFmpeg para unir frames en un sticker animado de 512x512
             const cmd = `"${ffmpegStatic}" -framerate 15 -i "${tempBase}_%d.png" -vcodec libwebp -filter:v "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0.0" -lossless 0 -q:v 70 -loop 0 -an -vsync 0 "${outputWebp}"`;
             
             execSync(cmd);
@@ -93,7 +111,7 @@ module.exports = {
             await sock.sendMessage(chat, { react: { text: '✅', key: m.key } });
 
             // Limpieza
-            for(let i=0; i<frames.length; i++) {
+            for(let i=0; i<frameCount; i++) {
                 if(fs.existsSync(`${tempBase}_${i}.png`)) fs.unlinkSync(`${tempBase}_${i}.png`);
             }
             if(fs.existsSync(outputWebp)) fs.unlinkSync(outputWebp);
