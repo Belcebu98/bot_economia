@@ -1,42 +1,18 @@
 {
-  "name": "bot-whatsapp-baileys",
+  "name": "personal-farm-bot",
   "version": "1.0.0",
-  "description": "WhatsApp Bot ultra-rápido con Baileys para Discloud",
-  "main": "src/index.js",
+  "description": "Un bot personal para automatizar tareas de economía.",
+  "main": "index.js",
+  "type": "module",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "test:simusers": "node tests/simulated-users.test.js",
-    "test:simadmin": "node tests/simulated-admin.test.js"
+    "start": "nodemon index.js"
   },
   "dependencies": {
-    "@distube/ytdl-core": "^4.16.12",
-    "@ffmpeg-installer/ffmpeg": "^1.1.0",
-    "@google/genai": "^1.44.0",
-    "@google/generative-ai": "^0.24.1",
     "@whiskeysockets/baileys": "^7.0.0-rc.9",
-    "api-dylux": "^1.8.5",
-    "axios": "^1.13.6",
-    "better-sqlite3": "^12.6.2",
-    "canvas": "^3.2.1",
-    "discord.js": "^14.25.1",
-    "dotenv": "^16.4.5",
-    "ffmpeg-static": "^5.3.0",
-    "fluent-ffmpeg": "^2.1.3",
-    "node-webpmux": "^3.2.1",
-    "pino": "^9.0.0",
-    "pino-pretty": "^13.1.3",
-    "play-dl": "^1.9.7",
-    "qrcode-terminal": "^0.12.0",
-    "sharp": "^0.34.5",
-    "tiktok-scraper-without-watermark": "^1.1.3",
-    "yt-search": "^2.13.1",
-    "ytmusic-api": "^5.3.1"
+    "pino": "^8.1.0",
+    "qrcode-terminal": "^0.12.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.0"
-  },
-  "engines": {
-    "node": "20.x"
+    "nodemon": "^3.1.14"
   }
 }

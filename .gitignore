@@ -144,3 +144,34 @@ src/database/*.db-wal
 src/database/backups/*.db
 database.json
 database.json.bak
+
+
+[DEBUG fromMe] Mensaje propio recibido: {
+  "messages": [
+    {
+      "key": {
+        "remoteJid": "120363406384687923@g.us",
+        "fromMe": true,
+        "id": "3EB03C4885309A190FBB05",
+        "participant": "1932802412604@lid",
+        "addressingMode": "lid"
+      },
+      "messageTimestamp": 1773331116,
+      "pushName": "ϟϟ⃢😈𝕶𝖎𝖓𝖌𝕭𝖊𝖑𝖈𝖊ϟϟ",
+      "broadcast": false,
+      "status": 2,
+      "message": {
+        "conversation": ".farm",
+        "senderKeyDistributionMessage": {
+          "groupId": "120363406384687923@g.us",
+          "axolotlSenderKeyDistributionMessage": "MwiSiNH4BhAGGiBtTyTX7UBvTLdYFNWLN3ZnrXqOo94Jl3O71tJC5oR8aCIhBSTcTl9DbMIRCOhGlpMqPkR1WOau5IbkywzHHbNaD01J"
+        },
+        "messageContextInfo": {
+          "messageSecret": "Qf0yn12cPRlRwZVA6yzb+zErhqlm8GlfN+pHDc7R0UE="
+        }
+      }
+    }
+  ],
+  "type": "notify"
+}
+[DETECCIÓN] Comando '.farm' detectado en el chat: 120363406384687923@g.us
