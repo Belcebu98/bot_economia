@@ -29,16 +29,16 @@ module.exports = {
                 await updateGroupConfig(chat, { inviteCode: code });
                 await updateGroupConfig(chat, { inviteLinkFetchedAt: new Date().toISOString() });
             } catch (e) {
-                return professionalResponse(sock, m, '❌ Error: No pude obtener el enlace. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
+                return professionalResponse(sock, m, '♢ Error: No pude obtener el enlace. Revisa si soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
             }
         }
 
         let modeStr = '';
         if (metadata?.joinApprovalMode) {
-            modeStr = '\n🛡️ *Modo de Aprobación:* Activado';
+            modeStr = '\n✯ *Modo de Aprobación:* Activado';
         }
 
-        const response = `🔗 *Enlace de Invitación:*\nhttps://chat.whatsapp.com/${code}${modeStr}${forceRefresh ? '\n🔄 _(Enlace actualizado y guardado)_' : ''}`;
+        const response = `✯ *Enlace de Invitación:*\nhttps://chat.whatsapp.com/${code}?mode=gi_t'\n🔄 _(Enlace actualizado y guardado)_' : ''}`;
         await professionalResponse(sock, m, response, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

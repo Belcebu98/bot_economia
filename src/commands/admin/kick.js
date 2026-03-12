@@ -46,10 +46,10 @@ module.exports = {
 
         // Protecciones básicas
         if (isOwner(realVictim)) {
-            return professionalResponse(sock, m, '❌ No puedes expulsar a un Owner del bot.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '✯ No puedes expulsar a un *Owner del bot*.', [sender], { quoted: m });
         }
         if (isAdmin(participants, realVictim) && !isOwner(sender)) {
-            return professionalResponse(sock, m, '🚫 No puedes expulsar a un Administrador.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '✯ No puedes expulsar a un *Administrador*.', [sender], { quoted: m });
         }
 
         // Ejecutar
@@ -68,23 +68,23 @@ module.exports = {
             if (status === '200') {
                 invalidateMetadataCache(chat);
                 getCachedMetadata(sock, chat, true).catch(() => { }); // refrescar en background
-                const text = style.createCard('Usuario Expulsado', `✅ ${display} ha sido expulsado del grupo.`, '');
+                const text = style.createCard('Usuario Expulsado', `✯ ${display} ha sido expulsado del grupo.`, '');
                 await professionalResponse(sock, m, text, [victim, realVictim, sender]);
             } else if (status === '404') {
                 // Not in group
-                await professionalResponse(sock, m, `⚠️ ${display} no está en el grupo actualmente.`, [sender], { quoted: m });
+                await professionalResponse(sock, m, `♢ ${display} no está en el grupo actualmente.`, [sender], { quoted: m });
             } else if (status === '403') {
                 // Forbidden (Probably bot is not admin or trying to kick creator)
-                await professionalResponse(sock, m, `❌ No tengo permisos para expulsar a ${display}. ¿Soy administrador y él tiene un rango normal?`, [sender], { quoted: m });
+                await professionalResponse(sock, m, `♢ No tengo permisos para expulsar a ${display}. ¿Soy administrador y él tiene un rango normal?`, [sender], { quoted: m });
             } else {
-                await professionalResponse(sock, m, `❌ No pude expulsarlo (Status ${status || 'desconocido'}).`, [sender], { quoted: m });
+                await professionalResponse(sock, m, `♢ No pude expulsarlo (Status ${status || 'desconocido'}).`, [sender], { quoted: m });
             }
         } catch (e) {
             // Mejor logging para depuración en caso de Internal Server Error
             logger.error(`[KICK FAIL] JID=${realVictim} Chat=${chat} Error=${e && e.message ? e.message : String(e)}`);
             try { logger.error('Full error:', e); } catch (ee) { /* ignore */ }
             const errMsg = (e && e.message) ? e.message : 'internal-server-error';
-            await professionalResponse(sock, m, `❌ Error al expulsar: ${errMsg}`, [sender], { quoted: m });
+            await professionalResponse(sock, m, `♢ Error al expulsar: ${errMsg}`, [sender], { quoted: m });
         }
     }
 };

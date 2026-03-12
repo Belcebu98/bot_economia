@@ -24,11 +24,11 @@ module.exports = {
         const hasExplicitTarget = hasQuotedTarget || hasMentionTarget || hasNumericTargetInArgs;
 
         let victim = getTarget(m, args);
-        if ((!hasExplicitTarget && !m.isOwner) || !victim || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if ((!hasExplicitTarget && !m.isOwner) || !victim || victim === chat) return professionalResponse(sock, m, '♢ Menciona o responde a alguien para promoverlo.\nEjemplo: `.promover @usuario`', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         // Protección: no promoverte a ti mismo
         if (getCleanNumber(victim) === getCleanNumber(sender) && !m.isOwner) {
-            return professionalResponse(sock, m, '⚠️ No puedes promoverte a ti mismo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ No puedes promoverte a ti mismo.', [sender], { quoted: m });
         }
 
         // --- 🔎 RESOLUCIÓN DE IDENTIDAD (PN JID priorizado) ---
@@ -40,17 +40,17 @@ module.exports = {
         const isActuallyAdmin = victimData && (victimData.admin === 'admin' || victimData.admin === 'superadmin');
 
         if (isActuallyAdmin) {
-            return professionalResponse(sock, m, `⚠️ ${getDisplayNumber(realVictim, participants)} ya es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
+            return professionalResponse(sock, m, `✯ ${getDisplayNumber(realVictim, participants)} ya es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
         }
 
 
         try {
             await sock.groupParticipantsUpdate(chat, [realVictim], 'promote');
             invalidateMetadataCache(chat);
-            const text = style.createCard('Membresía Admin', `✅ ${getDisplayNumber(realVictim, participants)} ha sido ascendido a *Administrador*.`, '¡Felicidades!');
+            const text = style.createCard('Membresía Admin', `✯ ${getDisplayNumber(realVictim, participants)} ha sido ascendido a *Administrador*.`, '¡Felicidades!');
             await professionalResponse(sock, m, text, [victim, realVictim, sender]);
         } catch (e) {
-            await professionalResponse(sock, m, '❌ No pude dar admin. Asegúrate de que **el bot es Administrador** en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '♢ No pude dar admin. Asegúrate de que soy *administrador* en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

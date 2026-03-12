@@ -38,10 +38,10 @@ module.exports = {
         }
         const num = getCleanNumber(realVictim);
 
-        if (!num) return professionalResponse(sock, m, '⚠️ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], { quoted: m });
+        if (!num) return professionalResponse(sock, m, '♢ Indica a quién limpiar las advertencias.', [m.sender || m.key.participant || m.participant], { quoted: m });
 
         if (num === getCleanNumber(sender) && !isOwner(sender)) {
-            return professionalResponse(sock, m, '❌ Los Administradores no pueden limpiar sus propias advertencias. Solo un Dueño puede hacerlo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Los Administradores no pueden limpiar sus propias advertencias. Solo un Dueño puede hacerlo.', [sender], { quoted: m });
         }
 
         // Limpiar por número limpio y por JID completo (compatibilidad multi-ID)
@@ -49,7 +49,7 @@ module.exports = {
         const hasWarns = warns[num] || warns[victimJid] || warns[realVictim];
 
         if (!hasWarns) {
-            return professionalResponse(sock, m, '❌ Este usuario no tiene advertencias para limpiar.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Este usuario no tiene advertencias para limpiar.', [sender], { quoted: m });
         }
 
         delete warns[num];
@@ -57,6 +57,6 @@ module.exports = {
         delete warns[realVictim];
         await updateGroupConfig(chat, { warns });
 
-        await professionalResponse(sock, m, `✅ Se han eliminado todas las advertencias de ${getDisplayNumber(realVictim, participants)}.`, [realVictim], { quoted: m });
+        await professionalResponse(sock, m, `✯ Se han eliminado todas las advertencias de ${getDisplayNumber(realVictim, participants)}.`, [realVictim], { quoted: m });
     }
 };

@@ -14,7 +14,7 @@ module.exports = {
         const dbConfig = getGroupConfig(chat);
 
         if (!dbConfig.mutedUsers || dbConfig.mutedUsers.length === 0) {
-            return professionalResponse(sock, m, '⚠️ No hay ningún usuario silenciado en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '♢ No hay ningún usuario silenciado en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const total = dbConfig.mutedUsers.length;
@@ -22,7 +22,7 @@ module.exports = {
         // Resetear la lista
         await updateGroupConfig(chat, { mutedUsers: [] });
 
-        const content = `✅ MUTE RESETEADO\n\n🔊 Se han desilenciado a los ${total} usuarios que estaban en la lista negra.\n\nTodos pueden volver a hablar libremente.`;
+        const content = `✯ MUTE RESETEADO\n\n✯ Se han desilenciado a los ${total} usuarios que estaban muteados`;
         const text = style.createCard('Reseteo de Silencios', content, 'Control de Moderación');
 
         professionalResponse(sock, m, text, [m.sender]).catch(() => { });

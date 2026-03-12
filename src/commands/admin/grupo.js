@@ -17,16 +17,16 @@ module.exports = {
 
         const action = args[0]?.toLowerCase();
         if (action !== 'abrir' && action !== 'cerrar') {
-            return professionalResponse(sock, m, '⚠️ Usa: *!grupo abrir* o *!grupo cerrar*', [m.sender || m.key.participant || m.participant], { quoted: m });
+            return professionalResponse(sock, m, '♢ Usa: *!grupo abrir* o *!grupo cerrar*', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
 
         const state = action === 'abrir' ? 'not_announcement' : 'announcement';
 
         try {
             await sock.groupSettingUpdate(chat, state);
-            await professionalResponse(sock, m, `✅ Grupo ${action === 'abrir' ? 'Abierto' : 'Cerrado'} con éxito.`);
+            await professionalResponse(sock, m, `✯ Grupo *${action === 'abrir' ? 'Abierto' : 'Cerrado'}* con éxito.`, [m.sender || m.key.participant || m.participant], { quoted: m });
         } catch (e) {
-            await professionalResponse(sock, m, '❌ Error: No pude cambiar el estado del grupo. Asegúrate de que soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '♢ Error: No pude cambiar el estado del grupo. Asegúrate de que soy Admin.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };

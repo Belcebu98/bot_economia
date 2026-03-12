@@ -25,18 +25,18 @@ module.exports = {
 
         // El owner supremo NUNCA puede ser muteado
         if (isSupremeOwner(realVictim)) {
-            return professionalResponse(sock, m, '❌ No se puede silenciar al Owner Supremo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ No se puede silenciar al Owner Supremo.', [sender], { quoted: m });
         }
 
         // Solo el owner puede silenciar a otros owners
         if (isOwner(realVictim) && !m.isOwner) {
-            return professionalResponse(sock, m, '❌ Solo el Owner puede silenciar a otros Owners.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Solo el Owner puede silenciar a otros Owners.', [sender], { quoted: m });
         }
 
         // Un admin no puede silenciar a otro admin (solo owner puede)
         const victimIsAdmin = isAdmin(participants, realVictim);
         if (victimIsAdmin && !m.isOwner) {
-            return professionalResponse(sock, m, '❌ Solo el Owner puede silenciar a Administradores.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ Solo el Owner puede silenciar a Administradores.', [sender], { quoted: m });
         }
 
         const dbConfig = getGroupConfig(chat);
@@ -76,7 +76,7 @@ module.exports = {
         await updateGroupConfig(chat, { mutedUsers });
 
         const displayJid = getDisplayNumber(realVictim, participants);
-        const text = style.createCard('Usuario Silenciado', `🔇 ${displayJid} ha sido silenciado.\n\n✅ Se han bloqueado todas sus identidades (Número + ID Interno) para asegurar eficacia total.`, '');
+        const text = style.createCard('Usuario Silenciado', `✯ ${displayJid} ha sido silenciado.`, '');
         professionalResponse(sock, m, text, [victim, realVictim, m.sender]).catch(() => { });
     }
 };

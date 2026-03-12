@@ -8,23 +8,23 @@ module.exports = {
     description: 'Enciende o apaga al bot en este grupo.',
     async execute(sock, m, args) {
         if (!m.key.remoteJid.endsWith('@g.us')) {
-            return professionalResponse(sock, m, '❌ Este comando solo funciona en grupos.', [m.sender || m.key.participant], { quoted: m });
+            return professionalResponse(sock, m, '♢ Este comando solo funciona en grupos.', [m.sender || m.key.participant], { quoted: m });
         }
 
         if (!args[0]) {
-            return professionalResponse(sock, m, '⚠️ *Uso Incorrecto:*\nDebes especificar si quieres encender o apagar al bot.\nEjemplo: *!bot off* o *!bot on*', [m.sender || m.key.participant], { quoted: m });
+            return professionalResponse(sock, m, '♢ *Uso Incorrecto:*\nDebes especificar si quieres encender o apagar al bot.\nEjemplo: *!bot off* o *!bot on*', [m.sender || m.key.participant], { quoted: m });
         }
 
         const action = args[0].toLowerCase();
 
         if (action === 'off') {
             await updateGroupConfig(m.key.remoteJid, { botEnabled: false });
-            await professionalResponse(sock, m, '🔕 *Modo Suspensión Activado*\n\nEl bot ha sido **silenciado** en este grupo. Ignoraré todos los mensajes y comandos hasta que un admin ejecute *!bot on*.', [m.sender || m.key.participant], { quoted: m });
+            await professionalResponse(sock, m, '✯ Has *desactivado* el bot en este grupo', [m.sender || m.key.participant], { quoted: m });
         } else if (action === 'on') {
             await updateGroupConfig(m.key.remoteJid, { botEnabled: true });
-            await professionalResponse(sock, m, '🔔 *Bot Reactivado*\n\nVuelvo a estar operativo en este grupo.', [m.sender || m.key.participant], { quoted: m });
+            await professionalResponse(sock, m, '✯ Has *activado* el bot en este grupo', [m.sender || m.key.participant], { quoted: m });
         } else {
-            return professionalResponse(sock, m, '⚠️ *Uso Incorrecto:*\nArgumento no válido. Usa *on* u *off*.', [m.sender || m.key.participant], { quoted: m });
+            return professionalResponse(sock, m, '♢ *Uso Incorrecto:*\nArgumento no válido. Usa *on* u *off*.', [m.sender || m.key.participant], { quoted: m });
         }
     }
 };

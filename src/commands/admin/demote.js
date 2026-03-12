@@ -31,7 +31,7 @@ module.exports = {
 
         // Protección: no puedes degradarte a ti mismo
         if (getCleanNumber(realVictim) === getCleanNumber(sender) && !m.isOwner) {
-            return professionalResponse(sock, m, '⚠️ No puedes degradarte a ti mismo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ No puedes degradarte a ti mismo.', [sender], { quoted: m });
         }
 
         // Protección: validar si realmente es admin REAL (no mirar si es Owner del bot)
@@ -39,17 +39,17 @@ module.exports = {
         const isActuallyAdmin = victimData && (victimData.admin === 'admin' || victimData.admin === 'superadmin');
 
         if (!isActuallyAdmin) {
-            return professionalResponse(sock, m, `⚠️ ${getDisplayNumber(realVictim, participants)} no es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
+            return professionalResponse(sock, m, `✯ ${getDisplayNumber(realVictim, participants)} no es Administrador en este grupo.`, [victim, realVictim], { quoted: m });
         }
 
 
         try {
             await sock.groupParticipantsUpdate(chat, [realVictim], 'demote');
             invalidateMetadataCache(chat);
-            const text = style.createCard('Cargo Removido', `✅ ${getDisplayNumber(realVictim, participants)} ya no es Administrador.`, 'Actualización de Rango');
+            const text = style.createCard('Cargo Removido', `✯ ${getDisplayNumber(realVictim, participants)} ya no es Administrador.`, 'Actualización de Rango');
             await professionalResponse(sock, m, text, [victim, realVictim, sender]);
         } catch (e) {
-            await professionalResponse(sock, m, '❌ No pude quitar el admin. Asegúrate de que **el bot es Administrador** en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
+            await professionalResponse(sock, m, '♢ No pude quitar el admin. Asegúrate de que **el bot es Administrador** en este grupo.', [m.sender || m.key.participant || m.participant], { quoted: m });
         }
     }
 };
