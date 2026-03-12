@@ -38,7 +38,7 @@ module.exports = {
             modeStr = '\n✯ *Modo de Aprobación:* Activado';
         }
 
-        const response = `✯ *Enlace de Invitación:*\nhttps://chat.whatsapp.com/${code}?mode=gi_t'\n🔄 _(Enlace actualizado y guardado)_' : ''}`;
+        const response = `✯ *Enlace de Invitación:*\nhttps://chat.whatsapp.com/${code}?mode=gi_t`;
         await professionalResponse(sock, m, response, [m.sender || m.key.participant || m.participant], { quoted: m });
     }
 };

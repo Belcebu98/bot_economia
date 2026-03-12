@@ -40,7 +40,7 @@ module.exports = {
                 }
             }
 
-            const content = `✅ Sincronización Completada\n\n👥 Usuarios procesados: ${participants.length}\n📝 Nombres actualizados: ${updated}\n\nLos nombres ahora aparecerán en lugar de los IDs en todos los comandos.`;
+            const content = `✯ Sincronización Completada\n\n✯ Usuarios procesados: ${participants.length}\n✯ Nombres actualizados: ${updated}\n\n✯ Los nombres ahora aparecerán en lugar de los IDs en todos los comandos.`;
             const text = style.createCard('Sincronización', content, 'Bot Contact Sync');
 
             professionalResponse(sock, m, text, [], { quoted: m });
@@ -48,7 +48,7 @@ module.exports = {
 
         } catch (e) {
             logger.error(`[Sync Command Error]: ${e.message}`);
-            professionalResponse(sock, m, `❌ Error en el proceso de sincronización: ${e.message}`, [], { quoted: m });
+            professionalResponse(sock, m, `♢ Error en el proceso de sincronización: ${e.message}`, [], { quoted: m });
         }
     }
 };

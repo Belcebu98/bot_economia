@@ -16,7 +16,7 @@ module.exports = {
 
         const meta = await getCachedMetadata(sock, chat);
         if (!meta?.participants?.length) {
-            return professionalResponse(sock, m, '⚠️ No pude obtener los participantes del grupo.', [sender], { quoted: m });
+            return professionalResponse(sock, m, '♢ No pude obtener los participantes del grupo.', [sender], { quoted: m });
         }
 
         // Cosechar identidades para mejorar resolución LID -> PN

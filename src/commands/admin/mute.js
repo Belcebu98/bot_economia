@@ -18,7 +18,7 @@ module.exports = {
         const victim = getTarget(m, args);
         const hasExplicitTarget = Boolean(args[0] || m.mentioned?.length || m.quoted?.sender);
 
-        if (!victim || !hasExplicitTarget || victim === chat) return professionalResponse(sock, m, '⚠️ Menciona o responde a alguien para silenciar.', [m.sender || m.key.participant], { quoted: m });
+        if (!victim || !hasExplicitTarget || victim === chat) return professionalResponse(sock, m, '♢ Menciona o responde a alguien para silenciar.', [m.sender || m.key.participant], { quoted: m });
 
         const realVictim = resolveIdentity(victim, participants);
         const sender = m.sender || m.key.participant;

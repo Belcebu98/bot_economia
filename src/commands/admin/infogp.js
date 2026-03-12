@@ -15,8 +15,8 @@ module.exports = {
 
         const gp = getGroupConfig(chat);
 
-        let text = `*AJUSTES DEL GRUPO*\n`;
-        text += `✯ Nombre: *${gp.name || metadata?.subject || 'Desconocido'}*\n`;
+        let text = `✯ *Información del grupo*\n`;
+        text += `✯ Nombre: *${gp.name || metadata?.subject || 'Desconocido'}*\n\n`;
        
         text += `✯ Seguridad:\n`;
         text += `✯ Antilink: *${gp.antilink ? '✓ Activado' : '✘ Desactivado'}*\n`;
