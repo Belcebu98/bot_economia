@@ -12,7 +12,14 @@ const ESCENARIOS = [
     "Acompañaste a un sugar daddy a cenar y te regaló *{M}€*",
     "Tu OnlyFans tuvo éxito hoy. Ganaste *{M}€*",
     "Bailaste en un club nocturno y las propinas sumaron *{M}€*",
-    "Un desconocido te envió *{M}€* por una foto de tus pies."
+    "Un desconocido te envió *{M}€* por una foto de tus pies.",
+    "Grabaste un ASMR comiendo pepinillos y te donaron *{M}€*",
+    "Tuviste una cita con un político y te dio *{M}€* en un sobre.",
+    "Leíste el Kamasutra en audio para un fan por *{M}€*",
+    "Dejaste que un fetiche de axilas se hiciera realidad por *{M}€*",
+    "Un jeque árabe te pagó *{M}€* por pasar una tarde en su yate.",
+    "Hiciste de 'novia de alquiler' para una boda y ganaste *{M}€*",
+    "Vendiste el agua de tu bañera. Un fan te pagó *{M}€*"
 ];
 
 module.exports = {

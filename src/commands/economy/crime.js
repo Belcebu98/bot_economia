@@ -10,7 +10,11 @@ const CRIMES = [
     { text: "Le quitaste el bocadillo a un niño rico y tenía *{M}€* dentro", min: 10000, max: 25000, prob: 0.85 },
     { text: "Asaltaste un banco con una pistola de agua y conseguiste *{M}€*", min: 100000, max: 250000, prob: 0.45 },
     { text: "Vendiste criptomonedas falsas a un gurú de internet por *{M}€*", min: 40000, max: 90000, prob: 0.55 },
-    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa del 15% de tu dinero *{M}€*", min: 0, max: 0, prob: -0.3 } // Prob negativa = Fracaso
+    { text: "Secuestraste el patito de goma de un millonario. El rescate fue de *{M}€*", min: 50000, max: 120000, prob: 0.5 },
+    { text: "Robaste la receta secreta de la Burger King y la vendiste a un kebab por *{M}€*", min: 35000, max: 80000, prob: 0.6 },
+    { text: "Estafaste a una vidente prometiéndole un curso para ver el futuro. Ganaste *{M}€*", min: 15000, max: 45000, prob: 0.8 },
+    { text: "Vaciaste la fuente de los deseos de un centro comercial. Recolectaste *{M}€*", min: 5000, max: 15000, prob: 0.9 },
+    { text: "Te pillaron intentando robar una joyería y tuviste que pagar una multa de *{M}€*", min: 0, max: 0, prob: -0.3 }
 ];
 
 module.exports = {

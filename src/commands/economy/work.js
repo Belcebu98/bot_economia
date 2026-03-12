@@ -8,12 +8,21 @@ const TRABAJOS = [
     "Programaste un sistema bancario en Cobol y lograste *{M}€*",
     "Paseaste a los perros del Owner y te dio *{M}€*",
     "Explotaste una vulnerabilidad en un contrato inteligente y robaste *{M}€*",
-    "Vendiste fotos de gatos por internet y sacaste *{M}€*",
+    "Vendiste fotos de tu gato con peluca y sacaste *{M}€*",
     "Minaste Bitcoin con la tostadora inteligente y ganaste *{M}€*",
     "Hackeaste el WiFi del vecino para dar clases particulares. Ganaste *{M}€*",
     "Desarrollaste un mod para GTA V y donaron *{M}€*",
     "Trabajaste en el McDonald's del metaverso por *{M}€*",
-    "Encontraste un pendrive con *{M}€* en formato Crypto."
+    "Encontraste un pendrive con *{M}€* en formato Crypto.",
+    "Limpiaste las migas del teclado de un programador senior. Recibiste *{M}€*",
+    "Vendiste fanart de Pepe the Frog en el mercado negro por *{M}€*",
+    "Fuiste beta tester de un simulador de siestas y te pagaron *{M}€*",
+    "Ayudaste a una IA a entender el sarcasmo. Te recompensaron con *{M}€*",
+    "Hiciste de extra en una película de bajo presupuesto como 'Zombi #4'. Cobraste *{M}€*",
+    "Vendiste aire de la sierra embotellado a turistas. Ganaste *{M}€*",
+    "Le diste cuerda a un reloj antiguo durante 8 horas por *{M}€*",
+    "Ganaste un concurso de comer perritos calientes sin manos. Premio: *{M}€*",
+    "Fuiste la voz de un GPS que insulta si te pasas el giro. Pagado: *{M}€*"
 ];
 
 module.exports = {
