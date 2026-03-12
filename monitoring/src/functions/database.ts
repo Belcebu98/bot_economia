@@ -42,8 +42,17 @@ export function fetchStats() {
         const warnsObj = db.prepare('SELECT COALESCE(SUM(warn),0) as total FROM users_v2').get() as { total: number };
         const warns = warnsObj ? warnsObj.total : 0;
 
-        const warnsUsersObj = db.prepare('SELECT COUNT(DISTINCT jid) as count FROM users_v2 WHERE warn > 0').get() as { count: number };
-        const warnsUsers = warnsUsersObj ? warnsUsersObj.count : 0;
+        // --- Nuevas estadísticas de Economía ---
+        const economyObj = db.prepare('SELECT SUM(wallet) as totalWallet, SUM(bank) as totalBank FROM users_v2').get() as { totalWallet: number, totalBank: number };
+        const totalWallet = economyObj ? (economyObj.totalWallet || 0) : 0;
+        const totalBank = economyObj ? (economyObj.totalBank || 0) : 0;
+
+        // --- Nueva estadística de Caché ---
+        let cacheCount = 0;
+        try {
+            const cacheObj = db.prepare('SELECT COUNT(*) as count FROM media_cache').get() as { count: number };
+            cacheCount = cacheObj ? cacheObj.count : 0;
+        } catch (e) { }
 
         let mutedCount = 0;
         try {
@@ -56,7 +65,7 @@ export function fetchStats() {
         } catch (e) { }
 
         db.close();
-        return { users, groups, bans, warns, warnsUsers, mutedCount };
+        return { users, groups, bans, warns, totalWallet, totalBank, cacheCount, mutedCount };
     } catch (err) {
         if (db) db.close();
         return null;

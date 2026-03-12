@@ -34,26 +34,33 @@ export function buildDashboard(view: string): InteractionReplyOptions {
     if (view === 'stats') {
         mainBody = createSection({
             content: [
-                `### 📈 ESTADÍSTICAS`,
-                `**👥 Usuarios:** \`${stats?.users || 0}\``,
-                `**🏘️ Grupos:** \`${stats?.groups || 0}\``,
-                `**🚫 Bans:** \`${stats?.bans || 0}\``,
-                `**🔇 Mutes:** \`${stats?.mutedCount || 0}\``
+                `### 📈 ESTADÍSTICAS GENERALES`,
+                `**👥 Usuarios:** \`${stats?.users || 0}\` | **🏘️ Grupos:** \`${stats?.groups || 0}\``,
+                `**🚫 Bans:** \`${stats?.bans || 0}\` | **🔇 Muting:** \`${stats?.mutedCount || 0}\``,
+                `**⚠️ Warns Totales:** \`${stats?.warns || 0}\``,
+                ``,
+                `### 💰 ECONOMÍA GLOBAL`,
+                `**💵 Cartera:** \`${stats?.totalWallet?.toLocaleString('es-ES') || 0} €\``,
+                `**🏦 Banco:** \`${stats?.totalBank?.toLocaleString('es-ES') || 0} €\``,
+                ``,
+                `### 📁 MULTIMEDIA`,
+                `**💾 Archivos en Caché:** \`${stats?.cacheCount || 0}\``
             ].join('\n')
         });
     } else {
         const list = fetchList(view);
         let listStr = list.length === 0 
             ? "*No se encontraron registros*" 
-            : list.slice(0, 8).map((u: any, i: number) => {
+            : list.slice(0, 10).map((u: any, i: number) => {
                 const name = u.name ? u.name.substring(0, 20) : 'Anónimo';
-                const jid = u.id || u.jid;
-                return `**${i+1}.** \`${jid}\` • **${name}**`;
+                const id = u.id || u.jid;
+                const extra = u.warn ? ` [${u.warn}⚠️]` : '';
+                return `**${i+1}.** \`${id}\` • **${name}**${extra}`;
             }).join('\n');
 
         mainBody = createSection({
             content: [
-                `### 🔍 LISTA: ${view.toUpperCase()}`,
+                `### 🔍 VISTA: ${view.toUpperCase()}`,
                 listStr
             ].join('\n')
         });
